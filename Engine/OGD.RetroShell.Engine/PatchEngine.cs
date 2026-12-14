@@ -259,6 +259,13 @@ namespace OGD.RetroShell.Engine
             Log("RestoreOk", S(rp["SequenceNumber"]));
             bool dllToVerify = false; string dllSince = null;
             // Flat look first: the other modules save their own originals after it, so "Remove all" (reverse order) ends on the true original.
+            // 1.7.1.1: Aero Lite unticked but still active: take it away first (its backup puts the transparency back
+            // as it was), so the flat look can turn the transparency off again. Before, only "Remove all" removed it.
+            if (!O("aero") && File.Exists(Path.Combine(OgdData, "AeroLite", "original-state.json")))
+            {
+                var rr = Run("AeroLite.ps1", "-Action", "Rollback", "-ReportPath", RP("aero-rollback.json"));
+                Log(rr.Code == 0 ? "AeroRemoved" : "Failed", "AeroLite.ps1 Rollback");
+            }
             if (O("flat")) { var fr = Run("FlatLook.ps1", "-Action", "Apply", "-Mode", flatMode, "-ReportPath", RP("flat-apply.json")); Log(fr.Code == 0 ? "FlatApplied" : "Failed", "FlatLook.ps1"); }
             if (O("theme"))
             {

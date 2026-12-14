@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- OGD RetroShell - OgdStyleTool: legge e riscrive i file di stile (.msstyles) per il tema sperimentale OGD Retro 8/10 -->
+  <!-- Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio) - GPL-3.0-or-later -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>OgdStyleTool</AssemblyName>
+    <RootNamespace>OGD.RetroShell.StyleTool</RootNamespace>
+    <Version>1.7.2.1</Version>
+    <Company>#OGD Productions</Company>
+    <Product>OGD RetroShell - OgdStyleTool</Product>
+    <Copyright>Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio) - GPL-3.0-or-later</Copyright>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

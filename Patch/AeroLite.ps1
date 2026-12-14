@@ -20,7 +20,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '1.7.1.0 PRE-ALPHA'
+$version = '1.7.2.1 PRE-ALPHA'
 $personalize = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 $shellKey = 'HKCU:\Software\OGD\RetroShell\Shell'
 $advMachine = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced'

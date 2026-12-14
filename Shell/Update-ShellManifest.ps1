@@ -5,7 +5,7 @@
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 [CmdletBinding()]
-param([string]$Version = '1.7.1.0 PRE-ALPHA')
+param([string]$Version = '1.7.2.1 PRE-ALPHA')
 $ErrorActionPreference = 'Stop'
 $built = Join-Path $PSScriptRoot 'build\dxgi.dll'
 $patchShell = Join-Path (Split-Path $PSScriptRoot) 'Patch\Shell'
@@ -43,7 +43,9 @@ function Get-PEExportNames([string]$Path) {
 }
 $hostDxgi = Join-Path $env:WINDIR 'System32\dxgi.dll'
 $hostExports = Get-PEExportNames $hostDxgi
-$dllExports = Get-PEExportNames $built
+# 1.7.1.1: our own COM entry points (Aero Lite, XAML diagnostics) are the only exports allowed in addition.
+$ownExports = @('DllCanUnloadNow', 'DllGetClassObject')
+$dllExports = @(Get-PEExportNames $built | Where-Object { $ownExports -notcontains $_ })
 $diff = Compare-Object $hostExports $dllExports
 if ($diff) { throw ("La DLL non esporta le stesse funzioni di System32\dxgi.dll: " + (($diff | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }) -join ', ')) }
 

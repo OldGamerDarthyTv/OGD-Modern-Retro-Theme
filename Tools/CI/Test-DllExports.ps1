@@ -6,7 +6,8 @@ $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $dll = Get-ChildItem (Join-Path $root 'Shell\build') -Recurse -Filter dxgi.dll | Select-Object -First 1
 if (-not $dll) { throw 'dxgi.dll compilata non trovata' }
 function Exports($p) { @(& dumpbin /exports $p | ForEach-Object { if ($_ -match '^\s+\d+\s+[0-9A-F]+\s+(?:[0-9A-F]{8}\s+)?(\S+)') { $Matches[1] } } | Sort-Object -Unique) }
-$mine = Exports $dll.FullName
+# 1.7.1.1: DllGetClassObject/DllCanUnloadNow are ours (Aero Lite, XAML diagnostics), not dxgi functions.
+$mine = @(Exports $dll.FullName | Where-Object { @('DllCanUnloadNow', 'DllGetClassObject') -notcontains $_ })
 $sys = Exports (Join-Path $env:WINDIR 'System32\dxgi.dll')
 Write-Host ("DLL: {0} esportazioni, System32: {1}" -f $mine.Count, $sys.Count)
 $diff = Compare-Object $sys $mine

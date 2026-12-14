@@ -27,3 +27,7 @@ EXPORTS
     DXGIDisableVBlankVirtualization   = OgdFwd_18 @18
     DXGIGetDebugInterface1            = OgdFwd_19 @19
     DXGIReportAdapterConfiguration    = OgdFwd_20 @20
+    ; 1.7.1.1: COM entry points for the XAML diagnostics of explorer.exe (Aero Lite taskbar, aero_xaml.cpp).
+    ; Not in System32\dxgi.dll: Update-ShellManifest.ps1 and Tools\CI\Test-DllExports.ps1 allow exactly these two.
+    DllGetClassObject                 PRIVATE
+    DllCanUnloadNow                   PRIVATE

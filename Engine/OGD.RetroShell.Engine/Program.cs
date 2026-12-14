@@ -21,7 +21,7 @@ namespace OGD.RetroShell.Engine
         static readonly object gate = new();
         public static string Version => (System.Reflection.Assembly.GetExecutingAssembly()
             .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-            .FirstOrDefault() as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion?.Split('+')[0] ?? "1.7.0.0 PRE-ALPHA";
+            .FirstOrDefault() as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion?.Split('+')[0] ?? "1.7.2.1 PRE-ALPHA";
 
         static int Main(string[] args)
         {

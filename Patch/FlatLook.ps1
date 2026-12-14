@@ -16,7 +16,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '1.7.0.0 PRE-ALPHA'
+$version = '1.7.2.1 PRE-ALPHA'
 $stateFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\FlatLook\original-state.json'
 
 function V([string]$msg) { [Console]::Out.WriteLine('[Piatto] ' + $msg) }
@@ -38,6 +38,11 @@ $values = @(
     @{ Path = $adv; Name = 'UseCompactMode'; Kind = 'DWord'; Value = 1; Why = 'Esplora file compatto come Windows 10: meno spazio vuoto tra le righe (1.4.3.5)' }
     @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects'; Name = 'VisualFXSetting'; Kind = 'DWord'; Value = 3; Why = 'Opzioni prestazioni su "Personalizzate": nessun effetto rimesso da Windows (1.4.3.5)' }
 )
+# 1.7.1.1: with Aero Lite active the glass needs the Windows transparency effects: the flat look keeps them on
+# (target 1) instead of fighting AeroLite.ps1, so Inspect no longer reports a false "not applied".
+$aeroLiteOn = $false
+try { $aeroLiteOn = ((Get-ItemProperty -LiteralPath 'HKCU:\Software\OGD\RetroShell\Shell' -Name AeroLite -ErrorAction Stop).AeroLite -eq 1) } catch { }
+if ($aeroLiteOn) { foreach ($d in $values) { if ($d.Name -eq 'EnableTransparency') { $d.Value = 1; $d.Why += ' - Aero Lite attivo: restano accese per il vetro (1.7.1.1)' } } }
 # Light/Dark: the two official switches of Settings > Personalization > Colors.
 $modeValues = @(
     @{ Path = $personalize; Name = 'AppsUseLightTheme'; Kind = 'DWord'; Why = 'Modalita app (1 chiaro, 0 scuro)' }
