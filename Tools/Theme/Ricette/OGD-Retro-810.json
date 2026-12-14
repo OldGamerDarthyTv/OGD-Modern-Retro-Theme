@@ -1,0 +1,83 @@
+// OGD RetroShell - tema sperimentale "OGD Retro 8/10": ricetta (gruppo 1: pulsanti, caselle, pulsanti radio)
+// Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio) - GPL-3.0-or-later
+// Si applica allo stile di Windows del PC con: OgdStyleTool ricetta <aero.msstyles> OGD-Retro-810.json <uscita.msstyles>
+// Colori: "#RRGGBB", "accento" (colore d'accento di Windows), "mix(a,b,t)" = a mescolato con b per t (0-1), oppure un altro nome della palette.
+{
+  "nome": "OGD Retro 8/10 - gruppo 1 (pulsanti, caselle, pulsanti radio)",
+  "palette": {
+    "chiaro": {
+      "pulsante": "#E9EBEE",           "pulsanteBordo": "#ADADAD",
+      "pulsanteSopra": "mix(accento,#FFFFFF,0.84)", "pulsanteSopraBordo": "accento",
+      "pulsantePremuto": "mix(accento,#FFFFFF,0.68)", "pulsantePremutoBordo": "mix(accento,#000000,0.2)",
+      "pulsanteSpento": "#F4F4F4",     "pulsanteSpentoBordo": "#D3D3D3",
+      "pulsantePredefinitoBordo": "accento",
+
+      "casella": "#FFFFFF",            "casellaBordo": "#6E6E6E",
+      "casellaSopra": "mix(accento,#FFFFFF,0.9)", "casellaBordoSopra": "accento",
+      "casellaPremuto": "mix(accento,#FFFFFF,0.75)", "casellaBordoPremuto": "mix(accento,#000000,0.2)",
+      "casellaSpento": "#F3F3F3",      "casellaBordoSpento": "#C2C2C2",
+      "attivo": "accento",
+      "attivoSopra": "mix(accento,#FFFFFF,0.15)",
+      "attivoPremuto": "mix(accento,#000000,0.2)",
+      "attivoSpento": "#C2C2C2",
+      "segno": "#FFFFFF",              "segnoSpento": "#F3F3F3"
+    },
+    "scuro": {
+      "pulsante": "#333333",           "pulsanteBordo": "#5C5C5C",
+      "pulsanteSopra": "mix(accento,#2B2B2B,0.62)", "pulsanteSopraBordo": "mix(accento,#FFFFFF,0.25)",
+      "pulsantePremuto": "mix(accento,#2B2B2B,0.45)", "pulsantePremutoBordo": "mix(accento,#FFFFFF,0.4)",
+      "pulsanteSpento": "#2B2B2B",     "pulsanteSpentoBordo": "#3F3F3F",
+      "pulsantePredefinitoBordo": "mix(accento,#FFFFFF,0.25)",
+
+      "casella": "#1F1F1F",            "casellaBordo": "#9A9A9A",
+      "casellaSopra": "#2A2A2A",       "casellaBordoSopra": "#C8C8C8",
+      "casellaPremuto": "#333333",     "casellaBordoPremuto": "#E0E0E0",
+      "casellaSpento": "#1F1F1F",      "casellaBordoSpento": "#555555",
+      "attivo": "mix(accento,#FFFFFF,0.3)",
+      "attivoSopra": "mix(accento,#FFFFFF,0.45)",
+      "attivoPremuto": "mix(accento,#FFFFFF,0.15)",
+      "attivoSpento": "#555555",
+      "segno": "#101010",              "segnoSpento": "#2B2B2B"
+    }
+  },
+  "proprieta": [
+    // Pulsanti: riempimento pieno con bordo di 1 px, opaco (niente fusione della trasparenza), niente immagine.
+    { "classi": ["Button", "Explorer::Button", "InfoPaneButton::Button"], "parte": "BP_PUSHBUTTON", "palette": "chiaro",
+      "imposta": { "BGTYPE": "BT_BORDERFILL", "BORDERSIZE": 1, "BORDERCOLOR": "pulsanteBordo", "FILLCOLOR": "pulsante", "TRANSPARENT": false },
+      "rimuovi": ["IMAGEFILE"] },
+    { "classi": ["Button", "Explorer::Button", "InfoPaneButton::Button"], "parte": "BP_PUSHBUTTON", "stato": "PBS_HOT", "palette": "chiaro",
+      "imposta": { "BORDERCOLOR": "pulsanteSopraBordo", "FILLCOLOR": "pulsanteSopra" } },
+    { "classi": ["Button", "Explorer::Button", "InfoPaneButton::Button"], "parte": "BP_PUSHBUTTON", "stato": "PBS_PRESSED", "palette": "chiaro",
+      "imposta": { "BORDERCOLOR": "pulsantePremutoBordo", "FILLCOLOR": "pulsantePremuto" } },
+    { "classi": ["Button", "Explorer::Button", "InfoPaneButton::Button"], "parte": "BP_PUSHBUTTON", "stato": "PBS_DISABLED", "palette": "chiaro",
+      "imposta": { "BORDERCOLOR": "pulsanteSpentoBordo", "FILLCOLOR": "pulsanteSpento" } },
+    { "classi": ["Button", "Explorer::Button", "InfoPaneButton::Button"], "parte": "BP_PUSHBUTTON", "stato": "PBS_DEFAULTED", "palette": "chiaro",
+      "imposta": { "BORDERCOLOR": "pulsantePredefinitoBordo", "FILLCOLOR": "pulsante" } },
+    { "classi": ["Button", "Explorer::Button", "InfoPaneButton::Button"], "parte": "BP_PUSHBUTTON", "stato": "PBS_DEFAULTED_ANIMATING", "palette": "chiaro",
+      "imposta": { "BORDERCOLOR": "pulsantePredefinitoBordo", "FILLCOLOR": "pulsante" } },
+
+    { "classi": ["DarkMode_Explorer::Button", "DarkMode_DarkTheme::Button", "DarkMode_InfoPaneButton::Button"], "parte": "BP_PUSHBUTTON", "palette": "scuro",
+      "imposta": { "BGTYPE": "BT_BORDERFILL", "BORDERSIZE": 1, "BORDERCOLOR": "pulsanteBordo", "FILLCOLOR": "pulsante", "TRANSPARENT": false },
+      "rimuovi": ["IMAGEFILE"] },
+    { "classi": ["DarkMode_Explorer::Button", "DarkMode_DarkTheme::Button", "DarkMode_InfoPaneButton::Button"], "parte": "BP_PUSHBUTTON", "stato": "PBS_HOT", "palette": "scuro",
+      "imposta": { "BORDERCOLOR": "pulsanteSopraBordo", "FILLCOLOR": "pulsanteSopra" } },
+    { "classi": ["DarkMode_Explorer::Button", "DarkMode_DarkTheme::Button", "DarkMode_InfoPaneButton::Button"], "parte": "BP_PUSHBUTTON", "stato": "PBS_PRESSED", "palette": "scuro",
+      "imposta": { "BORDERCOLOR": "pulsantePremutoBordo", "FILLCOLOR": "pulsantePremuto" } },
+    { "classi": ["DarkMode_Explorer::Button", "DarkMode_DarkTheme::Button", "DarkMode_InfoPaneButton::Button"], "parte": "BP_PUSHBUTTON", "stato": "PBS_DISABLED", "palette": "scuro",
+      "imposta": { "BORDERCOLOR": "pulsanteSpentoBordo", "FILLCOLOR": "pulsanteSpento" } },
+    { "classi": ["DarkMode_Explorer::Button", "DarkMode_DarkTheme::Button", "DarkMode_InfoPaneButton::Button"], "parte": "BP_PUSHBUTTON", "stato": "PBS_DEFAULTED", "palette": "scuro",
+      "imposta": { "BORDERCOLOR": "pulsantePredefinitoBordo", "FILLCOLOR": "pulsante" } },
+    { "classi": ["DarkMode_Explorer::Button", "DarkMode_DarkTheme::Button", "DarkMode_InfoPaneButton::Button"], "parte": "BP_PUSHBUTTON", "stato": "PBS_DEFAULTED_ANIMATING", "palette": "scuro",
+      "imposta": { "BORDERCOLOR": "pulsantePredefinitoBordo", "FILLCOLOR": "pulsante" } },
+
+    // Caselle: il quadrato riempie tutto il fotogramma, quindi l'immagine puo essere opaca.
+    { "classi": ["Button", "DarkMode_Explorer::Button", "DarkMode_DarkTheme::Button", "DarkMode_InfoPaneButton::Button"], "parte": "BP_CHECKBOX",
+      "imposta": { "TRANSPARENT": false } }
+  ],
+  "immagini": [
+    { "classi": ["Button"], "parte": "BP_CHECKBOX", "disegno": "casella", "palette": "chiaro" },
+    { "classi": ["Button"], "parte": "BP_RADIOBUTTON", "disegno": "radio", "palette": "chiaro" },
+    { "classi": ["DarkMode_Explorer::Button", "DarkMode_DarkTheme::Button", "DarkMode_InfoPaneButton::Button"], "parte": "BP_CHECKBOX", "disegno": "casella", "palette": "scuro" },
+    { "classi": ["DarkMode_Explorer::Button", "DarkMode_DarkTheme::Button", "DarkMode_InfoPaneButton::Button"], "parte": "BP_RADIOBUTTON", "disegno": "radio", "palette": "scuro" }
+  ]
+}

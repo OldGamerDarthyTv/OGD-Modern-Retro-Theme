@@ -72,4 +72,8 @@ bool StartFlatWindows(const Settings& settings);
 // 1.7.1.0: Aero Lite taskbar glass (aero_lite.cpp) if settings.aeroLite.
 bool StartAeroLite(const Settings& settings);
 
+// 1.7.1.1: hides the XAML background of the Windows 11 taskbar through the XAML diagnostics interface
+// (aero_xaml.cpp). True when done or impossible, false to try again later.
+bool InjectAeroXaml();
+
 }  // namespace ogd

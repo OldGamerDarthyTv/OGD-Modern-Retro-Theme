@@ -20,7 +20,7 @@ $ErrorActionPreference = 'Stop'
 $script:itemErrors = @()
 $script:skipped = @()
 $script:finalExit = 0
-$version = '1.7.0.0 PRE-ALPHA'
+$version = '1.7.1.2 PRE-ALPHA'
 $userStateFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Performance\original-state.json'
 $machineStateFile = Join-Path $env:ProgramData 'OGD\RetroShell\Performance\original-state-machine.json'
 
@@ -66,6 +66,11 @@ $userValues = @(
     @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; Name = 'SubscribedContent-353696Enabled'; Kind = 'DWord'; Value = 0; Why = 'Niente contenuti suggeriti in Impostazioni (2) (1.4.4.0)' }
     @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Name = 'ShowSyncProviderNotifications'; Kind = 'DWord'; Value = 0; Why = 'Niente notifiche pubblicitarie dei provider in Esplora file (1.4.4.0)' }
 )
+# 1.7.1.1: with Aero Lite active the glass needs the Windows transparency effects: keep them on (target 1)
+# instead of fighting AeroLite.ps1, so Inspect no longer counts a false difference.
+$aeroLiteOn = $false
+try { $aeroLiteOn = ((Get-ItemProperty -LiteralPath 'HKCU:\Software\OGD\RetroShell\Shell' -Name AeroLite -ErrorAction Stop).AeroLite -eq 1) } catch { }
+if ($aeroLiteOn) { foreach ($d in $userValues) { if ($d.Name -eq 'EnableTransparency') { $d.Value = 1; $d.Why += ' - Aero Lite attivo: restano accese per il vetro (1.7.1.1)' } } }
 # HKCU\Software\Policies is writable only with an administrator token, so these per-user
 # policies are applied (and backed up) by the elevated part, which runs as the same user.
 $machineValues = @(

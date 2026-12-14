@@ -11,7 +11,7 @@
 [CmdletBinding()]
 param([switch]$IncludeDebloater, [string]$LogPath)
 $ErrorActionPreference = 'Continue'
-$version = '1.7.0.0 PRE-ALPHA'
+$version = '1.7.1.2 PRE-ALPHA'
 $here = $PSScriptRoot
 if (-not $LogPath) { $LogPath = Join-Path $env:ProgramData 'OGD\RetroShell\disinstallazione.log' }
 New-Item -ItemType Directory -Path (Split-Path $LogPath) -Force | Out-Null

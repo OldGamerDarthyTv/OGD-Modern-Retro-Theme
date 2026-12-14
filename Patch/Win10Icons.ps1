@@ -30,7 +30,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '1.7.0.0 PRE-ALPHA'
+$version = '1.7.1.2 PRE-ALPHA'
 $src = Join-Path $PSScriptRoot 'Assets\Win10Modern'
 $srcLight = Join-Path $PSScriptRoot 'Assets\Win10Light'
 $userDir = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons'
@@ -65,7 +65,7 @@ $userItems = @(
     @{ Path = "$desk\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\DefaultIcon"; Name = '(default)'; Icon = 'Dispositivi\Questo-PC.ico'; Why = 'Questo PC' }
     @{ Path = "$desk\{59031a47-3f72-44a7-89c5-5595fe6b30ee}\DefaultIcon"; Name = '(default)'; Icon = 'Cartelle\Profilo-utente.ico'; Why = 'Cartella utente' }
     @{ Path = "$desk\{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}\DefaultIcon"; Name = '(default)'; Icon = 'Dispositivi\Rete.ico'; Why = 'Rete' }
-    @{ Path = "$desk\{645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon"; Name = '(default)'; Icon = 'Dispositivi\Cestino-vuoto.ico'; Why = 'Cestino (attuale)' }
+    @{ Path = "$desk\{645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon"; Name = '(default)'; Icon = 'Dispositivi\Cestino-vuoto.ico'; Why = 'Cestino (attuale)'; Bin = $true }
     @{ Path = "$desk\{645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon"; Name = 'empty'; Icon = 'Dispositivi\Cestino-vuoto.ico'; Why = 'Cestino vuoto' }
     @{ Path = "$desk\{645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon"; Name = 'full'; Icon = 'Dispositivi\Cestino-pieno.ico'; Why = 'Cestino pieno' }
     @{ Path = "$cls\{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}\DefaultIcon"; Name = '(default)'; Icon = 'Cartelle\Desktop.ico'; Why = 'Desktop (Questo PC)' }
@@ -257,6 +257,20 @@ function Copy-Icons($items, $dir) {
         Copy-Item -LiteralPath $r.Src -Destination $r.Dest -Force
     }
 }
+# 1.7.1.1: the Recycle Bin "current" icon ((default) of DefaultIcon) is the one Windows itself swaps with the
+# "full"/"empty" values when the bin fills or empties. It must follow the real state of the bin, and Repair must
+# accept both of our icons there: forcing the empty one made a full bin look empty (reported 10/12/2026).
+function Test-RecycleBinFull {
+    try {
+        $sh = New-Object -ComObject Shell.Application
+        $bin = $sh.Namespace(10)   # ssfBITBUCKET
+        return ($null -ne $bin -and $bin.Items().Count -gt 0)
+    } catch { return $false }
+}
+function Get-ItemIconRel($i) {
+    if ($i.Bin -and (Test-RecycleBinFull)) { return 'Dispositivi\Cestino-pieno.ico' }
+    return $i.Icon
+}
 function Test-Wanted($i) {
     if (($ogdBranded -contains $i.Icon) -and -not $IncludeOgdBranded) { return 'ogd' }
     if ($i.Ext -and -not $SystemWide) { return 'ext' }
@@ -295,7 +309,7 @@ function Apply-Items($items, $dir, $stateFile) {
             } elseif ($why -eq 'ogd') { V ("{0}: {1}, lasciata quella di Windows" -f $i.Why, $what) }
             continue
         }
-        $r = Resolve-Icon $i.Icon $dir
+        $r = Resolve-Icon (Get-ItemIconRel $i) $dir
         if (-not (Test-Path -LiteralPath $r.Src)) { V ("saltato {0}: icona {1} non presente in questo pacchetto" -f $i.Why, $i.Icon); continue }
         $icon = $r.Dest + ',0'
         try {
@@ -436,6 +450,12 @@ function Invoke-Repair {
         $want = $dest + ',0'
         $o = Get-RegValue $i.Path $i.Name
         if ([string]$o.Value -eq $want) { continue }
+        if ($i.Bin) {
+            # 1.7.1.1: full or empty, whichever of our two icons Windows put there is right: leave it.
+            $full = (Resolve-Icon 'Dispositivi\Cestino-pieno.ico' $userDir).Dest
+            if ([string]$o.Value -eq ($full + ',0')) { continue }
+            if (Test-RecycleBinFull) { $want = $full + ',0' }
+        }
         if (-not ($state | Where-Object { $_.Path -eq $i.Path -and $_.Name -eq $i.Name })) {
             # A new place (e.g. a new default app): save its original first, so "Remove all" can restore it.
             $state += [pscustomobject][ordered]@{ Path = $i.Path; Name = $i.Name; KeyExisted = $o.KeyExisted; Exists = $o.Exists; Value = $o.Value; Kind = $o.Kind }; $added++

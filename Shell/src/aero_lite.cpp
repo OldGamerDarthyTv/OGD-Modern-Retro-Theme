@@ -94,12 +94,20 @@ DWORD WINAPI AeroThread(void*) {
         return 0;
     }
     Log(L"AeroLite: active (tint=%lu, alpha=%lu)", g_aero.aeroTint, g_aero.aeroAlpha);
-    for (;;) {
+    // 1.7.1.1: the Windows 11 taskbar is a XAML island that covers the glass with its own background:
+    // hide that background (aero_xaml.cpp) once the island exists. A few tries, then give up quietly.
+    bool xamlDone = false;
+    int xamlTries = 0;
+    for (int tick = 0;; ++tick) {
         HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
         if (tray != nullptr) {
             Glass(tray);
             EnumWindows(OnSecondary, 0);
             if (InterlockedIncrement(&g_logged) == 1) Log(L"AeroLite: taskbar glass applied (%p)", tray);
+            if (!xamlDone && tick % 10 == 0 &&
+                FindWindowExW(tray, nullptr, L"Windows.UI.Composition.DesktopWindowContentBridge", nullptr) != nullptr) {
+                xamlDone = InjectAeroXaml() || ++xamlTries >= 10;
+            }
         }
         Sleep(300);
     }

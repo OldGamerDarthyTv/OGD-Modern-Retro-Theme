@@ -256,6 +256,12 @@ bool StartFlatWindows(const Settings& settings) {
         return false;
     }
     g_settings = settings;
+    // 1.7.1.1: a solid accent title bar covers the Aero Lite glass (seen on the user's PC, 10/12): with Aero Lite
+    // the title bar stays glass; the accent border, if chosen, still marks the window.
+    if (g_settings.aeroLite && g_settings.accentTitleBar) {
+        g_settings.accentTitleBar = false;
+        Log(L"FlatWindows: accent title bar skipped, Aero Lite glass instead");
+    }
     HANDLE thread = CreateThread(nullptr, 0, FlatThread, nullptr, 0, nullptr);
     if (thread == nullptr) {
         Log(L"FlatWindows: thread not started (%lu)", GetLastError());

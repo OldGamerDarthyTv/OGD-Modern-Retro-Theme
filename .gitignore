@@ -24,3 +24,6 @@ Engine/OGD.RetroShell.Engine/bin/
 Engine/OGD.RetroShell.Engine/obj/
 Installer/Output/
 Rilasci/
+# OgdStyleTool (Tools\Theme) build output; catalogs and extracted styles contain Microsoft images: never commit them
+Tools/Theme/OgdStyleTool/bin/
+Tools/Theme/OgdStyleTool/obj/
