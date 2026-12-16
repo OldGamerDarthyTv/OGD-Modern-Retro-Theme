@@ -122,9 +122,6 @@ Settings LoadSettings() {
     settings.accentTitleBar = ReadDword(key, L"AccentTitleBar", 0) != 0;
     settings.flatEverywhere = ReadDword(key, L"FlatEverywhere", 0) != 0;
     settings.trace = ReadDword(key, L"Trace", 0) != 0;
-    settings.aeroLite = ReadDword(key, L"AeroLite", 0) != 0;
-    settings.aeroTint = ReadDword(key, L"AeroTint", 0);
-    settings.aeroAlpha = ReadDword(key, L"AeroAlpha", 112);
     // 1.4.4.0: with a third-party visual style (UltraUXThemePatcher) its own title bar and border colours win,
     // unless RespectThemeColors=0. Corners and Mica are still handled.
     settings.thirdPartyStyle = IsThirdPartyVisualStyle();
@@ -240,7 +237,6 @@ DWORD WINAPI StartupThread(void*) {
 
     InstallExplorerUiHooks(settings);
     StartFlatWindows(settings);
-    StartAeroLite(settings);
 
     Sleep(kStableAfterMs);
     WriteSettingDword(L"CrashCount", 0);

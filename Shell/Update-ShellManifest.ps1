@@ -43,9 +43,8 @@ function Get-PEExportNames([string]$Path) {
 }
 $hostDxgi = Join-Path $env:WINDIR 'System32\dxgi.dll'
 $hostExports = Get-PEExportNames $hostDxgi
-# 1.7.1.1: our own COM entry points (Aero Lite, XAML diagnostics) are the only exports allowed in addition.
-$ownExports = @('DllCanUnloadNow', 'DllGetClassObject')
-$dllExports = @(Get-PEExportNames $built | Where-Object { $ownExports -notcontains $_ })
+# Since the removal of Aero Lite the DLL has no exports of its own again: exactly the ones of System32\dxgi.dll.
+$dllExports = @(Get-PEExportNames $built)
 $diff = Compare-Object $hostExports $dllExports
 if ($diff) { throw ("La DLL non esporta le stesse funzioni di System32\dxgi.dll: " + (($diff | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }) -join ', ')) }
 

@@ -15,8 +15,6 @@ add_library(ogdshell SHARED
     src/dllmain.cpp
     src/explorer_ui.cpp
     src/flat_windows.cpp
-    src/aero_lite.cpp
-    src/aero_xaml.cpp
     src/imports.cpp
     src/dxgi_stubs.asm
     src/dxgi.def
