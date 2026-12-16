@@ -144,23 +144,7 @@ window.OGD_PATCH_TEXT = {
   "Uac": "",
   "IconsRefreshed": "Icone aggiornate al formato di Windows ({0} file): riavvio Esplora risorse con la pulizia della cache delle icone.",
   "RestorePointStart": "Creo e verifico il punto di ripristino di Windows...",
-  "OptAero": "Aero Lite: vetro come Windows Vista e 7 su barra delle applicazioni, finestre di Esplora file e dialoghi (facoltativo, livello DLL)",
-  "AeroTint": "Tinta:",
-  "TintAero": "Blu Aero (Windows 7)",
-  "TintAccent": "Colore d'accento",
-  "TintSmoke": "Fumo",
-  "AeroStrength": "Trasparenza:",
-  "StrAlta": "Alta",
-  "StrMedia": "Media",
-  "StrBassa": "Bassa",
-  "AeroNote": "Rimette le trasparenze di Windows (anche dopo \"Aspetto piatto\"). Il vetro lo disegna la DLL dentro Esplora risorse: le finestre degli altri programmi restano come sono.",
-  "AeroNeedsDll": "Aero Lite usa il livello DLL: viene installato insieme.",
-  "AeroOldDll": "La DLL installata ({0}) non ha ancora il vetro: serve la 1.7.1.0 (COMPILA-TUTTO.cmd, poi Applica con il livello DLL).",
-  "AeroApplied": "Aero Lite attivo: vetro su barra e finestre di Esplora file (dopo il riavvio di Esplora risorse).",
-  "AeroRemoved": "Aero Lite tolto: trasparenze e barra come prima.",
-  "StAeroOn": "Aero Lite: ATTIVO ({0}, trasparenza {1})",
-  "StAeroOff": "Aero Lite: non attivo",
-  "grpAero": "Aero Lite"
+  "AeroLegacyRemoved": "Tolti i residui di Aero Lite (funzione delle versioni 1.7.1.x - 1.7.2.1, ora eliminata): trasparenze e barra come prima."
  },
  "en": {
   "Title": "OGD RetroShell {version}",
@@ -304,22 +288,6 @@ window.OGD_PATCH_TEXT = {
   "Uac": "",
   "IconsRefreshed": "Icons updated to the Windows format ({0} files): restarting File Explorer with an icon cache cleanup.",
   "RestorePointStart": "Creating and verifying the Windows restore point...",
-  "OptAero": "Aero Lite: Windows Vista and 7 glass on the taskbar, File Explorer windows and dialogs (optional, DLL layer)",
-  "AeroTint": "Tint:",
-  "TintAero": "Aero blue (Windows 7)",
-  "TintAccent": "Accent colour",
-  "TintSmoke": "Smoke",
-  "AeroStrength": "Transparency:",
-  "StrAlta": "High",
-  "StrMedia": "Medium",
-  "StrBassa": "Low",
-  "AeroNote": "Turns Windows transparency back on (also after \"Flat look\"). The glass is drawn by the DLL inside File Explorer: other programs' windows stay as they are.",
-  "AeroNeedsDll": "Aero Lite uses the DLL layer: it is installed too.",
-  "AeroOldDll": "The installed DLL ({0}) has no glass yet: version 1.7.1.0 is needed (COMPILA-TUTTO.cmd, then Apply with the DLL layer).",
-  "AeroApplied": "Aero Lite on: glass on the taskbar and File Explorer windows (after File Explorer restarts).",
-  "AeroRemoved": "Aero Lite removed: transparency and taskbar as before.",
-  "StAeroOn": "Aero Lite: ON ({0}, transparency {1})",
-  "StAeroOff": "Aero Lite: off",
-  "grpAero": "Aero Lite"
+  "AeroLegacyRemoved": "Leftovers of Aero Lite (a feature of versions 1.7.1.x - 1.7.2.1, now removed) cleaned up: transparency and taskbar as before."
  }
 };
