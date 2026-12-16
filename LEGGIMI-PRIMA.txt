@@ -4,7 +4,7 @@ Versione della liberatoria: 1
 
 1. COS'E
 OGD RetroShell rende Windows 11 piatto, leggero e veloce come Windows 10 senza spostare menu, Start,
-barra delle applicazioni e opzioni. E una versione PRE-ALPHA: in sviluppo, provata solo in parte.
+barra delle applicazioni e opzioni. E una versione ALPHA DEV: alpha ancora in lavorazione, provata solo in parte.
 
 2. COSA MODIFICA SUL PC
 Solo se lo scegli tu nella finestra principale, il programma puo:

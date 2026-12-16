@@ -5,7 +5,7 @@
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 [CmdletBinding()]
-param([string]$Version = '1.7.2.1 PRE-ALPHA')
+param([string]$Version = '1.7.3.0 ALPHA DEV')
 $ErrorActionPreference = 'Stop'
 $built = Join-Path $PSScriptRoot 'build\dxgi.dll'
 $patchShell = Join-Path (Split-Path $PSScriptRoot) 'Patch\Shell'

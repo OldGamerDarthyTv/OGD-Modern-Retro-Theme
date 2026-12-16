@@ -32,11 +32,17 @@ function writePrefs(p) {
 }
 
 let win = null, splash = null, policyApplied = false;
+// 1.7.3.0: the full version text (e.g. "1.7.3.0 ALPHA DEV") comes from the VERSIONE file through Build-All
+// (-c.extraMetadata.ogdVersionText); without it, the numeric version of package.json.
+function versionText() {
+  try { const t = require('./package.json').ogdVersionText; if (t) return String(t); } catch { /* not fatal */ }
+  return app.getVersion();
+}
 function createWindows() {
   const dark = readPrefs().AppTheme !== 'Light';
   splash = new BrowserWindow({ width: 460, height: 300, frame: false, resizable: false, show: true, alwaysOnTop: true, center: true,
     backgroundColor: dark ? '#0b0b0f' : '#f4f1ea', skipTaskbar: true, webPreferences: { sandbox: true } });
-  splash.loadFile(path.join(__dirname, 'renderer', 'splash.html'), { query: { v: app.getVersion(), t: dark ? 'dark' : 'light' } });
+  splash.loadFile(path.join(__dirname, 'renderer', 'splash.html'), { query: { v: versionText(), t: dark ? 'dark' : 'light' } });
 
   win = new BrowserWindow({
     width: 1280, height: 860, minWidth: 1040, minHeight: 680,
@@ -75,7 +81,7 @@ function runEngine(args, forward) {
 }
 const lastEvent = (out, type) => out.split(/\r?\n/).filter((l) => l.startsWith('{')).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((e) => e && e.type === type).pop();
 
-ipcMain.handle('app:info', () => ({ version: app.getVersion(), engine: fs.existsSync(enginePath()), prefs: readPrefs() }));
+ipcMain.handle('app:info', () => ({ version: app.getVersion(), versionText: versionText(), engine: fs.existsSync(enginePath()), prefs: readPrefs() }));
 ipcMain.handle('prefs:set', (_e, p) => { writePrefs(p); return readPrefs(); });
 // Generic engine call with live events (patch, debloater, measure...).
 ipcMain.handle('engine:run', async (_e, args) => { const r = await runEngine(args, true); return { code: r.code, err: r.err.slice(0, 4000) }; });

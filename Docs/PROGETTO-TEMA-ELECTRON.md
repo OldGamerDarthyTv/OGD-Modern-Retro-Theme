@@ -1,7 +1,7 @@
 # Progetto: tema "leggero" per Windows 11 in stile app Electron
 
 Stato: **progetto, nessun codice del tema ancora scritto** (16/12/2026).
-Riferimento di partenza: `main` = 1.7.2.1 PRE-ALPHA. Numero di versione del tema: **non ancora deciso**.
+Riferimento di partenza: `main` = 1.7.2.1 PRE-ALPHA. Versione del rilascio con il tema: **1.7.3.0 ALPHA DEV** (decisa da Luis il 16/12/2026).
 
 ## 1. Obiettivo
 
@@ -128,16 +128,16 @@ falliti). Tre strade valutate:
 
 | Strada | Cosa fa | Rischio antivirus / anticheat | Stato |
 |---|---|---|---|
-| **A** | Solo impostazioni e attributi **documentati** (`DwmSetWindowAttribute`: colori di titolo e bordo, angoli, niente Mica, niente animazioni) sulle finestre di `explorer.exe` | Basso: API pubbliche, nessun aggancio di funzioni di disegno | **da scegliere** |
-| **B** | Come A, più l'**aggancio del disegno del tema** (funzioni di `uxtheme`) **solo dentro `explorer.exe`**, facoltativo, per colorare parti che gli attributi non raggiungono | Medio: un aggancio in un processo di sistema può essere segnalato; resta confinato a `explorer.exe` | **da scegliere** |
+| **A** | Solo impostazioni e attributi **documentati** (`DwmSetWindowAttribute`: colori di titolo e bordo, angoli, niente Mica, niente animazioni) sulle finestre di `explorer.exe` | Basso: API pubbliche, nessun aggancio di funzioni di disegno | **scelta** (sempre attiva con il tema) |
+| **B** | Come A, più l'**aggancio del disegno del tema** (funzioni di `uxtheme`) **solo dentro `explorer.exe`**, facoltativo, per colorare parti che gli attributi non raggiungono | Medio: un aggancio in un processo di sistema può essere segnalato; resta confinato a `explorer.exe` | **scelta**, facoltativa e **spenta di serie** |
 | **C** | Aggancio del disegno del tema in **tutti i processi** | Alto: è il comportamento tipico che antivirus e anticheat bloccano | **scartata** |
 
-La scelta tra **A** e **B** è **ancora aperta**. In entrambi i casi: niente iniezione in altri processi, niente
+Luis ha scelto **A e B** (16/12/2026): A è la base del tema; B è una voce in più, spenta di serie, da accendere solo se le misure prima/dopo (`Patch/Measure-Responsiveness.ps1`) mostrano che serve. In entrambi i casi: niente iniezione in altri processi, niente
 servizi, nessun file di sistema toccato, tutto spento se `Enabled=0`.
 
 ## 7. Punti aperti
 
-1. **Numero di versione** del rilascio con il tema (finché Luis non decide resta 1.7.2.1 PRE-ALPHA).
-2. **Strada A o B** per la DLL.
-3. Distribuzione del pacchetto di 60 sfondi (installatore o download a parte) e peso finale.
+1. ~~Numero di versione~~: deciso, 1.7.3.0 ALPHA DEV.
+2. ~~Strada A o B~~: decise entrambe (B facoltativa, spenta di serie).
+3. Distribuzione del pacchetto di 60 sfondi: proposta di metterlo nel setup e copiarlo solo se si spunta la voce (+50 MB circa); da confermare con Luis.
 4. Anteprime e grafica: da ChatGPT secondo `Docs/BRIEF-IA-GRAFICA-tema-electron.md`.

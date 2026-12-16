@@ -16,7 +16,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '1.7.2.1 PRE-ALPHA'
+$version = '1.7.3.0 ALPHA DEV'
 $stateFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\FlatLook\original-state.json'
 
 function V([string]$msg) { [Console]::Out.WriteLine('[Piatto] ' + $msg) }

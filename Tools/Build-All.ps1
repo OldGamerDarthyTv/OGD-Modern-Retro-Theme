@@ -16,9 +16,9 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $root
 $started = Get-Date
-# 1.7.0.0: ONE place for the version: the VERSIONE file (e.g. "1.7.0.0 PRE-ALPHA"), stamped into engine, app and setup.
+# 1.7.0.0: ONE place for the version: the VERSIONE file (e.g. "1.7.3.0 ALPHA DEV"), stamped into engine, app and setup.
 $verText = (Get-Content -LiteralPath (Join-Path $root 'VERSIONE') -Raw).Trim()
-if ($verText -notmatch '^(\d+\.\d+\.\d+\.\d+)') { throw 'VERSIONE non valida (es. 1.7.0.0 PRE-ALPHA).' }
+if ($verText -notmatch '^(\d+\.\d+\.\d+\.\d+)') { throw 'VERSIONE non valida (es. 1.7.3.0 ALPHA DEV).' }
 $ver = $Matches[1]
 $verApp = ($ver -split '\.')[0..2] -join '.'   # Electron wants 3 numbers
 if (-not $Rilasci) { $Rilasci = Join-Path $root 'Rilasci' }
@@ -129,7 +129,7 @@ try {
         Set-Content -LiteralPath $stamp -Value $lockHash
     } else { Info 'dipendenze Electron gia aggiornate' }
     if (Test-Path -LiteralPath 'dist') { Remove-Item -LiteralPath 'dist' -Recurse -Force }
-    Run 'npx.cmd' @('electron-builder', '--win', 'dir', '--x64', "-c.extraMetadata.version=$verApp") 'compilazione dell''interfaccia'
+    Run 'npx.cmd' @('electron-builder', '--win', 'dir', '--x64', "-c.extraMetadata.version=$verApp", "-c.extraMetadata.ogdVersionText=$verText") 'compilazione dell''interfaccia'
 } finally { Pop-Location }
 $appOut = Join-Path $root 'Patch\App'
 if (Test-Path -LiteralPath $appOut) { Remove-Item -LiteralPath $appOut -Recurse -Force }
@@ -157,7 +157,7 @@ Step 'Cartella di rilascio'
 if ($SenzaSetup -or $SenzaRilascio) { Info 'saltata' }
 else {
     $name = "OGD RetroShell $verText - " + $started.ToString('yyyy-MM-dd')
-    $zipBase = 'OGD_RetroShell_' + ($verText -replace ' ', '_')
+    $zipBase = 'OGD_RetroShell_' + (($verText -replace '^(\S+) ', '$1_') -replace ' ', '-')  # 1.7.3.0: "1.7.3.0 ALPHA DEV" -> 1.7.3.0_ALPHA-DEV
     $dest = Join-Path $Rilasci $name
     New-Item -ItemType Directory -Path $dest -Force | Out-Null
     Copy-Item -LiteralPath $setup -Destination $dest -Force

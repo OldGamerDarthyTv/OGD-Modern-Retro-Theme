@@ -7,10 +7,10 @@
 
 #define AppName "OGD RetroShell"
 #ifndef AppVersion
-  #define AppVersion "1.7.0.0"
+  #define AppVersion "1.7.3.0"
 #endif
 #ifndef AppVerText
-  #define AppVerText "1.7.0.0 PRE-ALPHA"
+  #define AppVerText "1.7.3.0 ALPHA DEV"
 #endif
 #define Publisher "#OGD Productions"
 #ifndef IncludeMicrosoftAssets
