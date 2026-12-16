@@ -25,7 +25,7 @@ namespace OGD.RetroShell.Engine
         {
             "FlatLook.ps1", "Install-FlatTheme.ps1", "Win10Icons.ps1", "Remove-RecallWidgets.ps1", "UxTheme-Compat.ps1", "Explorer-Restart.ps1",
             "ClassicMenu.ps1", "OgdStart.ps1", "Performance-Patch.ps1", "ExplorerPatcherProfile.ps1", "Win10Style.ps1", "Shell-Patch.ps1",
-            "New-RestorePoint.ps1", "Measure-Responsiveness.ps1", "Compare-Measurements.ps1", "Set-PowerShellPolicy.ps1", "Remove-All.ps1", "AeroLite.ps1",
+            "New-RestorePoint.ps1", "Measure-Responsiveness.ps1", "Compare-Measurements.ps1", "Set-PowerShellPolicy.ps1", "Remove-All.ps1",
         };
         static readonly string[] Only51 = { "New-RestorePoint.ps1", "Remove-RecallWidgets.ps1" };   // Appx / restore cmdlets: 5.1 only
 
@@ -181,7 +181,6 @@ namespace OGD.RetroShell.Engine
                 ("Win10Style.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-style.json") }),
                 ("Remove-RecallWidgets.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-recallwidgets.json") }),
                 ("UxTheme-Compat.ps1", new[] { "-ReportPath", RP("check-uxtheme.json") }),
-                ("AeroLite.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-aero.json") }),
             };
             Parallel.ForEach(checks, new ParallelOptions { MaxDegreeOfParallelism = 4 }, c => Run(c.script, c.args));
 
@@ -231,13 +230,6 @@ namespace OGD.RetroShell.Engine
                 ["thirdParty"] = B(ux?["Style"]?["ThirdParty"]), ["styleName"] = S(ux?["Style"]?["StyleName"]), ["notLoaded"] = B(ux?["Style"]?["NotLoaded"]),
             };
             if (B(ux?["Style"]?["NotLoaded"])) Log("StStyleNotLoaded");
-            var ae = Report("check-aero.json");
-            string dllVer = File.Exists(dllPath) ? FileVersionInfo.GetVersionInfo(dllPath).FileVersion ?? "" : "";
-            data["aero"] = new JsonObject
-            {
-                ["active"] = B(ae?["Active"]), ["tint"] = S(ae?["Tint"]), ["strength"] = S(ae?["Strength"]), ["transparency"] = B(ae?["Transparency"]),
-                ["dllVersion"] = dllVer, ["dllReady"] = oldDll && Version.TryParse(dllVer, out var dv) && dv >= new Version(1, 7, 1, 0),
-            };
             data["applied"] = new[] { "FlatLook", "Icons", "Performance", "ClassicMenu" }.Any(x => File.Exists(Path.Combine(OgdData, x, "original-state.json")));
             V($"== Controllo completato in {sw.Elapsed.TotalSeconds:0.0} s");
             Emit(data);
@@ -259,13 +251,9 @@ namespace OGD.RetroShell.Engine
             Log("RestoreOk", S(rp["SequenceNumber"]));
             bool dllToVerify = false; string dllSince = null;
             // Flat look first: the other modules save their own originals after it, so "Remove all" (reverse order) ends on the true original.
-            // 1.7.1.1: Aero Lite unticked but still active: take it away first (its backup puts the transparency back
-            // as it was), so the flat look can turn the transparency off again. Before, only "Remove all" removed it.
-            if (!O("aero") && File.Exists(Path.Combine(OgdData, "AeroLite", "original-state.json")))
-            {
-                var rr = Run("AeroLite.ps1", "-Action", "Rollback", "-ReportPath", RP("aero-rollback.json"));
-                Log(rr.Code == 0 ? "AeroRemoved" : "Failed", "AeroLite.ps1 Rollback");
-            }
+            // Aero Lite (1.7.1.0-1.7.2.1) has been removed: leftovers of a PC updated from those versions go away first
+            // (its backup puts the transparency back as it was), so the flat look can turn the transparency off again.
+            UndoAeroLiteLegacy();
             if (O("flat")) { var fr = Run("FlatLook.ps1", "-Action", "Apply", "-Mode", flatMode, "-ReportPath", RP("flat-apply.json")); Log(fr.Code == 0 ? "FlatApplied" : "Failed", "FlatLook.ps1"); }
             if (O("theme"))
             {
@@ -326,12 +314,6 @@ namespace OGD.RetroShell.Engine
                 }
                 else Log("Failed", "Shell-Patch.ps1 Install");
             }
-            // 1.7.1.0: Aero Lite after the flat look and the DLL layer: it turns the Windows transparency back on.
-            if (O("aero"))
-            {
-                var ar2 = Run("AeroLite.ps1", "-Action", "Apply", "-Tint", Sx("aeroTint", "Aero"), "-Strength", Sx("aeroStrength", "Media"), "-ReportPath", RP("aero-apply.json"));
-                Log(ar2.Code == 0 ? "AeroApplied" : "Failed", "AeroLite.ps1");
-            }
             var rx = new List<string>();
             if (O("fast")) rx.Add("-ResetViews");
             if (O("icons")) rx.Add("-RebuildIconCache");
@@ -356,6 +338,21 @@ namespace OGD.RetroShell.Engine
             return 0;
         }
 
+        // ------------------------------------------------------------------ Aero Lite leftovers (removed feature)
+        /// <summary>Aero Lite (1.7.1.0-1.7.2.1) is gone: if its backup or its DLL values are still on this PC,
+        /// Remove-All.ps1 -AeroLiteLegacyOnly puts back what it changed and deletes them.</summary>
+        static void UndoAeroLiteLegacy()
+        {
+            bool left = File.Exists(Path.Combine(OgdData, "AeroLite", "original-state.json"));
+            if (!left)
+            {
+                try { using var k = Registry.CurrentUser.OpenSubKey(@"Software\OGD\RetroShell\Shell"); left = k?.GetValue("AeroLite") != null || k?.GetValue("AeroTint") != null || k?.GetValue("AeroAlpha") != null; } catch { }
+            }
+            if (!left) return;
+            var r = Run("Remove-All.ps1", "-AeroLiteLegacyOnly", "-LogPath", RP("aero-legacy.log"));
+            Log(r.Code == 0 ? "AeroLegacyRemoved" : "Failed", "Remove-All.ps1 -AeroLiteLegacyOnly");
+        }
+
         // ------------------------------------------------------------------ remove all (same order as before)
         public static int RemoveAll()
         {
@@ -369,7 +366,7 @@ namespace OGD.RetroShell.Engine
             // Theme first: re-applying the old theme also resets mode/transparency, then Flat look restores the exact originals.
             if (Run("Install-FlatTheme.ps1", "-Action", "Remove", "-ReportPath", RP("theme-remove.json")).Code == 0) Log("ThemeRemoved");
             if (Run("Win10Icons.ps1", "-Action", "Rollback", "-ReportPath", RP("icons-rollback.json")).Code == 0) Log("IconsRemoved");
-            if (File.Exists(Path.Combine(OgdData, "AeroLite", "original-state.json")) && Run("AeroLite.ps1", "-Action", "Rollback", "-ReportPath", RP("aero-rollback.json")).Code == 0) Log("AeroRemoved");
+            UndoAeroLiteLegacy();
             Run("ClassicMenu.ps1", "-Action", "Rollback", "-ReportPath", RP("menu-rollback.json"));
             if (Directory.Exists(Path.Combine(OgdData, "Start", "bin")) && Run("OgdStart.ps1", "-Action", "Rollback", "-ReportPath", RP("start-rollback.json")).Code == 0) Log("StartRemoved");
             if (File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "OGD", "RetroShell", "RecallWidgets", "original-state.json")))

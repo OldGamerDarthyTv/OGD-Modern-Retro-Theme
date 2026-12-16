@@ -111,6 +111,9 @@ Type: files; Name: "{app}\AVVIA.cmd"
 Type: files; Name: "{app}\Startup-UI.ps1"
 Type: files; Name: "{group}\#OGD Retro Debloater.lnk"
 Type: files; Name: "{autodesktop}\#OGD Retro Debloater.lnk"
+; Aero Lite (1.7.1.0-1.7.2.1) has been removed: its script goes away on update. Its leftovers in the registry
+; are undone by Remove-All.ps1 (uninstall, "Remove all") and by the app engine (-AeroLiteLegacyOnly) at the next Apply.
+Type: files; Name: "{app}\AeroLite.ps1"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\Reports"

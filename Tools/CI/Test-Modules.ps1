@@ -47,7 +47,7 @@ Write-Host ("Windows {0}, PowerShell {1}, admin: {2}" -f [Environment]::OSVersio
     ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
 
 # --- Inspect of every module: read only, must always work -----------------------------------
-foreach ($m in 'FlatLook', 'ClassicMenu', 'Win10Icons', 'Performance-Patch', 'Shell-Patch', 'Win10Style', 'Install-FlatTheme', 'Remove-RecallWidgets', 'UxTheme-Compat', 'OgdStart', 'AeroLite') {
+foreach ($m in 'FlatLook', 'ClassicMenu', 'Win10Icons', 'Performance-Patch', 'Shell-Patch', 'Win10Style', 'Install-FlatTheme', 'Remove-RecallWidgets', 'UxTheme-Compat', 'OgdStart') {
     $r = Run "$m.ps1" @('-Action', 'Inspect', '-ReportPath', (Rep "inspect-$m"))
     Code "Inspect $m" $r
     Check "Inspect $m report JSON" (JsonOk (Rep "inspect-$m"))
@@ -71,17 +71,23 @@ Check 'FlatLook ripristino vista compatta' ((Reg $adv 'UseCompactMode') -eq $bef
 
 # --- Classic menu ------------------------------------------------------------------------------
 $inproc = 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32'
-# 1.7.1.0 Aero Lite: values on, then everything exactly as before
+# Aero Lite (1.7.1.0-1.7.2.1) has been removed: the leftovers of a PC updated from those versions must go away.
+# Simulates what AeroLite.ps1 Apply left (backup + values), then Remove-All.ps1 -AeroLiteLegacyOnly.
 $shk = 'HKCU:\Software\OGD\RetroShell\Shell'
-$ab = @{ T = (Reg $pers 'EnableTransparency'); A = (Reg $shk 'AeroLite') }
-$r = Run 'AeroLite.ps1' @('-Action', 'Apply', '-Tint', 'Smoke', '-Strength', 'Alta', '-ReportPath', (Rep 'aero-apply')); Code 'AeroLite Apply' $r
-Check 'AeroLite trasparenze attive' ((Reg $pers 'EnableTransparency') -eq 1)
-Check 'AeroLite valori DLL' (((Reg $shk 'AeroLite') -eq 1) -and ((Reg $shk 'AeroTint') -eq 2) -and ((Reg $shk 'AeroAlpha') -eq 64))
-$aj = Get-Content -LiteralPath (Rep 'aero-apply') -Raw | ConvertFrom-Json
-Check 'AeroLite report' ($aj.Active -and $aj.Tint -eq 'Smoke' -and $aj.Strength -eq 'Alta') "($($aj.Tint) $($aj.Strength))"
-$r = Run 'AeroLite.ps1' @('-Action', 'Rollback', '-ReportPath', (Rep 'aero-rollback')); Code 'AeroLite Rollback' $r
-Check 'AeroLite ripristino trasparenze' ((Reg $pers 'EnableTransparency') -eq $ab.T) "(prima $($ab.T), ora $(Reg $pers 'EnableTransparency'))"
-Check 'AeroLite ripristino DLL' ((Reg $shk 'AeroLite') -eq $ab.A) "(prima $($ab.A), ora $(Reg $shk 'AeroLite'))"
+$aeroState = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\AeroLite\original-state.json'
+$t0 = Reg $pers 'EnableTransparency'
+$legacy = [ordered]@{ Version = '1.7.2.1 PRE-ALPHA'; EnableTransparency = [ordered]@{ Exists = ($null -ne $t0); Value = $t0 }
+    AeroLite = [ordered]@{ Exists = $false; Value = $null }; AeroTint = [ordered]@{ Exists = $false; Value = $null }; AeroAlpha = [ordered]@{ Exists = $false; Value = $null }
+    UseOLEDTaskbarTransparency = [ordered]@{ Exists = $false; Value = $null }; MachineSaved = $false }
+New-Item -ItemType Directory -Path (Split-Path $aeroState) -Force | Out-Null
+[IO.File]::WriteAllText($aeroState, ($legacy | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
+if (-not (Test-Path -LiteralPath $shk)) { New-Item -Path $shk -Force | Out-Null }
+New-ItemProperty -LiteralPath $pers -Name EnableTransparency -Value 1 -PropertyType DWord -Force | Out-Null
+foreach ($v in @(@('AeroLite', 1), @('AeroTint', 2), @('AeroAlpha', 64))) { New-ItemProperty -LiteralPath $shk -Name $v[0] -Value $v[1] -PropertyType DWord -Force | Out-Null }
+$r = Run 'Remove-All.ps1' @('-AeroLiteLegacyOnly', '-LogPath', (Join-Path $out 'aero-legacy.log')); Code 'Aero Lite residui: Remove-All -AeroLiteLegacyOnly' $r
+Check 'Aero Lite residui: trasparenze come prima' ((Reg $pers 'EnableTransparency') -eq $t0) "(prima $t0, ora $(Reg $pers 'EnableTransparency'))"
+Check 'Aero Lite residui: valori DLL tolti' (($null -eq (Reg $shk 'AeroLite')) -and ($null -eq (Reg $shk 'AeroTint')) -and ($null -eq (Reg $shk 'AeroAlpha')))
+Check 'Aero Lite residui: backup tolto' (-not (Test-Path -LiteralPath $aeroState))
 $r = Run 'ClassicMenu.ps1' @('-Action', 'Apply', '-ReportPath', (Rep 'menu-apply')); Code 'ClassicMenu Apply' $r
 Check 'Menu classico: chiave presente' (Test-Path -LiteralPath $inproc)
 $r = Run 'ClassicMenu.ps1' @('-Action', 'Rollback', '-ReportPath', (Rep 'menu-rollback')); Code 'ClassicMenu Rollback' $r

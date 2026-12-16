@@ -6,10 +6,12 @@
 #   -IncludeDebloater   also puts back what "#OGD Retro Debloater" changed (every backup, newest first).
 #                       Removed apps cannot come back from a backup: reinstall them from the Microsoft Store.
 #   -LogPath            where to write the log (default %ProgramData%\OGD\RetroShell\disinstallazione.log)
+#   -AeroLiteLegacyOnly only undo what Aero Lite (1.7.1.0-1.7.2.1, removed) left behind, then stop: used by the
+#                       app engine when it finds those leftovers on a PC updated from those versions.
 # Function names: never one-letter names such as R (alias of Invoke-History) or M: aliases win over functions.
 # Run as administrator (the uninstaller is). Never stops halfway: every step is tried and logged.
 [CmdletBinding()]
-param([switch]$IncludeDebloater, [string]$LogPath)
+param([switch]$IncludeDebloater, [switch]$AeroLiteLegacyOnly, [string]$LogPath)
 $ErrorActionPreference = 'Continue'
 $version = '1.7.2.1 PRE-ALPHA'
 $here = $PSScriptRoot
@@ -17,7 +19,7 @@ if (-not $LogPath) { $LogPath = Join-Path $env:ProgramData 'OGD\RetroShell\disin
 New-Item -ItemType Directory -Path (Split-Path $LogPath) -Force | Out-Null
 $ps = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $reports = Join-Path $env:ProgramData 'OGD\RetroShell\Disinstallazione'
-New-Item -ItemType Directory -Path $reports -Force | Out-Null
+if (-not $AeroLiteLegacyOnly) { New-Item -ItemType Directory -Path $reports -Force | Out-Null }
 function Write-Step([string]$m) { $line = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $m; Add-Content -LiteralPath $LogPath -Value $line -Encoding UTF8; [Console]::Out.WriteLine($line) }
 function Invoke-Step([string]$script, [string[]]$a) {
     $file = Join-Path $here $script
@@ -31,12 +33,61 @@ function Invoke-Step([string]$script, [string[]]$a) {
 }
 function Get-ReportFile([string]$n) { Join-Path $reports ($n + '.json') }
 
+# Aero Lite (1.7.1.0-1.7.2.1) has been removed: AeroLite.ps1 is gone, only its undo part is kept here, so a PC
+# updated from those versions is left clean. What AeroLite.ps1 Apply had changed (originals saved once in
+# %LOCALAPPDATA%\OGD\RetroShell\AeroLite\original-state.json as { Exists, Value } pairs):
+#   HKCU ...\Themes\Personalize          EnableTransparency = 1
+#   HKCU Software\OGD\RetroShell\Shell    AeroLite = 1, AeroTint, AeroAlpha (read by the old DLL only)
+#   HKLM ...\Explorer\Advanced            UseOLEDTaskbarTransparency = 1 (only if run as administrator: MachineSaved)
+# Transparency and the taskbar value go back to the saved originals; the three AeroLite values are always deleted
+# (the DLL no longer reads them), with or without a backup.
+function Undo-AeroLiteLegacy {
+    $stateFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\AeroLite\original-state.json'
+    $shellKey = 'HKCU:\Software\OGD\RetroShell\Shell'
+    $found = $false
+    if (Test-Path -LiteralPath $stateFile) {
+        $found = $true
+        try {
+            $s = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
+            $targets = @(@{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; Name = 'EnableTransparency'; Saved = $s.EnableTransparency })
+            if ($s.MachineSaved) { $targets += @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Name = 'UseOLEDTaskbarTransparency'; Saved = $s.UseOLEDTaskbarTransparency } }
+            foreach ($t in $targets) {
+                try {
+                    if ($null -eq $t.Saved) { continue }
+                    if ($t.Saved.Exists) {
+                        if (-not (Test-Path -LiteralPath $t.Path)) { New-Item -Path $t.Path -Force | Out-Null }
+                        New-ItemProperty -LiteralPath $t.Path -Name $t.Name -Value ([int]$t.Saved.Value) -PropertyType DWord -Force | Out-Null
+                        Write-Step ("Aero Lite (vecchia versione): {0} rimesso a {1}" -f $t.Name, $t.Saved.Value)
+                    } elseif ($null -ne (Get-ItemProperty -LiteralPath $t.Path -Name $t.Name -ErrorAction SilentlyContinue)) {
+                        Remove-ItemProperty -LiteralPath $t.Path -Name $t.Name -Force
+                        Write-Step ("Aero Lite (vecchia versione): {0} tolto (non esisteva prima)" -f $t.Name)
+                    }
+                } catch { Write-Step ("Aero Lite (vecchia versione): NON ripristinato {0}: {1}" -f $t.Name, $_.Exception.Message) }
+            }
+            Remove-Item -LiteralPath $stateFile -Force
+            $dir = Split-Path $stateFile
+            if (-not (Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue }
+        } catch { Write-Step ("Aero Lite (vecchia versione): backup illeggibile, lasciato al suo posto: {0}" -f $_.Exception.Message) }
+    }
+    foreach ($n in 'AeroLite', 'AeroTint', 'AeroAlpha') {
+        if ($null -ne (Get-ItemProperty -LiteralPath $shellKey -Name $n -ErrorAction SilentlyContinue)) {
+            Remove-ItemProperty -LiteralPath $shellKey -Name $n -Force -ErrorAction SilentlyContinue
+            $found = $true
+        }
+    }
+    if ($found) { Write-Step 'Aero Lite (vecchia versione): residui tolti' }
+}
+if ($AeroLiteLegacyOnly) {
+    Undo-AeroLiteLegacy
+    exit 0
+}
+
 Write-Step "== OGD RetroShell $version - rimozione di tutte le modifiche (utente: $env:USERNAME)"
 [void](Invoke-Step 'Win10Style.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'style')))
 [void](Invoke-Step 'ExplorerPatcherProfile.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'explorerpatcher')))
 [void](Invoke-Step 'Install-FlatTheme.ps1' @('-Action', 'Remove', '-ReportPath', (Get-ReportFile 'theme')))
 [void](Invoke-Step 'Win10Icons.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'icons')))
-if (Test-Path (Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\AeroLite\original-state.json')) { [void](Invoke-Step 'AeroLite.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'aero'))) }
+Undo-AeroLiteLegacy
 [void](Invoke-Step 'ClassicMenu.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'menu')))
 [void](Invoke-Step 'OgdStart.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'start')))
 if (Test-Path (Join-Path $env:ProgramData 'OGD\RetroShell\RecallWidgets\original-state.json')) { [void](Invoke-Step 'Remove-RecallWidgets.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'recallwidgets'))) }
