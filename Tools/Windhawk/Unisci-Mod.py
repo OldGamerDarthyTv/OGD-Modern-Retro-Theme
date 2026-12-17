@@ -92,7 +92,7 @@ def main():
 // @id              ogd-completo
 // @name            OGD Completo
 // @description     Il pacchetto #OGD in un mod solo: finestre, dischi, barra e orologio sul desktop
-// @version         1.3.0
+// @version         1.4.0
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell

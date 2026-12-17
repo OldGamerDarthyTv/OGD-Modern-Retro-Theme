@@ -2,7 +2,7 @@
 // @id              ogd-completo
 // @name            OGD Completo
 // @description     Il pacchetto #OGD in un mod solo: finestre, dischi, barra e orologio sul desktop
-// @version         1.3.0
+// @version         1.4.0
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
@@ -86,7 +86,7 @@ GPL-3.0-or-later.
   - colore: semaforo
     $name: Colore dello spazio usato
     $options:
-    - semaforo: "Semaforo: verde, giallo, giallo scuro, arancio, rosso"
+    - semaforo: "Semaforo: verde, blu, giallo, giallo scuro, arancio, rosso"
     - blu: Blu (come le barre di Windows)
     - oro: Oro #OGD
   - percentuale: true
@@ -331,8 +331,9 @@ static DWORD g_lastPer1000 = 0;
 
 static COLORREF UsedColor(DWORD per1000) {
     if (per1000 > 900) return kRed;   // less than 10% free, like the bars on the drive icons
-    if (g.traffic) {   // used: under 50% green, 50-65% yellow, 65-80% dark yellow, 80-90% orange red, over 90% red
-        if (per1000 < 500) return kGreen;
+    if (g.traffic) {   // used: under 30% green, 30-50% blue, 50-65% yellow, 65-80% dark yellow, 80-90% orange red, over 90% red
+        if (per1000 < 300) return kGreen;
+        if (per1000 < 500) return kBlue;
         if (per1000 < 650) return kYellow;
         if (per1000 < 800) return kDarkYellow;
         return kOrangeRed;
