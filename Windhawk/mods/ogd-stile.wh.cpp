@@ -527,10 +527,18 @@ public:
         return E_NOINTERFACE;
     }
     HRESULT STDMETHODCALLTYPE SetSite(IUnknown* site) override {
+        // A new connection (the mod reloaded in the same explorer): the old advise goes first.
+        if (g_diag && g_advised) {
+            winrt::com_ptr<IVisualTreeService3> old;
+            if (SUCCEEDED(g_diag->QueryInterface(__uuidof(IVisualTreeService3), old.put_void())))
+                old->UnadviseVisualTreeChange(&g_watcher);
+            g_advised = false;
+        }
         g_diag = nullptr;
         if (!site) return S_OK;
-        // Loading the TAP took a reference on this DLL: give it back, so Windhawk can unload the mod.
-        FreeLibrary(ThisModule());
+        // Loading the TAP took a reference on this DLL and it is kept on purpose: XAML holds on to our objects
+        // after the mod stops, and calling them in an unloaded DLL crashed explorer (17/12/2026, 0xc000027b in
+        // Windows.UI.Xaml.dll at a recompile). The old copy stays in memory, idle, until explorer restarts.
         if (FAILED(site->QueryInterface(__uuidof(IXamlDiagnostics), g_diag.put_void()))) return S_OK;
         // Advising from this thread can hang the UI thread: it is done from a thread of its own.
         HANDLE t = CreateThread(nullptr, 0, [](LPVOID) -> DWORD {
