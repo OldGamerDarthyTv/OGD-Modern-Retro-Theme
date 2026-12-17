@@ -70,11 +70,13 @@ Scritto da #OGD Productions, GPL-3.0-or-later.
 
 #include <winrt/base.h>
 #include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.UI.h>
 #include <winrt/Windows.UI.Core.h>
 #include <winrt/Windows.UI.Xaml.h>
 #include <winrt/Windows.UI.Xaml.Controls.h>
 #include <winrt/Windows.UI.Xaml.Media.h>
+#include <winrt/Windows.UI.Xaml.Markup.h>
 #include <winrt/Windows.UI.Xaml.Shapes.h>
 
 #include <cstdio>
@@ -104,18 +106,39 @@ static const StyleRule kTaskbarRules[] = {
     // tree of build 26300 with the "albero" option).
     {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=0; Margin=0"},
     {L"Border#BackgroundBorder", L"CornerRadius=0"},
+    // Windows 10: the line under open apps is flat, thin and as wide as the button.
+    {L"Rectangle#RunningIndicator", L"RadiusX=0; RadiusY=0; Height=2; MinWidth=38; VerticalAlignment=Bottom"},
+    // Start: the animated Windows 11 logo is hidden; the Windows 10 logo is drawn in its place (kInserts).
+    {L"AnimatedVisualPlayer#Icon", L"Visibility=Collapsed"},
+};
+
+// New elements, added next to the target (in the same panel). $logo is the colour of the variant.
+struct InsertRule {
+    const wchar_t* target;
+    const wchar_t* name;     // x:Name of the new element: it is never added twice
+    const wchar_t* markup;
+};
+
+static const InsertRule kInserts[] = {
+    {L"AnimatedVisualPlayer#Icon", L"OGDStartLogo",
+     L"<Path xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' Name='OGDStartLogo'"
+     L" Width='16' Height='16' Stretch='Uniform' HorizontalAlignment='Center' VerticalAlignment='Center'"
+     L" IsHitTestVisible='False' Fill='$logo'"
+     L" Data='M0,2.9 L8.2,1.7 L8.2,9.5 L0,9.5 Z M9.2,1.6 L20,0 L20,9.5 L9.2,9.5 Z"
+     L" M0,10.5 L8.2,10.5 L8.2,18.3 L0,17.1 Z M9.2,10.5 L20,10.5 L20,20 L9.2,18.4 Z'/>"},
 };
 
 struct Variant {
     const wchar_t* id;
     const wchar_t* fondo;
     const wchar_t* bordo;
+    const wchar_t* logo;
 };
 
 static const Variant kVariants[] = {
-    {L"scuro", L"#121218", L"#2A2A36"},
-    {L"chiaro", L"#EBE6DA", L"#D9D2C2"},
-    {L"ogd", L"#0B0B0F", L"#E8B84A"},
+    {L"scuro", L"#121218", L"#2A2A36", L"#FFFFFF"},
+    {L"chiaro", L"#EBE6DA", L"#D9D2C2", L"#1A1A1A"},
+    {L"ogd", L"#0B0B0F", L"#E8B84A", L"#E8B84A"},
 };
 
 // ---------------- rules, parsed ----------------
@@ -137,6 +160,13 @@ struct Rule {
 };
 
 static std::vector<Rule> g_rules;
+
+struct Insert {
+    std::vector<Segment> chain;
+    std::wstring name, markup;
+};
+
+static std::vector<Insert> g_inserts;
 static bool g_dumpTree;
 
 static std::wstring Trim(std::wstring s) {
@@ -157,7 +187,7 @@ static std::vector<std::wstring> Split(const std::wstring& s, const std::wstring
 }
 
 static std::wstring Expand(std::wstring v, const Variant& var) {
-    struct { const wchar_t* key; const wchar_t* val; } tokens[] = {{L"$fondo", var.fondo}, {L"$bordo", var.bordo}};
+    struct { const wchar_t* key; const wchar_t* val; } tokens[] = {{L"$fondo", var.fondo}, {L"$bordo", var.bordo}, {L"$logo", var.logo}};
     for (auto& t : tokens)
         for (size_t p; (p = v.find(t.key)) != std::wstring::npos;) v.replace(p, wcslen(t.key), t.val);
     return v;
@@ -171,14 +201,21 @@ static void LoadSettings() {
     Wh_FreeStringSetting(id);
     g_dumpTree = Wh_GetIntSetting(L"albero") != 0;
 
+    auto parseChain = [](const wchar_t* target) {
+        std::vector<Segment> chain;
+        for (auto& seg : Split(target, L">")) {
+            size_t hash = seg.find(L'#');
+            chain.push_back(hash == std::wstring::npos ? Segment{seg, L""}
+                                                       : Segment{seg.substr(0, hash), seg.substr(hash + 1)});
+        }
+        return chain;
+    };
+    g_inserts.clear();
+    for (auto& ins : kInserts) g_inserts.push_back({parseChain(ins.target), ins.name, Expand(ins.markup, *var)});
     g_rules.clear();
     for (auto& r : kTaskbarRules) {
         Rule rule;
-        for (auto& seg : Split(r.target, L">")) {
-            size_t hash = seg.find(L'#');
-            rule.chain.push_back(hash == std::wstring::npos ? Segment{seg, L""}
-                                                            : Segment{seg.substr(0, hash), seg.substr(hash + 1)});
-        }
+        rule.chain = parseChain(r.target);
         for (auto& st : Split(r.styles, L";")) {
             size_t eq = st.find(L'=');
             if (eq != std::wstring::npos)
@@ -209,19 +246,21 @@ static bool SegmentMatches(const Segment& s, const Node& n) {
 }
 
 // Called with g_treeLock held: the last segment is the element, each earlier one its direct parent.
-static bool RuleMatches(const Rule& r, InstanceHandle handle) {
+static bool ChainMatches(const std::vector<Segment>& chain, InstanceHandle handle) {
     InstanceHandle h = handle;
-    for (size_t i = r.chain.size(); i-- > 0;) {
+    for (size_t i = chain.size(); i-- > 0;) {
         auto it = g_tree.find(h);
-        if (it == g_tree.end() || !SegmentMatches(r.chain[i], it->second)) return false;
+        if (it == g_tree.end() || !SegmentMatches(chain[i], it->second)) return false;
         h = it->second.parent;
     }
     return true;
 }
 
+static bool RuleMatches(const Rule& r, InstanceHandle handle) { return ChainMatches(r.chain, handle); }
+
 // ---------------- properties ----------------
 
-enum class Kind { Brush, Corner, Thickness, Number, Visibility };
+enum class Kind { Brush, Corner, Thickness, Number, Visibility, HAlign, VAlign };
 
 static wux::DependencyProperty FindProperty(const wux::DependencyObject& o, const std::wstring& p, Kind& k) {
     using namespace wux::Controls;
@@ -268,6 +307,13 @@ static wux::DependencyProperty FindProperty(const wux::DependencyObject& o, cons
     if (p == L"MaxWidth") { k = Kind::Number; return wux::FrameworkElement::MaxWidthProperty(); }
     if (p == L"Opacity") { k = Kind::Number; return wux::UIElement::OpacityProperty(); }
     if (p == L"Visibility") { k = Kind::Visibility; return wux::UIElement::VisibilityProperty(); }
+    if (p == L"HorizontalAlignment") { k = Kind::HAlign; return wux::FrameworkElement::HorizontalAlignmentProperty(); }
+    if (p == L"VerticalAlignment") { k = Kind::VAlign; return wux::FrameworkElement::VerticalAlignmentProperty(); }
+    if (p == L"RadiusX" || p == L"RadiusY") {
+        k = Kind::Number;
+        if (o.try_as<sh::Rectangle>()) return p == L"RadiusX" ? sh::Rectangle::RadiusXProperty() : sh::Rectangle::RadiusYProperty();
+        return nullptr;
+    }
     if (p == L"FontSize") {
         k = Kind::Number;
         if (o.try_as<Control>()) return Control::FontSizeProperty();
@@ -314,6 +360,16 @@ static wf::IInspectable MakeValue(Kind k, const std::wstring& v) {
         case Kind::Number: return winrt::box_value(_wtof(v.c_str()));
         case Kind::Visibility:
             return winrt::box_value(v == L"Collapsed" ? wux::Visibility::Collapsed : wux::Visibility::Visible);
+        case Kind::HAlign:
+            return winrt::box_value(v == L"Left" ? wux::HorizontalAlignment::Left
+                                    : v == L"Right" ? wux::HorizontalAlignment::Right
+                                    : v == L"Center" ? wux::HorizontalAlignment::Center
+                                                     : wux::HorizontalAlignment::Stretch);
+        case Kind::VAlign:
+            return winrt::box_value(v == L"Top" ? wux::VerticalAlignment::Top
+                                    : v == L"Bottom" ? wux::VerticalAlignment::Bottom
+                                    : v == L"Center" ? wux::VerticalAlignment::Center
+                                                     : wux::VerticalAlignment::Stretch);
     }
     return nullptr;
 }
@@ -361,7 +417,63 @@ static void ApplySetters(const wux::DependencyObject& o, const Rule& r) {
     }
 }
 
+// Elements we added: Uninit takes them out again.
+struct Added {
+    winrt::weak_ref<wux::Controls::Panel> panel;
+    wux::UIElement element{nullptr};
+    winrt::Windows::UI::Core::CoreDispatcher dispatcher{nullptr};
+};
+
+static std::vector<Added> g_added;   // under g_appliedLock
+
+static void InsertNextTo(const wux::DependencyObject& target, const Insert& ins) {
+    try {
+        auto panel = wux::Media::VisualTreeHelper::GetParent(target).try_as<wux::Controls::Panel>();
+        if (!panel) { Wh_Log(L"%s: il genitore non e un pannello", ins.name.c_str()); return; }
+        for (auto const& child : panel.Children()) {
+            auto fe = child.try_as<wux::FrameworkElement>();
+            if (fe && fe.Name() == ins.name) return;   // already there
+        }
+        auto element = wux::Markup::XamlReader::Load(ins.markup).as<wux::UIElement>();
+        panel.Children().Append(element);
+        std::lock_guard<std::mutex> lock(g_appliedLock);
+        g_added.push_back({winrt::make_weak(panel), element, panel.Dispatcher()});
+        g_appliedCount++;
+    } catch (winrt::hresult_error const& e) {
+        Wh_Log(L"%s non aggiunto: %08X", ins.name.c_str(), (unsigned)e.code());
+    } catch (...) {
+    }
+}
+
+static void RemoveAdded() {
+    std::vector<Added> list;
+    {
+        std::lock_guard<std::mutex> lock(g_appliedLock);
+        list.swap(g_added);
+    }
+    for (auto& a : list) {
+        if (!a.dispatcher) continue;
+        HANDLE done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        try {
+            a.dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [&a, done] {
+                try {
+                    if (auto panel = a.panel.get()) {
+                        uint32_t i;
+                        if (panel.Children().IndexOf(a.element, i)) panel.Children().RemoveAt(i);
+                    }
+                } catch (...) {
+                }
+                SetEvent(done);
+            });
+            WaitForSingleObject(done, 5000);
+        } catch (...) {
+        }
+        CloseHandle(done);
+    }
+}
+
 static void RestoreAll() {
+    RemoveAdded();
     std::vector<Applied> list;
     {
         std::lock_guard<std::mutex> lock(g_appliedLock);
@@ -480,19 +592,23 @@ public:
             }
             Node n{relation.Parent, element.Type ? element.Type : L"", element.Name ? element.Name : L""};
             std::vector<const Rule*> hits;
+            std::vector<const Insert*> inserts;
             {
                 std::lock_guard<std::mutex> lock(g_treeLock);
                 g_tree[element.Handle] = n;
                 if (g_dumpTree) DumpLine(element.Handle, n);
                 for (auto& r : g_rules)
                     if (RuleMatches(r, element.Handle)) hits.push_back(&r);
+                for (auto& ins : g_inserts)
+                    if (ChainMatches(ins.chain, element.Handle)) inserts.push_back(&ins);
             }
-            if (hits.empty() || !g_diag) return S_OK;
+            if ((hits.empty() && inserts.empty()) || !g_diag) return S_OK;
             winrt::com_ptr<IInspectable> insp;
             if (FAILED(g_diag->GetIInspectableFromHandle(element.Handle, insp.put()))) return S_OK;
             auto o = insp.try_as<wux::DependencyObject>();
             if (!o) return S_OK;
             for (auto* r : hits) ApplySetters(o, *r);
+            for (auto* ins : inserts) InsertNextTo(o, *ins);
         } catch (...) {
         }
         return S_OK;
