@@ -1,0 +1,71 @@
+{
+  "nome": "OGD Piatto",
+  "mod": "windows-11-file-explorer-styler",
+  "descrizione": "Esplora file piatto #OGD: angoli squadrati, schede senza curve con la linea oro sotto quella attiva, barra comandi a tinta unita, niente trasparenze. Segue il tema chiaro/scuro di Windows.",
+  "impostazioni": {
+    "theme": "",
+    "backgroundTranslucentEffect": "none",
+    "backgroundTranslucentEffectRegion": "",
+    "explorerFrameContainerHeight": 0
+  },
+  "controlStyles": [
+    {
+      "target": "FileExplorerExtensions.CommandBarControl_Wave1 > Grid, Grid#CommandBarControlRootGrid",
+      "styles": [
+        "Background:=<SolidColorBrush Color=\"{ThemeResource LayerOnMicaBaseAltFillColorDefault}\"/>",
+        "BorderThickness=0,0,0,1",
+        "BorderBrush=#E8B84A",
+        "CornerRadius=0"
+      ]
+    },
+    {
+      "target": "CommandBar#FileExplorerCommandBar",
+      "styles": ["Background=Transparent", "CornerRadius=0"]
+    },
+    {
+      "target": "Grid#NavigationBarControlGrid",
+      "styles": ["Background:=<SolidColorBrush Color=\"{ThemeResource LayerOnMicaBaseAltFillColorDefault}\"/>"]
+    },
+    {
+      "target": "TabViewItem > Grid#LayoutRoot > Canvas",
+      "styles": ["Visibility=Collapsed"]
+    },
+    {
+      "target": "TabViewItem > Grid#LayoutRoot",
+      "styles": ["CornerRadius=0", "Margin=0,0,1,0", "BorderBrush=#E8B84A"]
+    },
+    {
+      "target": "TabViewItem > Grid#LayoutRoot@CommonStates",
+      "styles": [
+        "Background@Normal=Transparent",
+        "Background@PointerOver:=<SolidColorBrush Color=\"#808080\" Opacity=\"0.15\"/>",
+        "Background@Selected:=<SolidColorBrush Color=\"{ThemeResource LayerOnMicaBaseAltFillColorDefault}\"/>",
+        "Background@PointerOverSelected:=<SolidColorBrush Color=\"{ThemeResource LayerOnMicaBaseAltFillColorDefault}\"/>",
+        "BorderThickness@Normal=0",
+        "BorderThickness@PointerOver=0",
+        "BorderThickness@Selected=0,0,0,2",
+        "BorderThickness@PointerOverSelected=0,0,0,2"
+      ]
+    },
+    {
+      "target": "TabViewItem > Grid#LayoutRoot > Grid#TabContainer",
+      "styles": ["Background=Transparent", "BorderBrush=Transparent"]
+    },
+    {
+      "target": "Grid#TabContainerGrid > Border#LeftBottomBorderLine, Grid#TabContainerGrid > Border#RightBottomBorderLine",
+      "styles": ["Visibility=Collapsed"]
+    },
+    {
+      "target": "FileExplorerExtensions.AddressBarControl > Grid#PART_LayoutRoot > Grid#NormalModeGrid",
+      "styles": ["CornerRadius=0"]
+    },
+    {
+      "target": "AutoSuggestBox#FileExplorerSearchBox > Grid#LayoutRoot > TextBox > Grid@CommonStates > Border#BorderElement",
+      "styles": ["CornerRadius=0"]
+    },
+    {
+      "target": "ToolTip",
+      "styles": ["CornerRadius=0"]
+    }
+  ]
+}
