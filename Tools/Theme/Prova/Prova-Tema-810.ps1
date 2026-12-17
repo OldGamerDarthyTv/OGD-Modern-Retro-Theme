@@ -9,7 +9,9 @@
 #   rebuilds it here from this Windows' own style with tool\OgdStyleTool.exe and the numeric recipe.
 # - Installs it in %WINDIR%\Resources\Themes\OGD-Retro810 (our folder; the only place where DWM loaded a
 #   custom style in the earlier tests), with the .mui of this Windows. Windows files are never changed.
-# - Unsigned styles need UltraUXThemePatcher: installed by the user, never downloaded or run by this script.
+# - Unsigned styles need UltraUXThemePatcher, or (1.7.3.0) Windhawk with the "UXTheme hook" mod (uxtheme-hook):
+#   both installed by the user, never downloaded or run by this script. The style we build carries the
+#   16-byte signature trailer that the Windhawk mod needs (OgdStyleTool adds it).
 # - Saves the current theme, applies ours, checks dwm/explorer/opening a folder, rolls back automatically on
 #   problems, then shows a test window (push buttons, check boxes, radio buttons) and saves a screenshot.
 [CmdletBinding()]
@@ -69,6 +71,15 @@ function Get-Uxtp {
     $hit = @(Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -match 'UltraUXThemePatcher' } | Select-Object -First 1)
     if ($hit.Count) { return ('{0} {1}' -f $hit[0].DisplayName, $hit[0].DisplayVersion) }
     return $null
+}
+# 1.7.3.0: Windhawk + "UXTheme hook" mod. Where Windhawk keeps its mods is not documented: we look for the
+# mod id in its registry key and in its data folder, and say so when we cannot tell.
+function Get-WindhawkUx {
+    $exe = Join-Path $env:ProgramFiles 'Windhawk\windhawk.exe'
+    if (-not (Test-Path -LiteralPath $exe) -and -not (Test-Path 'HKLM:\SOFTWARE\Windhawk')) { return $null }
+    $mod = (Test-Path 'HKLM:\SOFTWARE\Windhawk\Engine\Mods\uxtheme-hook') -or
+        @(Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'Windhawk\Engine\Mods') -Recurse -Filter '*uxtheme-hook*' -ErrorAction SilentlyContinue).Count -gt 0
+    return [pscustomobject]@{ Installed = $true; UxThemeHook = $mod }
 }
 function Get-Manifest {
     $m = Join-Path $pkg 'costruito\manifest.json'
@@ -285,7 +296,10 @@ switch ($Action) {
     'Inspect' {
         $m = Get-Manifest
         V ("Windows build {0}; temi attivi (uxtheme): {1}" -f (Get-WinBuild), [OGD810.Win]::IsThemeActive())
-        V ("UltraUXThemePatcher: {0}" -f $(if (Get-Uxtp) { Get-Uxtp } else { 'NON installato (serve per caricare stili non firmati)' }))
+        V ("UltraUXThemePatcher: {0}" -f $(if (Get-Uxtp) { Get-Uxtp } else { 'non installato' }))
+        $wh = Get-WindhawkUx
+        V ("Windhawk: {0}" -f $(if (-not $wh) { 'non installato' } elseif ($wh.UxThemeHook) { 'installato, mod UXTheme hook trovato' } else { 'installato, mod UXTheme hook NON trovato' }))
+        if (-not (Get-Uxtp) -and -not ($wh -and $wh.UxThemeHook)) { V 'per caricare lo stile serve uno dei due: UltraUXThemePatcher oppure Windhawk col mod UXTheme hook' }
         V ("stile di base: {0}" -f $(if ($m -and $m.BaseSha256 -eq (Get-Sha $baseStyle)) { 'uguale a quello del pacchetto (' + $m.BaseBuild + ')' } else { 'diverso: verra ricostruito qui' }))
         V ("lingue .mui trovate: {0}" -f ((Get-MuiLanguages) -join ', '))
         V ("tema OGD Retro 8/10 installato: {0}; attivo: {1}" -f (Test-Installed), (Test-OurStyleActive))
@@ -323,9 +337,11 @@ switch ($Action) {
         $report.Installed = $true
     }
     'Apply' {
-        $ux = Get-Uxtp
-        if (-not $ux) { throw 'UltraUXThemePatcher non risulta installato: Windows rifiuterebbe lo stile non firmato. Installalo tu nella VM, riavvia, poi riprova.' }
-        V ("UltraUXThemePatcher: {0}" -f $ux)
+        $ux = Get-Uxtp; $wh = Get-WindhawkUx
+        if ($ux) { V ("UltraUXThemePatcher: {0}" -f $ux) }
+        elseif ($wh -and $wh.UxThemeHook) { V 'Windhawk con il mod UXTheme hook: lo uso per caricare lo stile (in Windhawk > Impostazioni avanzate devono essere inclusi winlogon.exe e logonui.exe)' }
+        elseif ($wh) { throw 'Windhawk c''e ma non trovo il mod "UXTheme hook" (uxtheme-hook): installalo da Windhawk > Esplora, includi winlogon.exe e logonui.exe nelle Impostazioni avanzate, riavvia, poi riprova.' }
+        else { throw 'Ne UltraUXThemePatcher ne Windhawk col mod UXTheme hook: Windows rifiuterebbe lo stile non firmato. Installa Windhawk e il mod nella VM, riavvia, poi riprova.' }
         if (-not (Test-Installed) -or -not (Test-OurStyleActive)) {
             & $PSCommandPath -Action Install -Risultati $Risultati | Out-Null
             if (-not (Test-Installed)) { throw 'Stile OGD Retro 8/10 non installato: nessuna modifica.' }

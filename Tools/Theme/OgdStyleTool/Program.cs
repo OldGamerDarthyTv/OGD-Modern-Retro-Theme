@@ -128,6 +128,43 @@ internal sealed class IndexEntry
     public int Size { get; set; }
 }
 
+// 1.7.3.0: Windows reads a 16-byte trailer at the end of a .msstyles (magic 0x84692426, offset of the
+// 128-byte signature, file size) before it verifies the signature. UpdateResource rewrites the file without
+// that trailer, so a style we build is refused before verification. The Windhawk "UXTheme hook" mod (and
+// SecureUxTheme) make the verification succeed, but only for a file that has the trailer: we append one with
+// a placeholder signature (the 128 bytes before it), the same layout SecureUxTheme's ThemeTool writes
+// (format reimplemented here, no code copied). Never applied to files in the Windows folder.
+internal static class ThemeSignature
+{
+    const uint Magic = 0x84692426;
+    const int SigSize = 128;
+
+    public static bool Has(string path)
+    {
+        using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (f.Length < 16 + SigSize) return false;
+        f.Seek(-16, SeekOrigin.End);
+        var b = new byte[16];
+        f.ReadExactly(b);
+        return BitConverter.ToUInt32(b, 0) == Magic && BitConverter.ToUInt64(b, 8) == (ulong)f.Length;
+    }
+
+    // true = trailer appended, false = it was already there.
+    public static bool Ensure(string path)
+    {
+        if (Has(path)) return false;
+        using var f = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        long size = f.Length;
+        f.Seek(0, SeekOrigin.End);
+        var t = new byte[16];
+        BitConverter.GetBytes(Magic).CopyTo(t, 0);
+        BitConverter.GetBytes((uint)SigSize).CopyTo(t, 4);
+        BitConverter.GetBytes((ulong)(size + 16)).CopyTo(t, 8);
+        f.Write(t);
+        return true;
+    }
+}
+
 internal static class Program
 {
     static int Main(string[] args)
@@ -141,6 +178,10 @@ internal static class Program
                 case "estrai" when args.Length == 3: return Extract(args[1], args[2]);
                 case "ricostruisci" when args.Length == 4: return Rebuild(args[1], args[2], args[3]);
                 case "confronta" when args.Length == 3: return Compare(args[1], args[2]);
+                case "firma" when args.Length == 2:
+                    RefuseWindowsFolder(args[1]);
+                    Console.WriteLine(ThemeSignature.Ensure(args[1]) ? "coda della firma aggiunta: " + args[1] : "coda della firma gia presente: " + args[1]);
+                    return 0;
                 case "ricetta" when args.Length == 4 || (args.Length == 6 && args[4] == "--accento"):
                     return Recipe.Run(args[1], args[2], args[3], args.Length == 6 ? args[5] : null);
                 case "ricetta-numerica" when args.Length == 3: return Recipe.ToNumeric(args[1], args[2]);
@@ -153,6 +194,7 @@ internal static class Program
                     Console.WriteLine("  estrai <file.msstyles> <cartella>");
                     Console.WriteLine("  ricostruisci <base.msstyles> <cartella> <uscita.msstyles>");
                     Console.WriteLine("  confronta <a.msstyles> <b.msstyles>");
+                    Console.WriteLine("  firma <file.msstyles>   (aggiunge la coda della firma, se manca)");
                     Console.WriteLine("  catalogo <file.msstyles> <cartella> [<cartella um dell'SDK>]");
                     Console.WriteLine("  ricetta <base.msstyles> <ricetta.json> <uscita.msstyles> [--accento auto|#RRGGBB]");
                     Console.WriteLine("  ricetta-numerica <ricetta.json> <uscita.json>");
@@ -233,6 +275,7 @@ internal static class Program
         {
             if (!Native.EndUpdateResourceW(update, !ok) && ok) throw new IOException($"EndUpdateResource fallito ({Marshal.GetLastWin32Error()})");
         }
+        ThemeSignature.Ensure(output);
         Console.WriteLine($"scritto {output} ({new FileInfo(output).Length:N0} byte, {index.Count} risorse)");
         return 0;
     }

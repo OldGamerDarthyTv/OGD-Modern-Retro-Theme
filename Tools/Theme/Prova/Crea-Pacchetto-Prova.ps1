@@ -74,6 +74,9 @@ Ok ("stile costruito: build {0}, {1:N0} byte" -f $manifest.BaseBuild, (Get-Item 
 
 # 4) scripts
 foreach ($f in 'Prova-Tema-810.ps1', 'PROVA-TEMA-810.cmd') { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $f) -Destination $dest -Force }
+# 1.7.3.0: OGD themes for the Windhawk taskbar and Start styler mods (text to paste in the mod settings)
+New-Item -ItemType Directory -Path (Join-Path $dest 'Windhawk') -Force | Out-Null
+Copy-Item -Path (Join-Path (Split-Path $PSScriptRoot) 'Windhawk\*') -Destination (Join-Path $dest 'Windhawk') -Force
 
 # 5) Windows Sandbox: same build as the host, package folder mapped, no virtual GPU (software rendering)
 $wsb = @"
@@ -99,9 +102,18 @@ CONTIENE RISORSE MICROSOFT COSTRUITE DA QUESTO PC: solo prove locali, non pubbli
 
 Solo in una VM o in Windows Sandbox, mai sul PC principale.
 1. Avvia la VM (oppure doppio clic su OGD-Retro-810-Sandbox.wsb: nella Sandbox la cartella e C:\OGD-Prova).
-2. Nella VM installa UltraUXThemePatcher (lo fai tu) e riavvia la VM.
+2. Nella VM installa Windhawk (windhawk.net, lo fai tu). Poi, in Windhawk:
+   a. Esplora > cerca "UXTheme hook" > Installa.
+   b. Impostazioni > Impostazioni avanzate > includi i processi winlogon.exe e logonui.exe (lo chiede il mod).
+   c. Riavvia la VM.
+   (In alternativa funziona ancora UltraUXThemePatcher.)
 3. Apri PROVA-TEMA-810.cmd: [1] controlla, [2] chiaro, [3] scuro, [4] torna indietro, [5] togli i file.
-4. Risultati (registro, json, foto della finestra di prova) nella cartella Risultati: Claude li legge da qui.
+4. Barra e Start: in Windhawk installa "Windows 11 Taskbar Styler" e "Windows 11 Start Menu Styler".
+   In ognuno: Impostazioni > modalita testo (o scheda Avanzate) > sostituisci TUTTO con il contenuto di
+   Windhawk\OGD-Barra-<variante>.txt / Windhawk\OGD-Start-<variante>.txt (scuro, chiaro, OGD) > Salva.
+   Per tornare indietro basta disattivare il mod in Windhawk.
+5. Risultati (registro, json, foto della finestra di prova) nella cartella Risultati: Claude li legge da qui.
+   Fai anche una foto di barra e Start aperto e mettila in Risultati.
 Se la build della VM e diversa, lo stile viene ricostruito nella VM con tool\OgdStyleTool.exe.
 "@
 [IO.File]::WriteAllText((Join-Path $dest 'LEGGIMI.txt'), $readme, (New-Object Text.UTF8Encoding($true)))

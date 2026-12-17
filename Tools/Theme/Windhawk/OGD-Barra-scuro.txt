@@ -1,0 +1,13 @@
+controlStyles:
+  - target: Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid > Rectangle#BackgroundFill
+    styles:
+      - Fill=#121218
+  - target: Rectangle#BackgroundStroke
+    styles:
+      - Fill=#2A2A36
+  - target: MenuFlyoutPresenter
+    styles:
+      - CornerRadius=0
+  - target: ToolTip > ContentPresenter#LayoutRoot
+    styles:
+      - CornerRadius=0

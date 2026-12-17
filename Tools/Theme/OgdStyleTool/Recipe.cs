@@ -517,6 +517,7 @@ internal static class Recipe
             if (!Native.EndUpdateResourceW(update, !ok) && ok) throw new IOException($"EndUpdateResource fallito ({Marshal.GetLastWin32Error()})");
         }
 
+        ThemeSignature.Ensure(output);
         Console.WriteLine($"ricetta: {recipe.Nome}");
         Console.WriteLine($"  accento {accent}{(accentArg == null || accentArg == "auto" ? " (da Windows)" : "")}");
         Console.WriteLine($"  proprieta: {changed} cambiate, {added} aggiunte, {removed} tolte");

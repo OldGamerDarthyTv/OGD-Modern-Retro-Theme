@@ -1,0 +1,14 @@
+controlStyles:
+  - target: Border#AcrylicBorder
+    styles:
+      - Background=#FFFFFF
+      - CornerRadius=0
+      - BorderBrush=#D9D2C2
+      - BorderThickness=1
+  - target: Border#AcrylicOverlay
+    styles:
+      - Visibility=Collapsed
+      - CornerRadius=0
+  - target: Border#StartDropShadow, Border#RootGridDropShadow, Border#DropShadow, Border#RightCompanionDropShadow, Border#dropshadow
+    styles:
+      - Visibility=Collapsed
