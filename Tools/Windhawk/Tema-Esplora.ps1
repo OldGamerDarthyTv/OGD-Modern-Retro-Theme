@@ -5,7 +5,7 @@
   Windhawk keeps each mod's settings in HKLM\SOFTWARE\Windhawk\Engine\Mods\<id>\Settings
   (one value per setting, lists as name[0], name[0].field). This script:
     - saves every existing value of that key to a backup file before touching it;
-    - writes the theme from Windhawk\temi\ogd-esplora.json;
+    - writes the theme from Patch\Assets\Windhawk\ogd-esplora.json;
     - on Ripristina, puts the saved values back identical and removes only the values it added.
   It never installs Windhawk or the mod: the user does that. Needs administrator rights (HKLM).
 .PARAMETER Azione
@@ -19,7 +19,7 @@ $ErrorActionPreference = 'Stop'
 $ModId = 'windows-11-file-explorer-styler'
 $ModKey = Join-Path $Radice $ModId
 $SetKey = "$ModKey\Settings"
-$Theme = Join-Path $PSScriptRoot '..\..\Windhawk\temi\ogd-esplora.json'
+$Theme = Join-Path $PSScriptRoot '..\..\Patch\Assets\Windhawk\ogd-esplora.json'
 $Store = if ($Cartella) { $Cartella } else { Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Windhawk' }
 $Backup = Join-Path $Store 'tema-esplora-backup.json'
 

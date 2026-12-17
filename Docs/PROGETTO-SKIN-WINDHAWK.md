@@ -12,7 +12,7 @@ Il tema attuale di RetroShell cambia sfondi, colori e icone, ma non il disegno d
 
 ## Come è fatta una skin #OGD
 1. **Stile `.msstyles`** per le finestre classiche di tutti i programmi: costruito sul PC dell'utente da OgdStyleTool partendo dallo stile del suo Windows (le risorse Microsoft non si pubblicano mai). Dalla 1.7.3.0 lo strumento aggiunge la **coda della firma** (16 byte: magic `0x84692426`, 128, dimensione del file), senza la quale Windows rifiuta lo stile prima ancora della verifica che il mod `uxtheme-hook` fa riuscire. Formato riscritto da noi studiando SecureUxTheme (LGPL-2.1), nessun codice copiato.
-2. **Temi XAML** per barra, Start (e poi Esplora file, Impostazioni, Centro notifiche): testo nel formato `controlStyles` dei mod styler. Primi file in `Tools/Theme/Windhawk/` (scuro, chiaro, OGD), solo bersagli presi dalle guide ufficiali.
+2. **Temi XAML** per barra, Start (e poi Esplora file, Impostazioni, Centro notifiche): testo nel formato `controlStyles` dei mod styler. File in `Patch/Assets/Windhawk/` (scuro, chiaro, OGD), solo bersagli presi dalle guide ufficiali.
 3. **DLL RetroShell** (strade A e B della 1.7.3.0): cornici, angoli e bordi DWM, solo in explorer.exe.
 4. **Sfondi e icone**: quelli che l'app ha già (compreso il Pacchetto 4K).
 

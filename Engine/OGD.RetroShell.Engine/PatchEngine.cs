@@ -24,7 +24,7 @@ namespace OGD.RetroShell.Engine
         public static readonly string[] Required =
         {
             "FlatLook.ps1", "Install-FlatTheme.ps1", "Win10Icons.ps1", "Remove-RecallWidgets.ps1", "UxTheme-Compat.ps1", "Explorer-Restart.ps1",
-            "ClassicMenu.ps1", "OgdStart.ps1", "DriveBars.ps1", "Performance-Patch.ps1", "ExplorerPatcherProfile.ps1", "Win10Style.ps1", "Shell-Patch.ps1",
+            "ClassicMenu.ps1", "OgdStart.ps1", "DriveBars.ps1", "WindhawkTheme.ps1", "Performance-Patch.ps1", "ExplorerPatcherProfile.ps1", "Win10Style.ps1", "Shell-Patch.ps1",
             "New-RestorePoint.ps1", "Measure-Responsiveness.ps1", "Compare-Measurements.ps1", "Set-PowerShellPolicy.ps1", "Remove-All.ps1",
         };
         static readonly string[] Only51 = { "New-RestorePoint.ps1", "Remove-RecallWidgets.ps1" };   // Appx / restore cmdlets: 5.1 only
@@ -60,6 +60,7 @@ namespace OGD.RetroShell.Engine
             }
         }
         static string OgdData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OGD", "RetroShell");
+        static string WindhawkBackup => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "OGD", "RetroShell", "Windhawk", "backup.json");
         static string Ps51 => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
         static string pwsh;
         static string Pwsh
@@ -177,6 +178,7 @@ namespace OGD.RetroShell.Engine
                 ("ClassicMenu.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-menu.json") }),
                 ("OgdStart.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-start.json") }),
                 ("DriveBars.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-drivebars.json") }),
+                ("WindhawkTheme.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-windhawk.json") }),
                 ("Performance-Patch.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-performance.json") }),
                 ("Shell-Patch.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-shell.json") }),
                 ("Win10Style.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-style.json") }),
@@ -193,6 +195,13 @@ namespace OGD.RetroShell.Engine
             data["start"] = new JsonObject { ["installed"] = B(st?["Installed"]), ["running"] = B(st?["Running"]), ["runtime"] = S(st?["RuntimeVersion"]), ["built"] = B(st?["PackageBuilt"]) };
             var db = Report("check-drivebars.json");
             data["drivebars"] = new JsonObject { ["installed"] = B(db?["Installed"]), ["running"] = B(db?["Running"]), ["drives"] = new JsonArray(((db?["Drives"] as JsonArray)?.Select(x => (JsonNode)S(x)) ?? Enumerable.Empty<JsonNode>()).ToArray()) };
+            var wh = Report("check-windhawk.json");
+            data["windhawk"] = new JsonObject
+            {
+                ["installed"] = B(wh?["WindhawkInstalled"]), ["applied"] = B(wh?["Applied"]),
+                ["missing"] = new JsonArray(((wh?["Missing"] as JsonArray)?.Select(x => (JsonNode)S(x)) ?? Enumerable.Empty<JsonNode>()).ToArray()),
+                ["conflicts"] = new JsonArray(((wh?["ConflictsOn"] as JsonArray)?.Select(x => (JsonNode)S(x)) ?? Enumerable.Empty<JsonNode>()).ToArray()),
+            };
             var p = Report("check-performance.json");
             var items = (p?["Items"] as JsonArray)?.ToList() ?? new List<JsonNode>();
             int diff = items.Count(i => S(i?["Current"]) != S(i?["Target"]));
@@ -301,6 +310,21 @@ namespace OGD.RetroShell.Engine
                 Log(S(Report("drivebars-install.json")?["Error"]) == "PackageMissing" ? "StartNotBuilt" : dr.Code == 0 ? "DriveBarsApplied" : "Failed", "DriveBars.ps1");
             }
             else if (Directory.Exists(Path.Combine(OgdData, "DriveBars", "bin")) && Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0) Log("DriveBarsRemoved");
+            // 2.0.0.0: "Tema OGD Windows 10" through the Windhawk mods the user installed (never installed by us).
+            // Unticked while applied = every Windhawk value put back as it was.
+            if (O("windhawk"))
+            {
+                var wr = Run("WindhawkTheme.ps1", "-Action", "Install", "-ReportPath", RP("windhawk-install.json"));
+                var wj = Report("windhawk-install.json");
+                if (S(wj?["Error"]) == "WindhawkMissing") Log("WindhawkMissing");
+                else
+                {
+                    Log(wr.Code == 0 ? "WindhawkApplied" : "Failed", "WindhawkTheme.ps1");
+                    var miss = (wj?["Missing"] as JsonArray)?.Select(x => S(x)).Where(x => x != "").ToList();
+                    if (miss != null && miss.Count > 0) Log("WindhawkModsMissing", string.Join(", ", miss));
+                }
+            }
+            else if (File.Exists(WindhawkBackup) && Run("WindhawkTheme.ps1", "-Action", "Rollback", "-ReportPath", RP("windhawk-rollback.json")).Code == 0) Log("WindhawkRemoved");
             if (O("perf"))
             {
                 var pr = Run("Performance-Patch.ps1", "-Action", "Apply", "-ReportPath", RP("performance-apply.json"));
@@ -383,6 +407,7 @@ namespace OGD.RetroShell.Engine
             Run("ClassicMenu.ps1", "-Action", "Rollback", "-ReportPath", RP("menu-rollback.json"));
             if (Directory.Exists(Path.Combine(OgdData, "Start", "bin")) && Run("OgdStart.ps1", "-Action", "Rollback", "-ReportPath", RP("start-rollback.json")).Code == 0) Log("StartRemoved");
             if (Directory.Exists(Path.Combine(OgdData, "DriveBars")) && Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0) Log("DriveBarsRemoved");
+            if (File.Exists(WindhawkBackup) && Run("WindhawkTheme.ps1", "-Action", "Rollback", "-ReportPath", RP("windhawk-rollback.json")).Code == 0) Log("WindhawkRemoved");
             if (File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "OGD", "RetroShell", "RecallWidgets", "original-state.json")))
                 Log(Run("Remove-RecallWidgets.ps1", "-Action", "Rollback", "-ReportPath", RP("recallwidgets-rollback.json")).Code == 0 ? "AIRemoved" : "AIPartial");
             if (Run("Performance-Patch.ps1", "-Action", "Rollback", "-ReportPath", RP("performance-rollback.json")).Code == 2) Log("PerfPartialRemove");

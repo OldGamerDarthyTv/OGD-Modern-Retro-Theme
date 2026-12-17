@@ -142,6 +142,11 @@
     const mode = { Light: p('ModeLight'), Dark: p('ModeDark') }[s.flat.mode] || p('ModeMixed');
     add(s.flat.active, t('grpLook'), s.flat.active ? p('StFlatOn', mode) : p('StFlatOff', mode));
     add(s.menu.active || s.start.installed, t('grpExtra'), (s.menu.active ? p('StMenuOn') + (s.menu.byEP ? ' (ExplorerPatcher)' : '') : p('StMenuOff')) + '   |   ' + (s.start.installed ? p('StStartOn') : p('StStartOff')));
+    if (s.windhawk) {
+      const w = s.windhawk;
+      add(w.applied && !w.missing.length, 'Windhawk', !w.installed ? p('StWhNone') : (w.applied ? p('StWhOn') : p('StWhOff'))
+        + (w.missing.length ? '   |   ' + p('StWhMissing', w.missing.join(', ')) : '') + (w.conflicts.length ? '   |   ' + p('StWhConflicts', w.conflicts.join(', ')) : ''), w.applied && w.missing.length > 0);
+    }
     if (s.drivebars) add(s.drivebars.installed && s.drivebars.running, p('BarsName'), s.drivebars.installed ? p('StBarsOn', s.drivebars.drives.join('  ') || '-', s.drivebars.running ? '' : p('BarsStopped')) : p('StBarsOff'));
     add(s.perf.total > 0 && s.perf.match === s.perf.total, lang === 'it' ? 'Prestazioni' : 'Performance', p('StPerf', s.perf.match, s.perf.total));
     const iconInfo = [s.look.iconStyle === 'Light' ? p('IconLight') : p('IconModern'), s.look.systemWide ? p('OptIconsAll').split(':')[0] : ''].filter(Boolean).join(', ');
@@ -163,7 +168,7 @@
 
   // options: same rules as the old launcher
   const o = (id) => $('#' + id);
-  let startSynced = false; let barsSynced = false;
+  let startSynced = false; let barsSynced = false; let whSynced = false;
   function syncOptions() {
     const s = state;
     $('#flatModes').classList.toggle('disabled', !o('oFlat').checked);
@@ -179,6 +184,8 @@
     $('#dllNote').textContent = third ? p('UxKeep') : (s && s.dll && !dllAvail && s.dll.blockers.length ? p('StDllNo', s.dll.blockers.join(' ')) : '');
     if (s && s.start && s.start.installed && !startSynced) { o('oStart').checked = true; startSynced = true; }
     if (s && s.drivebars && !barsSynced) { o('oDriveBars').checked = !!s.drivebars.installed; barsSynced = true; }
+    if (s && s.windhawk && !whSynced) { o('oWindhawk').checked = !!s.windhawk.applied; whSynced = true; }
+    o('oWindhawk').closest('label').classList.toggle('disabled', !!(s && s.windhawk && !s.windhawk.installed && !s.windhawk.applied));
   }
   $$('#page-patch input, #page-patch select').forEach((x) => x.addEventListener('change', syncOptions));
 
@@ -187,13 +194,13 @@
       flat: o('oFlat').checked, flatMode: ($('input[name=flatMode]:checked') || {}).value || 'Keep',
       theme: o('oTheme').checked, wall: o('oWall').value, pack: o('oPack').checked,
       icons: o('oIcons').checked, ogdIcons: o('oOgdIcons').checked, iconsAll: o('oIconsAll').checked, iconStyle: o('oIconStyle').value,
-      fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, drivebars: o('oDriveBars').checked, perf: o('oPerf').checked, ai: o('oAI').checked,
+      fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, drivebars: o('oDriveBars').checked, windhawk: o('oWindhawk').checked, perf: o('oPerf').checked, ai: o('oAI').checked,
       dll: o('oDll').checked, accent: o('oAccent').checked, instant: o('oInstant').checked, title: o('oTitle').checked, everywhere: o('oEverywhere').checked,
     };
   }
   $('#btnApplyPatch').addEventListener('click', async () => {
     const x = options();
-    if (!['flat', 'theme', 'icons', 'fast', 'menu', 'start', 'perf', 'dll', 'ai'].some((k) => x[k])) { await notify(p('NothingSelected')); return; }
+    if (!['flat', 'theme', 'icons', 'fast', 'menu', 'start', 'perf', 'dll', 'ai', 'drivebars', 'windhawk'].some((k) => x[k])) { await notify(p('NothingSelected')); return; }
     if (x.dll && state && (state.sac === 'On' || state.sac === 'Evaluation') && !(await confirm(p('DllConfirmSac', state.sac)))) return;
     const what = [];
     if (x.flat) what.push(p('OptFlat'));
@@ -202,6 +209,8 @@
     if (x.fast) what.push(p('OptFast'));
     if (x.menu) what.push(p('OptMenu'));
     if (x.start) what.push(p('OptStart'));
+    if (x.drivebars) what.push(p('BarsName'));
+    if (x.windhawk) what.push(p('PresetWin10') + ' (Windhawk)');
     if (x.perf) what.push(p('OptPerf'));
     if (x.ai) what.push(p('OptAI'));
     if (x.dll) what.push(p('OptEP'));
@@ -211,6 +220,13 @@
     let bin = ''; bytes.forEach((c) => { bin += String.fromCharCode(c); });
     await runEngine(['patch-applica', '--opzioni', btoa(bin)]);
     await checkState();
+  });
+  // 2.0.0.0: one click selects everything that makes the "Tema OGD Windows 10"; the user still checks and presses Applica.
+  $('#btnPresetWin10').addEventListener('click', async () => {
+    ['oFlat', 'oTheme', 'oIcons', 'oOgdIcons', 'oIconsAll', 'oMenu', 'oDriveBars', 'oWindhawk'].forEach((x) => { o(x).checked = true; });
+    syncOptions();
+    if (state && state.windhawk && !state.windhawk.installed) { o('oWindhawk').checked = false; await notify(p('PresetNoWindhawk')); }
+    else await notify(p('PresetWin10Done'));
   });
   $('#btnRemove').addEventListener('click', async () => {
     if (!(await confirm(p('ConfirmRemove')))) return;

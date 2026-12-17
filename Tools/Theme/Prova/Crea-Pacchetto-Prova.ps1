@@ -76,7 +76,7 @@ Ok ("stile costruito: build {0}, {1:N0} byte" -f $manifest.BaseBuild, (Get-Item 
 foreach ($f in 'Prova-Tema-810.ps1', 'PROVA-TEMA-810.cmd') { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $f) -Destination $dest -Force }
 # 1.7.3.0: OGD themes for the Windhawk taskbar and Start styler mods (text to paste in the mod settings)
 New-Item -ItemType Directory -Path (Join-Path $dest 'Windhawk') -Force | Out-Null
-Copy-Item -Path (Join-Path (Split-Path $PSScriptRoot) 'Windhawk\*') -Destination (Join-Path $dest 'Windhawk') -Force
+Copy-Item -Path (Join-Path $PSScriptRoot '..\..\..\Patch\Assets\Windhawk\OGD-*.txt') -Destination (Join-Path $dest 'Windhawk') -Force
 
 # 5) Windows Sandbox: same build as the host, package folder mapped, no virtual GPU (software rendering)
 $wsb = @"
