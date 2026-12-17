@@ -12,10 +12,19 @@ Versioni #OGD di mod di Windhawk scelti da Luis: non copie, ma mod nostri con le
 ## Mod
 | File | Processi | Al posto di | Cosa fa |
 |---|---|---|---|
-| `ogd-finestre.wh.cpp` | dwm.exe | invisible-borders, win10-colored-borders (base: disable-rounded-corners, window-border-customizer) | Angoli e bordi di tutte le finestre decisi da DWM: nessun programma viene toccato. |
-| `ogd-dischi.wh.cpp` | da fare | disk-pie-chart | Grafico a torta delle proprietà del disco con i colori delle barre OGD. |
-| `ogd-desktop.wh.cpp` | da fare | mond-desktop-clock | Orologio sul desktop #OGD. |
-| `ogd-barra.wh.cpp` | da fare | taskbar-icon-size, taskbar-dock-animation, taskbar-system-info, micrographics-taskbar-clock | Barra delle applicazioni #OGD. |
-| `temi/OGD-Esplora-*.txt` | (Windows 11 File Explorer Styler) | | Tema #OGD per Esplora file. |
+| `mods/ogd-finestre.wh.cpp` | dwm.exe | invisible-borders, win10-colored-borders (base: disable-rounded-corners, window-border-customizer) | Angoli squadrati e bordo oro (o grigio, invisibile, a scelta) su tutte le finestre, deciso da DWM: nessun programma viene toccato. |
+| `mods/ogd-dischi.wh.cpp` | explorer.exe | disk-pie-chart | Proprietà del disco: anello #OGD con la percentuale (o torta piatta, o torta 3D classica), blu o oro, rosso sotto il 10% libero; legenda con gli stessi colori. |
+| `mods/ogd-desktop.wh.cpp` | windhawk.exe (mod strumento, processo suo) | mond-desktop-clock | Orologio #OGD sul desktop con data in italiano e lo spazio vero dei dischi scelti. |
+| `mods/ogd-barra.wh.cpp` | explorer.exe (solo il processo della barra) | taskbar-system-info, micrographics-taskbar-clock (idea) | Pannello sulla barra con CPU, RAM e spazio dei dischi, barrette OGD. Non usa simboli interni: va su ogni build. |
+| `temi/ogd-esplora.json` + `Tools/Windhawk/Tema-Esplora.ps1` | (mod Windows 11 File Explorer Styler) | | Tema "OGD Piatto" per Esplora file: angoli squadrati, schede piatte con linea oro, niente trasparenze. Lo script salva le impostazioni di prima e le rimette identiche. |
 
-Esclusi: `win10-taskbar-on-win11` (funziona solo fino alla 23H2), `win81-taskbar-recreation` (53.000 righe, per ultimo).
+## Non ancora fatti
+- **Grandezza delle icone e animazione della barra** (taskbar-icon-size, taskbar-dock-animation): servono agganci a funzioni interne di `Taskbar.View.dll`, legati alla build. Si fanno solo dopo aver provato OGD Barra.
+- Esclusi: `win10-taskbar-on-win11` (funziona solo fino alla 23H2), `win81-taskbar-recreation` (53.000 righe, per ultimo).
+
+## Dove Windhawk salva le impostazioni
+`HKLM\SOFTWARE\Windhawk\Engine\Mods\<id>\Settings`, un valore per impostazione; le liste come `nome[0]`, `nome[0].campo`. Attenzione: le parentesi quadre nei nomi sono caratteri jolly per i comandi del registro di PowerShell, quindi si scrive con l'API .NET (vedi `Tema-Esplora.ps1`).
+
+## Verifiche
+- `Tools\Windhawk\Test-Mods.ps1`: compila ogni mod con il compilatore di Windhawk (0 avvisi con `-Wall`); con `-LinkDir <cartella>` li collega anche in DLL (le DLL di prova non vengono installate).
+- **Non ancora provati dentro Windhawk**: il caricamento reale in dwm.exe ed explorer.exe e i simboli sulla build 26300 li verifica Luis, un mod alla volta.
