@@ -1688,8 +1688,6 @@ static const StyleRule kTaskbarRules[] = {
     {L"Border#BackgroundBorder", L"CornerRadius=0"},
     // Windows 10: the line under open apps is flat, thin and as wide as the button.
     {L"Rectangle#RunningIndicator", L"RadiusX=0; RadiusY=0; Height=2; MinWidth=38; VerticalAlignment=Bottom"},
-    // Start: the animated Windows 11 logo is hidden; the Windows 10 logo is drawn in its place (kInserts).
-    {L"AnimatedVisualPlayer#Icon", L"Visibility=Collapsed"},
 };
 
 // New elements, added next to the target (in the same panel). $logo is the colour of the variant.
@@ -1699,14 +1697,9 @@ struct InsertRule {
     const wchar_t* markup;
 };
 
-static const InsertRule kInserts[] = {
-    {L"AnimatedVisualPlayer#Icon", L"OGDStartLogo",
-     L"<Path xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' Name='OGDStartLogo'"
-     L" Width='16' Height='16' Stretch='Uniform' HorizontalAlignment='Center' VerticalAlignment='Center'"
-     L" IsHitTestVisible='False' Fill='$logo'"
-     L" Data='M0,2.9 L8.2,1.7 L8.2,9.5 L0,9.5 Z M9.2,1.6 L20,0 L20,9.5 L9.2,9.5 Z"
-     L" M0,10.5 L8.2,10.5 L8.2,18.3 L0,17.1 Z M9.2,10.5 L20,10.5 L20,20 L9.2,18.4 Z'/>"},
-};
+// Nothing is added for now. The Windows logo is a Microsoft trademark and is not drawn by #OGD mods:
+// the OGD logo for the Start button will go here.
+static const std::vector<InsertRule> kInserts = {};
 
 struct Variant {
     const wchar_t* id;
