@@ -100,6 +100,10 @@ static const StyleRule kTaskbarRules[] = {
     {L"Rectangle#BackgroundStroke", L"Fill=$bordo"},
     {L"MenuFlyoutPresenter", L"CornerRadius=0"},
     {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=0"},
+    // Windows 10: the highlight of the taskbar buttons is square and fills the button (names read from the
+    // tree of build 26300 with the "albero" option).
+    {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=0; Margin=0"},
+    {L"Border#BackgroundBorder", L"CornerRadius=0"},
 };
 
 struct Variant {
