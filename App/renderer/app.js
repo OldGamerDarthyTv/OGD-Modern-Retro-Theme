@@ -142,6 +142,7 @@
     const mode = { Light: p('ModeLight'), Dark: p('ModeDark') }[s.flat.mode] || p('ModeMixed');
     add(s.flat.active, t('grpLook'), s.flat.active ? p('StFlatOn', mode) : p('StFlatOff', mode));
     add(s.menu.active || s.start.installed, t('grpExtra'), (s.menu.active ? p('StMenuOn') + (s.menu.byEP ? ' (ExplorerPatcher)' : '') : p('StMenuOff')) + '   |   ' + (s.start.installed ? p('StStartOn') : p('StStartOff')));
+    if (s.drivebars) add(s.drivebars.installed && s.drivebars.running, p('BarsName'), s.drivebars.installed ? p('StBarsOn', s.drivebars.drives.join('  ') || '-', s.drivebars.running ? '' : p('BarsStopped')) : p('StBarsOff'));
     add(s.perf.total > 0 && s.perf.match === s.perf.total, lang === 'it' ? 'Prestazioni' : 'Performance', p('StPerf', s.perf.match, s.perf.total));
     const iconInfo = [s.look.iconStyle === 'Light' ? p('IconLight') : p('IconModern'), s.look.systemWide ? p('OptIconsAll').split(':')[0] : ''].filter(Boolean).join(', ');
     add(s.look.icons || !!s.look.theme, t('grpTheme') + ' / ' + t('grpIcons'),
@@ -162,7 +163,7 @@
 
   // options: same rules as the old launcher
   const o = (id) => $('#' + id);
-  let startSynced = false;
+  let startSynced = false; let barsSynced = false;
   function syncOptions() {
     const s = state;
     $('#flatModes').classList.toggle('disabled', !o('oFlat').checked);
@@ -177,6 +178,7 @@
     ['oAccent', 'oTitle'].forEach((x) => { o(x).closest('label').classList.toggle('disabled', !sub || third); if (third) o(x).checked = false; });
     $('#dllNote').textContent = third ? p('UxKeep') : (s && s.dll && !dllAvail && s.dll.blockers.length ? p('StDllNo', s.dll.blockers.join(' ')) : '');
     if (s && s.start && s.start.installed && !startSynced) { o('oStart').checked = true; startSynced = true; }
+    if (s && s.drivebars && !barsSynced) { o('oDriveBars').checked = !!s.drivebars.installed; barsSynced = true; }
   }
   $$('#page-patch input, #page-patch select').forEach((x) => x.addEventListener('change', syncOptions));
 
@@ -185,7 +187,7 @@
       flat: o('oFlat').checked, flatMode: ($('input[name=flatMode]:checked') || {}).value || 'Keep',
       theme: o('oTheme').checked, wall: o('oWall').value, pack: o('oPack').checked,
       icons: o('oIcons').checked, ogdIcons: o('oOgdIcons').checked, iconsAll: o('oIconsAll').checked, iconStyle: o('oIconStyle').value,
-      fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, perf: o('oPerf').checked, ai: o('oAI').checked,
+      fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, drivebars: o('oDriveBars').checked, perf: o('oPerf').checked, ai: o('oAI').checked,
       dll: o('oDll').checked, accent: o('oAccent').checked, instant: o('oInstant').checked, title: o('oTitle').checked, everywhere: o('oEverywhere').checked,
     };
   }

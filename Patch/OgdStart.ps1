@@ -42,7 +42,8 @@ function Test-DesktopRuntime {
     }
     return $null
 }
-function Get-Running { @(Get-Process -Name 'OGD-Start' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq (Get-Process -Id $PID).SessionId }) }
+# 1.7.3.0: only this copy (the drive bars run the same exe from %LOCALAPPDATA%\OGD\RetroShell\DriveBars\bin).
+function Get-Running { @(Get-Process -Name 'OGD-Start' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq (Get-Process -Id $PID).SessionId -and -not ($_.Path -and $_.Path -like '*\DriveBars\bin\*') }) }
 
 # Start with the user's normal rights even when the app runs as administrator (same method as File Explorer).
 function Start-AsUser([string]$file, [string]$arguments) {

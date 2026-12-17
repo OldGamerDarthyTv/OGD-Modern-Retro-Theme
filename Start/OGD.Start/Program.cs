@@ -7,6 +7,7 @@
 //   OGD-Start.exe --impostazioni  open the "Impostazioni OGD" panel
 //   OGD-Start.exe --exit          close the resident instance (used by the patch's Rollback)
 //   OGD-Start.exe --selftest <f>  headless check for CI: writes a JSON report to <f>
+//   OGD-Start.exe --barre-dischi[-stop|-ripristina|-prova <dir>]  space bar on the drive icons (DriveBars.cs)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -29,6 +30,7 @@ namespace OGD.Start
             L.Load();
             string a0 = args.Length > 0 ? args[0].ToLowerInvariant() : "";
 
+            if (a0.StartsWith("--barre-dischi")) return DriveBars.Command(a0, args);
             if (a0 == "--selftest") return SelfTest(args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), "ogd-start-selftest.json"));
 
             if (a0 == "--exit")

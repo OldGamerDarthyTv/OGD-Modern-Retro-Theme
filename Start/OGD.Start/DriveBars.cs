@@ -1,0 +1,412 @@
+// OGD RetroShell - OGD Start: space bar on the drive icons (1.7.3.0 ALPHA DEV).
+// Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Windows draws the used-space bar only in the Tiles and Content views. Here the bar is drawn INSIDE the
+// drive icon, so it is there at every icon size and in every view (desktop too):
+// - the space is measured for real (GetDiskFreeSpaceEx through DriveInfo: used = total - available to the
+//   user, the same figures File Explorer shows) every 60 seconds; the icon is redrawn when the used share
+//   changes by at least 1 point; red when less than 10% is free, like File Explorer;
+// - the starting image is the icon the drive has now (Google Drive, our system disk icon...), captured once;
+// - the icon is set per user (HKCU\Software\Classes\Applications\Explorer.exe\Drives\<letter>\DefaultIcon,
+//   which wins over the others). The previous value of every drive is saved and put back exactly;
+//   keys we did not create are never deleted.
+// Nothing is injected anywhere: it is a normal process of the user that writes icons and one registry value.
+//   OGD-Start.exe --barre-dischi              resident (one per session)
+//   OGD-Start.exe --barre-dischi-stop         closes the resident instance (icons stay)
+//   OGD-Start.exe --barre-dischi-ripristina   closes it and puts back every original icon
+//   OGD-Start.exe --barre-dischi-prova <dir>  draws test icons in <dir> (25/50/75/95% and the real one); no registry
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Threading;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Win32;
+
+namespace OGD.Start
+{
+    internal static class DriveBars
+    {
+        const string MutexName = @"Local\OGD.RetroShell.DriveBars";
+        const string StopEvent = @"Local\OGD.RetroShell.DriveBars.Stop";
+        const string KeyRoot = @"Software\Classes\Applications\Explorer.exe\Drives";
+        static readonly int[] Sizes = { 16, 20, 24, 32, 40, 48, 64, 96, 128, 256 };
+        static string Dir => Path.Combine(Paths.Root, "DriveBars");
+        static string StateFile => Path.Combine(Dir, "stato.json");
+
+        internal sealed class DriveState
+        {
+            public string Letter { get; set; }
+            public uint Serial { get; set; }
+            public bool KeyExisted { get; set; }          // HKCU ...\Drives\<letter> was there before us
+            public bool IconExisted { get; set; }         // ...\DefaultIcon (default value) was there before us
+            public string PrevValue { get; set; }
+            public bool PrevExpand { get; set; }          // REG_EXPAND_SZ
+            public string Base { get; set; }              // png of the original icon, 256 px
+            public string Icon { get; set; }              // our current .ico
+            public int Pct { get; set; } = -1;
+            public bool Red { get; set; }
+        }
+
+        // ---------------- entry points ----------------
+
+        public static int Command(string a0, string[] args)
+        {
+            switch (a0)
+            {
+                case "--barre-dischi": return RunResident();
+                case "--barre-dischi-stop": Stop(); return 0;
+                case "--barre-dischi-ripristina": Stop(); RestoreAll(); return 0;
+                case "--barre-dischi-prova": return Test(args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), "ogd-barre-dischi"));
+            }
+            return 2;
+        }
+
+        static int RunResident()
+        {
+            using var mutex = new Mutex(true, MutexName, out bool first);
+            if (!first) return 0;
+            using var stop = new EventWaitHandle(false, EventResetMode.AutoReset, StopEvent);
+            Log.Write("Barre dischi avviate");
+            var state = Load();
+            do
+            {
+                try { Update(state); }
+                catch (Exception ex) { Log.Write("barre dischi: " + ex.Message); }
+            } while (!stop.WaitOne(TimeSpan.FromSeconds(60)));
+            Log.Write("Barre dischi chiuse");
+            mutex.ReleaseMutex();
+            return 0;
+        }
+
+        static void Stop()
+        {
+            if (EventWaitHandle.TryOpenExisting(StopEvent, out var ev)) { ev.Set(); ev.Dispose(); }
+            // Wait until the resident instance has released its mutex (at most 10 s).
+            if (Mutex.TryOpenExisting(MutexName, out var m))
+            {
+                try { if (m.WaitOne(TimeSpan.FromSeconds(10))) m.ReleaseMutex(); }
+                catch (AbandonedMutexException) { }
+                finally { m.Dispose(); }
+            }
+        }
+
+        // ---------------- measuring and updating ----------------
+
+        internal readonly record struct Usage(string Letter, uint Serial, long Total, long Free, int Pct)
+        {
+            // Red exactly like File Explorer: less than 10% free, without rounding.
+            public bool Red => Free * 10 < Total;
+        }
+
+        internal static List<Usage> Measure()
+        {
+            var list = new List<Usage>();
+            foreach (var d in DriveInfo.GetDrives())
+            {
+                try
+                {
+                    if (d.DriveType is DriveType.CDRom or DriveType.NoRootDirectory or DriveType.Unknown || !d.IsReady) continue;
+                    long total = d.TotalSize, free = d.AvailableFreeSpace;
+                    if (total <= 0) continue;
+                    int pct = (int)Math.Round(100.0 * (total - free) / total);
+                    list.Add(new Usage(d.Name.Substring(0, 1).ToUpperInvariant(), Serial(d.Name), total, free, Math.Clamp(pct, 0, 100)));
+                }
+                catch { }
+            }
+            return list;
+        }
+
+        static void Update(Dictionary<string, DriveState> state)
+        {
+            var now = Measure();
+            bool changed = false;
+            foreach (var u in now)
+            {
+                state.TryGetValue(u.Letter, out var st);
+                if (st != null && st.Serial != u.Serial)
+                {
+                    // Another volume took this letter: original icon back, then it is treated as new.
+                    Restore(st); state.Remove(u.Letter); st = null; changed = true;
+                }
+                if (st == null)
+                {
+                    st = Backup(u.Letter); st.Serial = u.Serial;
+                    st.Base = CaptureBase(u.Letter, u.Serial);
+                    if (st.Base == null) continue;
+                    state[u.Letter] = st; changed = true;
+                }
+                if (st.Pct == u.Pct && st.Red == u.Red && st.Icon != null && File.Exists(st.Icon) && OurValueIsSet(st)) continue;
+                string ico = Path.Combine(Dir, $"{u.Letter}-{u.Serial:X8}-{u.Pct}{(u.Red ? "r" : "")}.ico");
+                File.WriteAllBytes(ico, BuildIcon(LoadPng(st.Base), u.Pct, u.Red));
+                SetValue(u.Letter, ico);
+                if (st.Icon != null && !st.Icon.Equals(ico, StringComparison.OrdinalIgnoreCase)) TryDelete(st.Icon);
+                Log.Write($"barre dischi: {u.Letter}: {u.Pct}% usato ({Gb(u.Total - u.Free)} di {Gb(u.Total)}, {Gb(u.Free)} disponibili)");
+                st.Icon = ico; st.Pct = u.Pct; st.Red = u.Red; changed = true;
+                Notify(u.Letter);
+            }
+            // Drives that are gone: their original icon back (a new device with that letter starts again).
+            foreach (var gone in state.Keys.Where(l => now.All(u => u.Letter != l)).ToList())
+            {
+                Restore(state[gone]); state.Remove(gone); changed = true;
+            }
+            if (changed) Save(state);
+        }
+
+        static string Gb(long b) => (b / 1073741824.0).ToString("0.0") + " GB";
+
+        // ---------------- registry ----------------
+
+        static DriveState Backup(string letter)
+        {
+            var st = new DriveState { Letter = letter };
+            using var k = Registry.CurrentUser.OpenSubKey(KeyRoot + "\\" + letter);
+            st.KeyExisted = k != null;
+            using var di = Registry.CurrentUser.OpenSubKey(KeyRoot + "\\" + letter + "\\DefaultIcon");
+            var v = di?.GetValue("", null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+            if (v is string s && !IsOurs(s))
+            {
+                st.IconExisted = true; st.PrevValue = s;
+                st.PrevExpand = di.GetValueKind("") == RegistryValueKind.ExpandString;
+            }
+            return st;
+        }
+
+        static bool IsOurs(string v) => v != null && v.StartsWith(Dir + "\\", StringComparison.OrdinalIgnoreCase);
+
+        static bool OurValueIsSet(DriveState st)
+        {
+            using var di = Registry.CurrentUser.OpenSubKey(KeyRoot + "\\" + st.Letter + "\\DefaultIcon");
+            return di?.GetValue("") is string s && s.Equals(st.Icon, StringComparison.OrdinalIgnoreCase);
+        }
+
+        static void SetValue(string letter, string ico)
+        {
+            using var di = Registry.CurrentUser.CreateSubKey(KeyRoot + "\\" + letter + "\\DefaultIcon");
+            di.SetValue("", ico, RegistryValueKind.String);
+        }
+
+        static void Restore(DriveState st)
+        {
+            try
+            {
+                string path = KeyRoot + "\\" + st.Letter;
+                using (var di = Registry.CurrentUser.OpenSubKey(path + "\\DefaultIcon", true))
+                {
+                    var cur = di?.GetValue("", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
+                    if (di != null && (cur == null || IsOurs(cur)))
+                    {
+                        if (st.IconExisted) di.SetValue("", st.PrevValue ?? "", st.PrevExpand ? RegistryValueKind.ExpandString : RegistryValueKind.String);
+                        else di.DeleteValue("", false);
+                    }
+                }
+                if (!st.IconExisted) DeleteIfEmpty(path + "\\DefaultIcon");
+                if (!st.KeyExisted) DeleteIfEmpty(path);
+                Notify(st.Letter);
+                Log.Write($"barre dischi: {st.Letter}: icona originale rimessa");
+            }
+            catch (Exception ex) { Log.Write($"barre dischi: {st.Letter}: ripristino non riuscito: {ex.Message}"); }
+            TryDelete(st.Icon);
+            TryDelete(st.Base);
+        }
+
+        static void DeleteIfEmpty(string path)
+        {
+            using (var k = Registry.CurrentUser.OpenSubKey(path))
+                if (k == null || k.SubKeyCount > 0 || k.ValueCount > 0) return;
+            Registry.CurrentUser.DeleteSubKey(path, false);
+        }
+
+        static void RestoreAll()
+        {
+            var state = Load();
+            foreach (var st in state.Values) Restore(st);
+            TryDelete(StateFile);
+            try { foreach (var f in Directory.EnumerateFiles(Dir, "*.ico").Concat(Directory.EnumerateFiles(Dir, "*.png"))) TryDelete(f); } catch { }
+            Log.Write("barre dischi: tutte le icone originali rimesse");
+        }
+
+        // ---------------- original icon ----------------
+
+        // The drive's icon as File Explorer shows it now, 256 px, saved as png. When our icon is the active one,
+        // the original value goes back first (a moment), so we never capture our own drawing.
+        static string CaptureBase(string letter, uint serial)
+        {
+            using (var di = Registry.CurrentUser.OpenSubKey(KeyRoot + "\\" + letter + "\\DefaultIcon"))
+                if (di?.GetValue("") is string cur && IsOurs(cur))
+                {
+                    var tmp = Backup(letter); // value is ours: tmp only knows whether the key existed
+                    var saved = Load().GetValueOrDefault(letter) ?? tmp;
+                    Restore(new DriveState { Letter = letter, KeyExisted = true, IconExisted = saved.IconExisted, PrevValue = saved.PrevValue, PrevExpand = saved.PrevExpand });
+                    Thread.Sleep(1500);
+                }
+            var bmp = ShellIcon(letter + ":\\", 256);
+            if (bmp == null) { Log.Write($"barre dischi: {letter}: icona del disco non letta"); return null; }
+            Directory.CreateDirectory(Dir);
+            string png = Path.Combine(Dir, $"base-{letter}-{serial:X8}.png");
+            var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
+            using (var f = File.Create(png)) enc.Save(f);
+            return png;
+        }
+
+        static BitmapSource LoadPng(string file)
+        {
+            var b = new BitmapImage();
+            b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.UriSource = new Uri(file); b.EndInit(); b.Freeze();
+            return b;
+        }
+
+        // ---------------- drawing ----------------
+
+        static readonly Color Track = Color.FromRgb(0xE6, 0xE6, 0xE6), Edge = Color.FromRgb(0x8C, 0x8C, 0x8C);
+        static readonly Color Normal = Color.FromRgb(0x26, 0xA0, 0xDA), Full = Color.FromRgb(0xDA, 0x26, 0x26);
+
+        internal static byte[] BuildIcon(BitmapSource baseIcon, int pct, bool red)
+        {
+            var frames = Sizes.Select(s => Png(Render(baseIcon, s, pct, red))).ToList();
+            using var ms = new MemoryStream();
+            using var w = new BinaryWriter(ms);
+            w.Write((ushort)0); w.Write((ushort)1); w.Write((ushort)frames.Count);
+            int offset = 6 + 16 * frames.Count;
+            for (int i = 0; i < frames.Count; i++)
+            {
+                int s = Sizes[i];
+                w.Write((byte)(s >= 256 ? 0 : s)); w.Write((byte)(s >= 256 ? 0 : s)); w.Write((byte)0); w.Write((byte)0);
+                w.Write((ushort)1); w.Write((ushort)32); w.Write(frames[i].Length); w.Write(offset);
+                offset += frames[i].Length;
+            }
+            foreach (var f in frames) w.Write(f);
+            w.Flush();
+            return ms.ToArray();
+        }
+
+        internal static BitmapSource Render(BitmapSource baseIcon, int s, int pct, bool red)
+        {
+            int h = Math.Max(2, (int)Math.Round(s * 0.11));          // bar height
+            int m = s >= 32 ? (int)Math.Round(s * 0.06) : 1;         // side and bottom margin
+            int barY = s - m - h;
+            int gap = Math.Max(1, (int)Math.Round(s * 0.03));
+            int area = barY - gap;                                    // the drive image goes above the bar
+            var dv = new DrawingVisual();
+            RenderOptions.SetBitmapScalingMode(dv, BitmapScalingMode.HighQuality);
+            using (var dc = dv.RenderOpen())
+            {
+                dc.DrawImage(baseIcon, new Rect((s - area) / 2.0, 0, area, area));
+                int bw = s - 2 * m;
+                bool edge = s >= 24;
+                dc.DrawRectangle(new SolidColorBrush(edge ? Edge : Track), null, new Rect(m, barY, bw, h));
+                var inner = edge ? new Rect(m + 1, barY + 1, Math.Max(0, bw - 2), Math.Max(0, h - 2)) : new Rect(m, barY, bw, h);
+                dc.DrawRectangle(new SolidColorBrush(Track), null, inner);
+                double fill = Math.Round(inner.Width * pct / 100.0);
+                if (pct > 0 && fill < 1) fill = 1;
+                if (fill > 0) dc.DrawRectangle(new SolidColorBrush(red ? Full : Normal), null, new Rect(inner.X, inner.Y, fill, inner.Height));
+            }
+            var rtb = new RenderTargetBitmap(s, s, 96, 96, PixelFormats.Pbgra32);
+            rtb.Render(dv);
+            rtb.Freeze();
+            return rtb;
+        }
+
+        static byte[] Png(BitmapSource b)
+        {
+            var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(b));
+            using var ms = new MemoryStream(); enc.Save(ms); return ms.ToArray();
+        }
+
+        // ---------------- test (no registry) ----------------
+
+        static int Test(string outDir)
+        {
+            Directory.CreateDirectory(outDir);
+            var r = new Dictionary<string, object>();
+            int fails = 0;
+            foreach (var u in Measure())
+            {
+                var bmp = ShellIcon(u.Letter + ":\\", 256);
+                if (bmp == null) { r[u.Letter] = "icona non letta"; fails++; continue; }
+                foreach (int p in new[] { 25, 50, 75, 95, u.Pct })
+                    File.WriteAllBytes(Path.Combine(outDir, $"{u.Letter}-{p}{(p == u.Pct ? "-reale" : "")}.ico"), BuildIcon(bmp, p, p == u.Pct ? u.Red : p >= 90));
+                foreach (int s in new[] { 16, 48, 256 })
+                    File.WriteAllBytes(Path.Combine(outDir, $"{u.Letter}-reale-{s}.png"), Png(Render(bmp, s, u.Pct, u.Red)));
+                r[u.Letter] = new { usato_pct = u.Pct, rossa = u.Red, totale_gb = Math.Round(u.Total / 1073741824.0, 1), disponibili_gb = Math.Round(u.Free / 1073741824.0, 1), seriale = u.Serial.ToString("X8") };
+            }
+            r["fails"] = fails;
+            string j = JsonSerializer.Serialize(r, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(Path.Combine(outDir, "prova.json"), j);
+            Console.WriteLine(j);
+            return fails == 0 ? 0 : 1;
+        }
+
+        // ---------------- state ----------------
+
+        static Dictionary<string, DriveState> Load()
+        {
+            try { if (File.Exists(StateFile)) return JsonSerializer.Deserialize<Dictionary<string, DriveState>>(File.ReadAllText(StateFile)) ?? new(); }
+            catch (Exception ex) { Log.Write("barre dischi: stato illeggibile: " + ex.Message); }
+            return new();
+        }
+
+        static void Save(Dictionary<string, DriveState> state)
+        {
+            Directory.CreateDirectory(Dir);
+            File.WriteAllText(StateFile, JsonSerializer.Serialize(state, new JsonSerializerOptions { WriteIndented = true }));
+        }
+
+        static void TryDelete(string f) { try { if (!string.IsNullOrEmpty(f) && File.Exists(f)) File.Delete(f); } catch { } }
+
+        // ---------------- Windows ----------------
+
+        static uint Serial(string root) => GetVolumeInformationW(root, null, 0, out uint s, out _, out _, null, 0) ? s : 0;
+
+        static void Notify(string letter) => SHChangeNotify(0x00002000 /*SHCNE_UPDATEITEM*/, 0x0005 /*SHCNF_PATHW*/, letter + ":\\", IntPtr.Zero);
+
+        // The icon File Explorer shows for the item (SIIGBF_ICONONLY), as a premultiplied 32-bit bitmap.
+        static BitmapSource ShellIcon(string path, int size)
+        {
+            var iid = new Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b");
+            if (SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out var factory) != 0 || factory == null) return null;
+            try
+            {
+                if (factory.GetImage(new SIZE { cx = size, cy = size }, 0x4 /*ICONONLY*/ | 0x1 /*BIGGERSIZEOK*/, out IntPtr hbmp) != 0) return null;
+                try
+                {
+                    GetObject(hbmp, Marshal.SizeOf<BITMAP>(), out BITMAP bm);
+                    int w = bm.bmWidth, h = bm.bmHeight;
+                    var bi = new BITMAPINFOHEADER { biSize = 40, biWidth = w, biHeight = -h, biPlanes = 1, biBitCount = 32 };
+                    var px = new byte[w * h * 4];
+                    IntPtr dc = GetDC(IntPtr.Zero);
+                    try { if (GetDIBits(dc, hbmp, 0, (uint)h, px, ref bi, 0) == 0) return null; }
+                    finally { ReleaseDC(IntPtr.Zero, dc); }
+                    var src = BitmapSource.Create(w, h, 96, 96, PixelFormats.Pbgra32, null, px, w * 4);
+                    src.Freeze();
+                    return src;
+                }
+                finally { DeleteObject(hbmp); }
+            }
+            finally { Marshal.ReleaseComObject(factory); }
+        }
+
+        [StructLayout(LayoutKind.Sequential)] struct SIZE { public int cx, cy; }
+        [StructLayout(LayoutKind.Sequential)] struct BITMAP { public int bmType, bmWidth, bmHeight, bmWidthBytes; public ushort bmPlanes, bmBitsPixel; public IntPtr bmBits; }
+        [StructLayout(LayoutKind.Sequential)] struct BITMAPINFOHEADER { public int biSize, biWidth, biHeight; public ushort biPlanes, biBitCount; public int biCompression, biSizeImage, biXPelsPerMeter, biYPelsPerMeter, biClrUsed, biClrImportant; }
+
+        [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IShellItemImageFactory { [PreserveSig] int GetImage(SIZE size, int flags, out IntPtr phbm); }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = true)]
+        static extern int SHCreateItemFromParsingName(string path, IntPtr pbc, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory item);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern void SHChangeNotify(int eventId, uint flags, string item1, IntPtr item2);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool GetVolumeInformationW(string root, char[] name, int nameSize, out uint serial, out uint maxLen, out uint flags, char[] fs, int fsSize);
+        [DllImport("gdi32.dll")] static extern int GetObject(IntPtr h, int size, out BITMAP bm);
+        [DllImport("gdi32.dll")] static extern int GetDIBits(IntPtr hdc, IntPtr hbm, uint start, uint lines, [Out] byte[] bits, ref BITMAPINFOHEADER bi, uint usage);
+        [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr h);
+        [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+        [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    }
+}

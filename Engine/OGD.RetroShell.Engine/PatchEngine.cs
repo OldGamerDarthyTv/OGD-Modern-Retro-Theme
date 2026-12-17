@@ -24,7 +24,7 @@ namespace OGD.RetroShell.Engine
         public static readonly string[] Required =
         {
             "FlatLook.ps1", "Install-FlatTheme.ps1", "Win10Icons.ps1", "Remove-RecallWidgets.ps1", "UxTheme-Compat.ps1", "Explorer-Restart.ps1",
-            "ClassicMenu.ps1", "OgdStart.ps1", "Performance-Patch.ps1", "ExplorerPatcherProfile.ps1", "Win10Style.ps1", "Shell-Patch.ps1",
+            "ClassicMenu.ps1", "OgdStart.ps1", "DriveBars.ps1", "Performance-Patch.ps1", "ExplorerPatcherProfile.ps1", "Win10Style.ps1", "Shell-Patch.ps1",
             "New-RestorePoint.ps1", "Measure-Responsiveness.ps1", "Compare-Measurements.ps1", "Set-PowerShellPolicy.ps1", "Remove-All.ps1",
         };
         static readonly string[] Only51 = { "New-RestorePoint.ps1", "Remove-RecallWidgets.ps1" };   // Appx / restore cmdlets: 5.1 only
@@ -176,6 +176,7 @@ namespace OGD.RetroShell.Engine
                 ("FlatLook.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-flat.json") }),
                 ("ClassicMenu.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-menu.json") }),
                 ("OgdStart.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-start.json") }),
+                ("DriveBars.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-drivebars.json") }),
                 ("Performance-Patch.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-performance.json") }),
                 ("Shell-Patch.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-shell.json") }),
                 ("Win10Style.ps1", new[] { "-Action", "Inspect", "-ReportPath", RP("check-style.json") }),
@@ -190,6 +191,8 @@ namespace OGD.RetroShell.Engine
             data["menu"] = new JsonObject { ["active"] = B(m?["ClassicMenuActive"]), ["byEP"] = B(m?["ProvidedByExplorerPatcher"]), ["backup"] = B(m?["BackupPresent"]) };
             var st = Report("check-start.json");
             data["start"] = new JsonObject { ["installed"] = B(st?["Installed"]), ["running"] = B(st?["Running"]), ["runtime"] = S(st?["RuntimeVersion"]), ["built"] = B(st?["PackageBuilt"]) };
+            var db = Report("check-drivebars.json");
+            data["drivebars"] = new JsonObject { ["installed"] = B(db?["Installed"]), ["running"] = B(db?["Running"]), ["drives"] = new JsonArray(((db?["Drives"] as JsonArray)?.Select(x => (JsonNode)S(x)) ?? Enumerable.Empty<JsonNode>()).ToArray()) };
             var p = Report("check-performance.json");
             var items = (p?["Items"] as JsonArray)?.ToList() ?? new List<JsonNode>();
             int diff = items.Count(i => S(i?["Current"]) != S(i?["Target"]));
@@ -291,6 +294,13 @@ namespace OGD.RetroShell.Engine
                 else if (S(sj?["Error"]) == "PackageMissing") Log("StartNotBuilt");
                 else Log(sr.Code == 0 ? "StartApplied" : "Failed", "OgdStart.ps1");
             }
+            // 1.7.3.0: space bar on the drive icons. Unticked while installed = taken away (original icons back).
+            if (O("drivebars"))
+            {
+                var dr = Run("DriveBars.ps1", "-Action", "Install", "-ReportPath", RP("drivebars-install.json"));
+                Log(S(Report("drivebars-install.json")?["Error"]) == "PackageMissing" ? "StartNotBuilt" : dr.Code == 0 ? "DriveBarsApplied" : "Failed", "DriveBars.ps1");
+            }
+            else if (Directory.Exists(Path.Combine(OgdData, "DriveBars", "bin")) && Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0) Log("DriveBarsRemoved");
             if (O("perf"))
             {
                 var pr = Run("Performance-Patch.ps1", "-Action", "Apply", "-ReportPath", RP("performance-apply.json"));
@@ -372,6 +382,7 @@ namespace OGD.RetroShell.Engine
             UndoAeroLiteLegacy();
             Run("ClassicMenu.ps1", "-Action", "Rollback", "-ReportPath", RP("menu-rollback.json"));
             if (Directory.Exists(Path.Combine(OgdData, "Start", "bin")) && Run("OgdStart.ps1", "-Action", "Rollback", "-ReportPath", RP("start-rollback.json")).Code == 0) Log("StartRemoved");
+            if (Directory.Exists(Path.Combine(OgdData, "DriveBars")) && Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0) Log("DriveBarsRemoved");
             if (File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "OGD", "RetroShell", "RecallWidgets", "original-state.json")))
                 Log(Run("Remove-RecallWidgets.ps1", "-Action", "Rollback", "-ReportPath", RP("recallwidgets-rollback.json")).Code == 0 ? "AIRemoved" : "AIPartial");
             if (Run("Performance-Patch.ps1", "-Action", "Rollback", "-ReportPath", RP("performance-rollback.json")).Code == 2) Log("PerfPartialRemove");
