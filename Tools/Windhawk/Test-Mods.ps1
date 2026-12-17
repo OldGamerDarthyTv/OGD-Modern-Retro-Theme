@@ -23,7 +23,7 @@ foreach ($f in Get-ChildItem -LiteralPath $Mods -Filter '*.wh.cpp') {
         $lflags = $flags | Where-Object { $_ -ne '-DWH_EDITING' }
         New-Item -ItemType Directory -Path $LinkDir -Force | Out-Null
         $dll = Join-Path $LinkDir ($id + '.dll')
-        $out = & (Join-Path $cc 'bin\clang++.exe') @lflags -I (Join-Path $cc 'include') ('-DWH_MOD_ID=L"' + $id + '"') '-DWH_MOD_VERSION=L"1.0.0"' -O2 -shared -o $dll $f.FullName -x none $lib @libs 2>&1
+        $out = & (Join-Path $cc 'bin\clang++.exe') @lflags -I (Join-Path $cc 'include') ('-DWH_MOD_ID=L"' + $id + '"') '-DWH_MOD_VERSION=L"1.0.0"' -O2 -shared '-Wl,--export-all-symbols' -o $dll $f.FullName -x none $lib @libs 2>&1
         if ($LASTEXITCODE -ne 0) { $fail++; Write-Host ("  !!   {0}: collegamento fallito" -f $f.Name) -ForegroundColor Red; $out | Select-Object -First 8 | ForEach-Object { Write-Host ("       " + ([string]$_).Substring(0, [Math]::Min(300, ([string]$_).Length))) } }
         else { Write-Host ("  OK   {0} -> DLL di {1:N0} KB" -f $f.Name, ((Get-Item $dll).Length / 1KB)) -ForegroundColor Green }
     }

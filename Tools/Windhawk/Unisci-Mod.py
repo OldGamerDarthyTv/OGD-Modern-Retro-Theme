@@ -1,9 +1,9 @@
-"""Builds Windhawk/ogd-completo.wh.cpp: the five #OGD mods in one file ("OGD Completo").
+"""Builds Windhawk/ogd-completo.wh.cpp: the six #OGD mods in one file ("OGD Completo").
 
 Each mod's code goes in its own namespace; its settings become a group (finestre.angoli, dischi.stile, ...)
 with an "attivo" switch; a dispatcher runs in each process only the parts that belong there:
   dwm.exe      -> Finestre
-  explorer.exe -> Dischi, Barra, Desktop, Volume (the clock runs in the taskbar's explorer, not as a tool process)
+  explorer.exe -> Dischi, Barra, Desktop, Volume, Stile (the clock runs in the taskbar's explorer, not as a tool process)
 Changing any setting reloads the whole mod (Wh_ModSettingsChanged with bReload), so the switches apply at once.
 
 Usage: python Tools/Windhawk/Unisci-Mod.py   (from anywhere; paths are relative to this file)
@@ -22,6 +22,7 @@ PARTS = [
     ('ogd-barra.wh.cpp', 'Barra', 'barra', 'explorer', 'Barra delle applicazioni (CPU, RAM, dischi)'),
     ('ogd-desktop.wh.cpp', 'Desktop', 'desktop', 'explorer', 'Orologio sul desktop'),
     ('ogd-volume.wh.cpp', 'Volume', 'volume', 'explorer', 'Icona del volume nella barra'),
+    ('ogd-stile.wh.cpp', 'Stile', 'stile', 'explorer', 'Stile Windows 10 della barra (motore OGD)'),
 ]
 
 
@@ -73,7 +74,11 @@ def main():
         codes.append(part_code(text, ns, group))
         has[ns] = {fn for fn in ('AfterInit', 'Uninit') if re.search(r'\bvoid %s\(\)' % fn, codes[-1])}
     includes.discard('<windhawk_utils.h>')
-    inc = '#include <windhawk_utils.h>\n\n' + '\n'.join('#include %s' % i for i in sorted(includes)) + '\n'
+    plain = sorted(i for i in includes if not i.startswith('<winrt/'))
+    winrt = sorted(i for i in includes if i.startswith('<winrt/'))
+    inc = '#include <windhawk_utils.h>\n\n' + '\n'.join('#include %s' % i for i in plain) + '\n'
+    if winrt:   # winbase.h defines GetCurrentTime() as a macro, which breaks the XAML headers
+        inc += '\n#undef GetCurrentTime\n' + '\n'.join('#include %s' % i for i in winrt) + '\n'
 
     def calls(proc, fn):
         return ''.join('        if (On(L"%s")) %s::%s();\n' % (g, ns, fn) for _, ns, g, p, _ in PARTS if p == proc)
@@ -92,15 +97,15 @@ def main():
     out = '''// ==WindhawkMod==
 // @id              ogd-completo
 // @name            OGD Completo
-// @description     Il pacchetto #OGD in un mod solo: finestre, dischi, barra, orologio sul desktop e volume
-// @version         1.5.0
+// @description     Il pacchetto #OGD in un mod solo: finestre, dischi, barra, orologio sul desktop, volume e stile Windows 10
+// @version         1.6.0
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
 // @include         dwm.exe
 // @include         explorer.exe
 // @architecture    x86-64
-// @compilerOptions -lgdi32 -luser32 -lshell32 -lgdiplus -ladvapi32 -lole32
+// @compilerOptions -lgdi32 -luser32 -lshell32 -lgdiplus -ladvapi32 -lole32 -loleaut32 -lruntimeobject
 // @license         GPL-3.0-or-later
 // ==/WindhawkMod==
 
@@ -118,6 +123,7 @@ suo interruttore **Attiva questa parte** nelle impostazioni:
 | Barra | explorer.exe (solo il processo della barra) | CPU, RAM e spazio dei dischi sulla barra |
 | Orologio sul desktop | explorer.exe (solo il processo della barra) | Ora, data in italiano, CPU, RAM, spazio dei dischi |
 | Volume | explorer.exe (solo il processo della barra) | Icona del volume a quadrante: rotellina, clic = mixer, clic destro = muto |
+| Stile | explorer.exe (solo il processo della barra) | Motore di stile OGD: barra in stile Windows 10, senza altri mod (non usarlo con Windows 11 Taskbar Styler) |
 
 **Finestre** funziona solo se in Windhawk, *Impostazioni > Avanzate*, e attivo
 l'inserimento nei processi critici di sistema (dwm.exe e uno di questi).
@@ -128,7 +134,7 @@ Win10 Colored Borders.
 
 Cambiare un'impostazione ricarica il mod: l'effetto e immediato.
 
-Generato da `Tools/Windhawk/Unisci-Mod.py` partendo dai cinque mod singoli in
+Generato da `Tools/Windhawk/Unisci-Mod.py` partendo dai sei mod singoli in
 `Windhawk/mods/`: correggi quelli e rigenera, non questo file.
 
 ## Link
@@ -136,7 +142,7 @@ Generato da `Tools/Windhawk/Unisci-Mod.py` partendo dai cinque mod singoli in
 - Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
 
 ## Crediti
-Vedi i cinque mod singoli: disable-rounded-corners, window-border-customizer
+Vedi i sei mod singoli: disable-rounded-corners, window-border-customizer
 (Lockframe, MIT), Disk Pie Chart (aubymori, MIT), Mond Desktop Clock
 (Elmidin Mahmud, MIT), Taskbar System Info (GPL-3.0). Codice #OGD Productions,
 GPL-3.0-or-later.

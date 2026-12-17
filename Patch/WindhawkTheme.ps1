@@ -222,7 +222,7 @@ try {
                 $mods[$id] = [ordered]@{ Installed = [bool]$real; Enabled = [bool]$real -and (Get-ModEnabled $real); Key = $real }
             }
             $report.Mods = $mods
-            $report.Missing = @(@($OgdMod, $StartMod, $BarMod, $ExplorerMod) | Where-Object { -not $mods[$_].Installed })
+            $report.Missing = @(@($OgdMod, $StartMod, $ExplorerMod) | Where-Object { -not $mods[$_].Installed })
             $report.ConflictsOn = @($Conflicts | Where-Object { $mods[$_].Enabled })
             $report.Applied = Test-Path -LiteralPath $backupFile
         }
@@ -236,17 +236,19 @@ try {
             $ogd = Resolve-Mod $OgdMod
             if ($ogd) {
                 # CPU and RAM go under the desktop clock; the taskbar part stays off (its text covered the taskbar buttons).
-                Set-ModSettings $ogd ([ordered]@{ 'barra.attivo' = 0; 'desktop.cpu' = 1; 'desktop.ram' = 1; 'dischi.stile' = 'quadrante'; 'dischi.colore' = 'semaforo' }) $null
+                # 2.0.0.0: the taskbar style comes from the OGD engine (part "stile"), not from Windows 11 Taskbar Styler.
+                Set-ModSettings $ogd ([ordered]@{ 'barra.attivo' = 0; 'desktop.cpu' = 1; 'desktop.ram' = 1; 'dischi.stile' = 'quadrante'; 'dischi.colore' = 'semaforo'; 'stile.attivo' = 1; 'stile.variante' = $Variante.ToLowerInvariant() }) $null
                 Set-ModEnabled $ogd $true; $applied += $ogd
             } else { $missing += $OgdMod }
             if (Test-Mod $StartMod) {
                 Set-ModSettings $StartMod ([ordered]@{ theme = 'Windows10' }) $null
                 Set-ModEnabled $StartMod $true; $applied += $StartMod
             } else { $missing += $StartMod }
-            if (Test-Mod $BarMod) {
-                Set-ModSettings $BarMod ([ordered]@{ theme = '' }) (Read-StyleText (Join-Path $assets "OGD-Barra-$Variante.txt"))
-                Set-ModEnabled $BarMod $true; $applied += $BarMod
-            } else { $missing += $BarMod }
+            # The OGD engine and Taskbar Styler would change the same elements: Taskbar Styler goes off (Rollback turns it on again).
+            if ((Test-Mod $BarMod) -and (Get-ModEnabled $BarMod)) {
+                if ($ogd) { Set-ModEnabled $BarMod $false; V "spento ${BarMod}: la barra ora la disegna il motore OGD" }
+                else { Set-ModSettings $BarMod ([ordered]@{ theme = '' }) (Read-StyleText (Join-Path $assets "OGD-Barra-$Variante.txt")); $applied += $BarMod }
+            }
             if (Test-Mod $ExplorerMod) {
                 $t = Get-Content -LiteralPath (Join-Path $assets 'ogd-esplora.json') -Raw -Encoding UTF8 | ConvertFrom-Json
                 $plain = [ordered]@{}; foreach ($p in $t.impostazioni.PSObject.Properties) { $plain[$p.Name] = $p.Value }
