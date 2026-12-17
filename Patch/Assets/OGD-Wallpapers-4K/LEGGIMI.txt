@@ -1,0 +1,8 @@
+OGD RetroShell - Pacchetto sfondi 4K (3840x2160) di #OGD Productions, generati con ChatGPT (OpenAI), consegna del 3/12/2026.
+60 sfondi in 4 collezioni, ognuno chiaro (-light) e scuro (-dark):
+- Originali (OGD-RetroShell-01..10): Nastro, Vetro, Origami, Marea, Eclisse, Scalini, Orbita, Portali, Dorsali, Plisse
+- Cinematica V2 (OGD-RetroShell-V2-01..10): Orbita, Nastro, Vetro, Origami, Marea, Eclisse, Scalini, Portali, Dorsali, Plisse
+- Minimal (OGD-RetroShell-Minimal-01..05): Quiete, Faglia, Meridiana, Velo, Sedimento
+- Alto contrasto (OGD-RetroShell-Contrasto-01..05): Soglia, Frequenza, Eclissi, Faglia, Prisma (consegnati come -chiaro/-scuro, rinominati -light/-dark)
+Anteprime\ = immagini di presentazione delle collezioni, non sono sfondi.
+Si installano solo se nel setup si spunta "Pacchetto sfondi 4K"; li usa Install-FlatTheme.ps1 -Wallpaper 4K-<nome> (es. 4K-V2-01-Orbita).

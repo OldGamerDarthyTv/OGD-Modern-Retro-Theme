@@ -63,6 +63,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 [CustomMessages]
 it.Desktop=Icona sul desktop
 en.Desktop=Desktop icon
+it.Wall4K=Pacchetto sfondi 4K: 60 sfondi #OGD in 4 collezioni (Originali, Cinematica V2, Minimal, Alto contrasto), circa 48 MB
+en.Wall4K=4K wallpaper pack: 60 #OGD wallpapers in 4 collections (Originals, Cinematic V2, Minimal, High contrast), about 48 MB
 it.DotNet=Installa il .NET 11 Desktop Runtime di Microsoft (serve a OGD Start e al Retro Debloater)
 en.DotNet=Install Microsoft .NET 11 Desktop Runtime (needed by OGD Start and Retro Debloater)
 it.RunApp=Avvia OGD RetroShell
@@ -81,14 +83,17 @@ en.Removing=Undoing OGD RetroShell changes (a few seconds, File Explorer restart
 [Tasks]
 Name: "desktop"; Description: "{cm:Desktop}"; Flags: unchecked
 Name: "dotnet"; Description: "{cm:DotNet}"; Check: NeedsDotNet
+; 1.7.3.0: the 60 4K wallpapers (about 48 MB) are copied only with this task.
+Name: "wall4k"; Description: "{cm:Wall4K}"
 
 [Files]
 ; The product (launcher, modules, assets, built App and Start). Microsoft assets only in personal builds.
 #if IncludeMicrosoftAssets
-Source: "{#SourceRoot}\Patch\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "Reports\*,*.log"
+Source: "{#SourceRoot}\Patch\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "Assets\OGD-Wallpapers-4K\*,Reports\*,*.log"
 #else
-Source: "{#SourceRoot}\Patch\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "Assets\Win10\*,Reports\*,*.log"
+Source: "{#SourceRoot}\Patch\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion; Excludes: "Assets\Win10\*,Assets\OGD-Wallpapers-4K\*,Reports\*,*.log"
 #endif
+Source: "{#SourceRoot}\Patch\Assets\OGD-Wallpapers-4K\*"; DestDir: "{app}\Assets\OGD-Wallpapers-4K"; Tasks: wall4k; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#SourceRoot}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceRoot}\Docs\CHANGELOG-{#AppVersion}.md"; DestDir: "{app}\Docs"; Flags: ignoreversion
 Source: "setup.ico"; DestDir: "{app}"; DestName: "OGD-RetroShell.ico"; Flags: ignoreversion

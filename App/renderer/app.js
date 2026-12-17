@@ -18,13 +18,27 @@
   const p = (k, ...args) => fmt(P[k] ?? T[k] ?? k, args);
   const L = (o) => (o && (o[lang] ?? o.it)) || '';
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // 1.7.3.0: 4K wallpaper pack (Patch\Assets\OGD-Wallpapers-4K, optional in the setup): value 4K-<name> for Install-FlatTheme.ps1
+  const WALL4K = [
+    ['Originali', '4K-', ['01-Nastro', '02-Vetro', '03-Origami', '04-Marea', '05-Eclisse', '06-Scalini', '07-Orbita', '08-Portali', '09-Dorsali', '10-Plisse']],
+    ['Cinematica V2', '4K-V2-', ['01-Orbita', '02-Nastro', '03-Vetro', '04-Origami', '05-Marea', '06-Eclisse', '07-Scalini', '08-Portali', '09-Dorsali', '10-Plisse']],
+    ['Minimal', '4K-Minimal-', ['01-Quiete', '02-Faglia', '03-Meridiana', '04-Velo', '05-Sedimento']],
+    ['Alto contrasto', '4K-Contrasto-', ['01-Soglia', '02-Frequenza', '03-Eclissi', '04-Faglia', '05-Prisma']],
+  ];
+  function fillWalls() {
+    const sel = $('#oWall'); const w = sel.value;
+    const have4k = !(state && state.wall4k === false);
+    let html = ['Onde', 'Aurora', 'Orizzonte', 'Windows 10', 'Pack: Onde', 'Pack: Aurora', 'Pack: Orizzonte', 'Pack: Prisma'].map((x) => `<option>${x}</option>`).join('');
+    html += WALL4K.map(([g, pre, names]) => `<optgroup label="${esc((lang === 'it' ? 'Pacchetto 4K · ' + g : '4K pack · ' + ({ Originali: 'Originals', 'Alto contrasto': 'High contrast' }[g] || g)) + (have4k ? '' : (lang === 'it' ? ' (non installato)' : ' (not installed)')))}">` +
+      names.map((n) => `<option value="${pre + n}"${have4k ? '' : ' disabled'}>${esc(n.replace(/^\d+-/, '').replace('Plisse', 'Plissé'))}</option>`).join('') + '</optgroup>').join('');
+    sel.innerHTML = html;
+    if (w && [...sel.options].some((x) => x.value === w && !x.disabled)) sel.value = w;
+  }
   function applyTexts() {
     $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
     $$('[data-tp]').forEach((e) => { e.placeholder = t(e.dataset.tp); });
     $('#safeList').innerHTML = T.safe.map((s) => `<li>${esc(s)}</li>`).join('');
-    const w = $('#oWall').value;
-    $('#oWall').innerHTML = ['Onde', 'Aurora', 'Orizzonte', 'Windows 10', 'Pack: Onde', 'Pack: Aurora', 'Pack: Orizzonte', 'Pack: Prisma'].map((x) => `<option>${x}</option>`).join('');
-    if (w) $('#oWall').value = w;
+    fillWalls();
     $('#aboutText').textContent = `OGD RetroShell ${version} — #OGD Productions. ` + (lang === 'it' ? 'Interfaccia Electron, motore C# .NET 11, moduli PowerShell provati.' : 'Electron interface, C# .NET 11 engine, tested PowerShell modules.');
     document.documentElement.lang = lang;
     $('#drawerToggle').textContent = $('#drawer').classList.contains('min') ? t('drawerShow') : t('drawerHide');
@@ -121,6 +135,7 @@
   }
   function renderState() {
     const s = state; const rows = [];
+    fillWalls();
     const yn = (v) => (v ? p('Yes') : p('No'));
     const add = (on, k, text, warn) => rows.push({ on, k, text, warn });
     if (!s.flat) { $('#status').innerHTML = ''; return; }
@@ -379,7 +394,7 @@
       it ? '  Interfaccia Electron, motore C# .NET 11, moduli PowerShell' : '  Electron interface, C# .NET 11 engine, PowerShell modules', '',
       it ? 'GRAFICA' : 'GRAPHICS',
       it ? '  Logo #OGD, sfondi Onde, Aurora, Orizzonte: originali #OGD Productions' : '  #OGD logo, Onde, Aurora, Orizzonte wallpapers: #OGD Productions originals',
-      it ? '  Icone "Windows 10 modernizzato" e sfondi dell\'OGD Themes Pack: generati con ChatGPT (OpenAI) per #OGD Productions' : '  "Modernized Windows 10" icons and OGD Themes Pack wallpapers: generated with ChatGPT (OpenAI) for #OGD Productions', '',
+      it ? '  Icone "Windows 10 modernizzato" e sfondi dell\'OGD Themes Pack: generati con ChatGPT (OpenAI) per #OGD Productions' : '  "Modernized Windows 10" icons and OGD Themes Pack and 4K pack wallpapers: generated with ChatGPT (OpenAI) for #OGD Productions', '',
       it ? 'RIFERIMENTI E RINGRAZIAMENTI' : 'REFERENCES AND THANKS',
       it ? '  ExplorerPatcher di valinet (GPL-2.0) e Win11Debloat di Raphire (MIT): studiati come riferimento, nessun codice copiato' : '  ExplorerPatcher by valinet (GPL-2.0) and Win11Debloat by Raphire (MIT): studied as references, no code copied',
       it ? '  Documentazione ufficiale Microsoft' : '  Official Microsoft documentation',

@@ -209,6 +209,9 @@ namespace OGD.RetroShell.Engine
             };
             var sty = Report("check-style.json");
             data["win10style"] = B(sty?["Win10StyleActive"]);
+            // 1.7.3.0: the 4K wallpaper pack is optional in the setup: the app lists its wallpapers only if it is there.
+            string w4k = ModulesDir.Length > 0 ? Path.Combine(ModulesDir, "Assets", "OGD-Wallpapers-4K") : "";
+            data["wall4k"] = w4k.Length > 0 && Directory.Exists(w4k) && Directory.EnumerateFiles(w4k, "*-dark.jpg").Any();
             string curTheme = "";
             try { using var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes"); curTheme = k?.GetValue("CurrentTheme") as string ?? ""; } catch { }
             string pcIcon = "";
