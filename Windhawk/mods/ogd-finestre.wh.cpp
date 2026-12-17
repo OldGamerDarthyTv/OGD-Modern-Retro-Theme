@@ -179,7 +179,7 @@ BOOL Wh_ModInit() {
         Wh_Log(L"uDWM.dll non caricata: questo mod va incluso solo in dwm.exe");
         return FALSE;
     }
-    WindhawkUtils::SYMBOL_HOOK hooks[] = {
+    WindhawkUtils::SYMBOL_HOOK udwmDllHooks[] = {
         {{LR"(private: enum CORNER_STYLE __cdecl CTopLevelWindow::GetEffectiveCornerStyle(void))"},
          (void**)&GetEffectiveCornerStyle_Original, (void*)GetEffectiveCornerStyle_Hook, true},
         {{LR"(public: long __cdecl CWindowBorder::SetBorderParameters(struct tagRECT const &,float,int,struct _D3DCOLORVALUE const &,enum CWindowBorder::BorderStyle,enum CWindowBorder::ShadowStyle))"},
@@ -188,7 +188,7 @@ BOOL Wh_ModInit() {
           LR"(private: int __cdecl CTopLevelWindow::EdgeBorderMustBeOpaque(void)const )"},
          (void**)&EdgeBorderMustBeOpaque_Original, (void*)EdgeBorderMustBeOpaque_Hook, true},
     };
-    if (!WindhawkUtils::HookSymbols(udwm, hooks, ARRAYSIZE(hooks))) {
+    if (!WindhawkUtils::HookSymbols(udwm, udwmDllHooks, ARRAYSIZE(udwmDllHooks))) {
         Wh_Log(L"simboli di uDWM non trovati: questa versione di Windows non e supportata");
         return FALSE;
     }
