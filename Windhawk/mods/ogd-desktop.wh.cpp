@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              ogd-desktop
 // @name            OGD Desktop
-// @description     Orologio #OGD sul desktop con data in italiano e spazio dei dischi, in un processo tutto suo
-// @version         1.0.0
+// @description     Orologio #OGD sul desktop con data in italiano, CPU, RAM e spazio dei dischi, in un processo tutto suo
+// @version         1.1.0
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
@@ -21,6 +21,8 @@ Parte del pacchetto mod #OGD di **OGD RetroShell**.
 Un orologio #OGD sul desktop, sotto tutte le finestre:
 - ora grande (oro #OGD, bianca o scura), con o senza secondi;
 - data in italiano (es. *giovedi 17 dicembre*);
+- a scelta, **CPU e RAM** in uso (aggiornate ogni 2 secondi): al posto della
+  barra delle applicazioni, dove le scritte finirebbero sopra i pulsanti;
 - a scelta, **lo spazio dei dischi** che indichi (es. `C,E,G`): una riga per
   disco con i GB liberi e la stessa barra delle icone di RetroShell (blu,
   rossa sotto il 10% libero). Lo spazio e misurato davvero, ogni minuto.
@@ -29,6 +31,10 @@ I clic passano attraverso: non intralcia le icone del desktop.
 
 Gira come *mod strumento*: Windhawk lo avvia in un suo processo windhawk.exe,
 quindi non entra in nessun altro programma e in nessun gioco.
+
+## Link
+- Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
+- Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
 
 ## Crediti
 Idea dal mod *Mond Desktop Clock* di Elmidin Mahmud (MIT). Lo schema "mod
@@ -61,6 +67,10 @@ tools"). Il resto e scritto da #OGD Productions, GPL-3.0-or-later.
   $name: Mostra i secondi
 - data: true
   $name: Mostra la data
+- cpu: true
+  $name: Mostra la CPU in uso
+- ram: true
+  $name: Mostra la RAM in uso
 - dischi: "C"
   $name: Dischi da mostrare
   $description: Lettere separate da virgola (es. C,E,G). Vuoto = nessun disco.
@@ -88,6 +98,8 @@ struct Settings {
     std::wstring colors = L"ogd";
     bool seconds = false;
     bool date = true;
+    bool cpu = true;
+    bool ram = true;
     std::vector<wchar_t> drives;
 };
 static Settings g_s;
@@ -101,6 +113,8 @@ static void LoadSettings() {
     v = Wh_GetStringSetting(L"colori"); if (v && *v) s.colors = v; Wh_FreeStringSetting(v);
     s.seconds = Wh_GetIntSetting(L"secondi") != 0;
     s.date = Wh_GetIntSetting(L"data") != 0;
+    s.cpu = Wh_GetIntSetting(L"cpu") != 0;
+    s.ram = Wh_GetIntSetting(L"ram") != 0;
     v = Wh_GetStringSetting(L"dischi");
     for (const wchar_t* p = v; p && *p; p++) {
         wchar_t c = towupper(*p);
@@ -140,6 +154,20 @@ static std::vector<DriveLine> MeasureDrives(const std::vector<wchar_t>& letters)
     return out;
 }
 
+// CPU in use since the previous call (GetSystemTimes: kernel time includes idle).
+static int CpuPercent() {
+    static ULONGLONG lastIdle, lastTotal;
+    FILETIME fi, fk, fu;
+    if (!GetSystemTimes(&fi, &fk, &fu)) return -1;
+    auto q = [](FILETIME f) { return ((ULONGLONG)f.dwHighDateTime << 32) | f.dwLowDateTime; };
+    ULONGLONG idle = q(fi), total = q(fk) + q(fu);
+    ULONGLONG dIdle = idle - lastIdle, dTotal = total - lastTotal;
+    bool first = lastTotal == 0;
+    lastIdle = idle; lastTotal = total;
+    if (first || !dTotal) return -1;
+    return (int)std::clamp<LONGLONG>((LONGLONG)(100 - dIdle * 100 / dTotal), 0, 100);
+}
+
 static std::wstring Now(bool seconds, bool withDate, std::wstring* dateOut) {
     SYSTEMTIME st; GetLocalTime(&st);
     wchar_t t[32];
@@ -166,6 +194,22 @@ static void Paint() {
     std::wstring date;
     std::wstring time = Now(s.seconds, s.date, &date);
     auto drives = MeasureDrives(s.drives);
+    std::wstring sys;
+    if (s.cpu) {
+        int c = CpuPercent();
+        wchar_t t[32]; if (c >= 0) swprintf(t, 32, L"CPU %d%%", c); else swprintf(t, 32, L"CPU --");
+        sys = t;
+    }
+    if (s.ram) {
+        MEMORYSTATUSEX ms{sizeof(ms)};
+        if (GlobalMemoryStatusEx(&ms)) {
+            wchar_t t[64];
+            swprintf(t, 64, L"RAM %lu%%  (%.1f di %.0f GB)", ms.dwMemoryLoad,
+                     (ms.ullTotalPhys - ms.ullAvailPhys) / 1073741824.0, ms.ullTotalPhys / 1073741824.0);
+            if (!sys.empty()) sys += L"     ";
+            sys += t;
+        }
+    }
 
     Color cTime(255, 0xE8, 0xB8, 0x4A), cText(255, 0xF2, 0xEF, 0xE6), cShadow(150, 0, 0, 0);
     if (s.colors == L"chiaro") { cTime = Color(255, 255, 255, 255); cText = Color(235, 255, 255, 255); }
@@ -186,6 +230,7 @@ static void Paint() {
         g.MeasureString(time.c_str(), -1, &fTime, PointF(0, 0), &r); w = std::max(w, (int)r.Width + px(16));
         h += (int)r.Height;
         if (s.date) { g.MeasureString(date.c_str(), -1, &fDate, PointF(0, 0), &r); w = std::max(w, (int)r.Width + px(16)); h += (int)r.Height + px(2); }
+        if (!sys.empty()) { g.MeasureString(sys.c_str(), -1, &fDrive, PointF(0, 0), &r); w = std::max(w, (int)r.Width + px(16)); h += (int)r.Height + px(6); }
     }
     int rowH = px(34);
     h += px(10) + (int)drives.size() * rowH + px(8);
@@ -226,6 +271,7 @@ static void Paint() {
         };
         text(time, fTime, bTime);
         if (s.date) { cy -= px(6); text(date, fDate, bText); }
+        if (!sys.empty()) { cy += px(6); text(sys, fDrive, bText); }
         cy += px(10);
         int barW = px(220), barH = px(6);
         for (const auto& d : drives) {
@@ -279,9 +325,11 @@ static HWND InsertAfter() {
 static void ScheduleTick() {
     AcquireSRWLockShared(&g_lock);
     bool sec = g_s.seconds;
+    bool live = g_s.cpu || g_s.ram;   // CPU and RAM: every 2 seconds
     ReleaseSRWLockShared(&g_lock);
     SYSTEMTIME st; GetLocalTime(&st);
-    UINT ms = sec ? 1000 - st.wMilliseconds : (60 - st.wSecond) * 1000 - st.wMilliseconds;
+    UINT ms = sec ? 1000 - st.wMilliseconds : live ? 2000 - (st.wSecond % 2) * 1000 - st.wMilliseconds
+                                                   : (60 - st.wSecond) * 1000 - st.wMilliseconds;
     SetTimer(g_wnd, kTimer, ms + 15, nullptr);
 }
 

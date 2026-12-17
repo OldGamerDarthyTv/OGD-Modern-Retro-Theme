@@ -225,7 +225,11 @@ try {
                 if ((Test-Mod $id) -and (Get-ModEnabled $id)) { Set-ModEnabled $id $false; V "spento $id (fa le stesse cose o rompe la barra)" }
             }
             $ogd = Resolve-Mod $OgdMod
-            if ($ogd) { Set-ModEnabled $ogd $true; $applied += $ogd } else { $missing += $OgdMod }
+            if ($ogd) {
+                # CPU and RAM go under the desktop clock; the taskbar part stays off (its text covered the taskbar buttons).
+                Set-ModSettings $ogd ([ordered]@{ 'barra.attivo' = 0; 'desktop.cpu' = 1; 'desktop.ram' = 1 }) $null
+                Set-ModEnabled $ogd $true; $applied += $ogd
+            } else { $missing += $OgdMod }
             if (Test-Mod $StartMod) {
                 Set-ModSettings $StartMod ([ordered]@{ theme = 'Windows10' }) $null
                 Set-ModEnabled $StartMod $true; $applied += $StartMod

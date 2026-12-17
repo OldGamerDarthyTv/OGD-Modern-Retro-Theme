@@ -30,6 +30,10 @@ attraverso il pannello.
 Non usa simboli interni della barra: funziona su ogni build di Windows 11.
 Lavora solo dentro **explorer.exe**, e solo nel processo che ha la barra.
 
+## Link
+- Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
+- Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
+
 ## Crediti
 Idea dai mod *Taskbar System Info* (GPL-3.0) e *Micrographics Taskbar Clock*
 (MIT). Il codice e scritto da #OGD Productions, GPL-3.0-or-later.

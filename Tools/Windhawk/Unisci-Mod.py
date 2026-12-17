@@ -54,7 +54,9 @@ def part_code(text, ns, group):
 
 def part_settings(text, group, title):
     body, _ = block(text, 'WindhawkModSettings')
-    lines = ['- %s:' % group, '  - attivo: true', '    $name: Attiva questa parte']
+    # The taskbar part starts off: on a full taskbar its text would sit on the buttons (CPU and RAM are on the clock).
+    on = 'false' if group == 'barra' else 'true'
+    lines = ['- %s:' % group, '  - attivo: %s' % on, '    $name: Attiva questa parte']
     lines += ['  ' + l if l.strip() else l for l in body.rstrip('\n').split('\n')]
     lines.append('  $name: %s' % title)
     return '\n'.join(lines)
@@ -90,7 +92,7 @@ def main():
 // @id              ogd-completo
 // @name            OGD Completo
 // @description     Il pacchetto #OGD in un mod solo: finestre, dischi, barra e orologio sul desktop
-// @version         1.0.0
+// @version         1.1.0
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
@@ -126,6 +128,10 @@ Cambiare un'impostazione ricarica il mod: l'effetto e immediato.
 
 Generato da `Tools/Windhawk/Unisci-Mod.py` partendo dai quattro mod singoli in
 `Windhawk/mods/`: correggi quelli e rigenera, non questo file.
+
+## Link
+- Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
+- Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
 
 ## Crediti
 Vedi i quattro mod singoli: disable-rounded-corners, window-border-customizer

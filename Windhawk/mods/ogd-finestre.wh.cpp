@@ -34,6 +34,10 @@ poi riavvia il PC (o esci e rientra).
 
 Disattivando il mod tutto torna come prima.
 
+## Link
+- Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
+- Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
+
 ## Crediti
 Idea e simboli di DWM studiati dai mod di Windhawk:
 - *Disable rounded corners* (ramensoftware/windhawk-mods, MIT)

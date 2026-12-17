@@ -31,6 +31,10 @@ della legenda (Spazio utilizzato / Spazio disponibile) usano gli stessi colori.
 Entra solo in **explorer.exe** (le proprieta dei dischi sono sue): nessun
 altro programma e nessun gioco viene toccato.
 
+## Link
+- Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
+- Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
+
 ## Crediti
 Punti di aggancio di shell32 (`DrawPie`, `_DrvPrshtDrawItem`) e torta 3D di
 `wpdshext.dll` studiati dal mod *Disk Pie Chart* di aubymori (MIT).
