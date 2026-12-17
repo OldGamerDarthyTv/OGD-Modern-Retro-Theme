@@ -50,6 +50,45 @@ if ($Wallpaper -like '4K-*') {
     $designs += $Wallpaper
 }
 $themesKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes'
+# 2.0.0.0: the 5 "recent images" of Settings > Personalization > Background become #OGD wallpapers.
+$historyKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers'
+$historyFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\FlatTheme\wallpaper-history.json'
+function Save-WallpaperHistory {
+    if (Test-Path -LiteralPath $historyFile) { return }   # the first copy is the original one
+    $k = Get-ItemProperty -LiteralPath $historyKey -ErrorAction SilentlyContinue
+    $old = [ordered]@{}
+    foreach ($i in 0..4) { $n = "BackgroundHistoryPath$i"; $old[$n] = if ($k -and $null -ne $k.$n) { [string]$k.$n } else { $null } }
+    New-Item -ItemType Directory -Path (Split-Path $historyFile) -Force | Out-Null
+    [IO.File]::WriteAllText($historyFile, ($old | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
+    V 'immagini recenti di Windows salvate per il ripristino'
+}
+function Set-OgdWallpaperHistory([string]$m) {
+    $cur = (Get-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -Name WallPaper -ErrorAction SilentlyContinue).WallPaper
+    $suffix = if ($m -eq 'Light') { '-light.jpg' } else { '-dark.jpg' }
+    $pool = @(Get-ChildItem -LiteralPath $wall4kDir -Filter ('*' + $suffix) -File -ErrorAction SilentlyContinue | Sort-Object Name)
+    if (-not $pool) { $pool = @(Get-ChildItem -LiteralPath $ogdWallDir -Filter '*.jpg' -File -ErrorAction SilentlyContinue | Sort-Object Name) }
+    # The current one is not repeated (its copy in the themes folder has another name: compare the design name).
+    $curName = if ($cur) { ([IO.Path]::GetFileNameWithoutExtension($cur) -replace '^(ogd-retroshell-|ogd-|pack-ogd-)', '' -replace '-(dark|light|chiaro|scuro)$', '') } else { '' }
+    if ($curName) { $pool = @($pool | Where-Object { $_.BaseName -notmatch [regex]::Escape($curName) }) }
+    $list = @(); if ($cur) { $list += $cur }
+    # Spread over the whole pack, so the others come from different collections.
+    $want = 5 - $list.Count
+    for ($i = 0; $i -lt $want -and $pool.Count; $i++) { $list += $pool[[int][Math]::Floor($i * $pool.Count / $want)].FullName }
+    if (-not (Test-Path -LiteralPath $historyKey)) { New-Item -Path $historyKey -Force | Out-Null }
+    for ($i = 0; $i -lt $list.Count -and $i -lt 5; $i++) { Set-ItemProperty -LiteralPath $historyKey -Name "BackgroundHistoryPath$i" -Value $list[$i] -Type String }
+    V ("immagini recenti di Impostazioni > Sfondo: {0}" -f (($list | ForEach-Object { Split-Path $_ -Leaf }) -join ', '))
+}
+function Restore-WallpaperHistory {
+    if (-not (Test-Path -LiteralPath $historyFile)) { return }
+    $old = Get-Content -LiteralPath $historyFile -Raw | ConvertFrom-Json
+    foreach ($i in 0..4) {
+        $n = "BackgroundHistoryPath$i"
+        if ($null -ne $old.$n) { Set-ItemProperty -LiteralPath $historyKey -Name $n -Value ([string]$old.$n) -Type String }
+        else { Remove-ItemProperty -LiteralPath $historyKey -Name $n -ErrorAction SilentlyContinue }
+    }
+    Remove-Item -LiteralPath $historyFile -Force
+    V 'immagini recenti di Windows rimesse come prima'
+}
 function V([string]$m) { [Console]::Out.WriteLine('[Tema] ' + $m) }
 $tmKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ThemeManager'
 $windowsStyle = @{ Path = '%SystemRoot%\resources\themes\Aero\Aero.msstyles'; Color = 'NormalColor'; Size = 'NormalSize'; ThirdParty = $false }
@@ -204,8 +243,11 @@ switch ($Action) {
             [IO.File]::WriteAllText($stateFile, ([ordered]@{ SavedUtc = [DateTime]::UtcNow.ToString('o'); CurrentTheme = $cur; StyleDll = $(if ($tm) { [string]$tm.DllName } else { '' }); StyleColor = $(if ($tm) { [string]$tm.ColorName } else { '' }); StyleSize = $(if ($tm) { [string]$tm.SizeName } else { '' }); WallPaper = [string]$wp } | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
             V "tema attuale salvato per il ripristino: $cur"
         }
+        Save-WallpaperHistory
         Invoke-Theme (ThemePath $Mode)
+        Set-OgdWallpaperHistory $Mode
         $report.Messages += "Tema '$(ThemeName $Mode $Wallpaper)' applicato"
+        $report.Messages += 'Le 5 immagini recenti di Impostazioni > Sfondo sono sfondi OGD'
     }
     'Remove' {
         if (Test-Path -LiteralPath $stateFile) {
@@ -226,6 +268,7 @@ switch ($Action) {
             else { V "tema precedente non piu disponibile ($saved): applico il tema predefinito di Windows"; Invoke-Theme (Join-Path $env:WINDIR 'Resources\Themes\aero.theme') }
             Rename-Item -LiteralPath $stateFile -NewName ('original-theme.restored-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.json')
         } else { V 'nessun tema salvato: il tema attuale resta' }
+        Restore-WallpaperHistory
         if ((Get-CurrentTheme) -like "$themeDir*") { V 'il tema Piatto e ancora attivo: i file non vengono cancellati' }
         elseif (Test-Path -LiteralPath $themeDir) { Remove-Item -LiteralPath $themeDir -Recurse -Force; V "temi OGD rimossi: $themeDir" }
         $report.Messages += 'Tema precedente ripristinato'
