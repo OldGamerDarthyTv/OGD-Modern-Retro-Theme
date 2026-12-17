@@ -98,7 +98,7 @@ def main():
 // @id              ogd-completo
 // @name            OGD Completo
 // @description     Il pacchetto #OGD in un mod solo: finestre, dischi, barra, orologio sul desktop, volume e stile Windows 10
-// @version         1.6.0
+// @version         1.6.1
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell

@@ -2,7 +2,7 @@
 // @id              ogd-completo
 // @name            OGD Completo
 // @description     Il pacchetto #OGD in un mod solo: finestre, dischi, barra, orologio sul desktop, volume e stile Windows 10
-// @version         1.6.0
+// @version         1.6.1
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
@@ -1885,6 +1885,7 @@ struct Applied {
 };
 
 static std::mutex g_appliedLock;
+static int g_appliedCount;
 static std::vector<Applied> g_applied;
 
 static void ApplySetters(const wux::DependencyObject& o, const Rule& r) {
@@ -1910,6 +1911,7 @@ static void ApplySetters(const wux::DependencyObject& o, const Rule& r) {
             o.SetValue(dp, value);
             std::lock_guard<std::mutex> lock(g_appliedLock);
             g_applied.push_back(std::move(a));
+            g_appliedCount++;
         } catch (winrt::hresult_error const& e) {
             Wh_Log(L"%s non impostata: %08X", s.prop.c_str(), (unsigned)e.code());
         } catch (...) {
@@ -1957,16 +1959,27 @@ static void RestoreAll() {
 
 static FILE* g_dump;
 
-static void DumpLine(InstanceHandle handle, const Node& n) {
+static bool OpenDump() {
     if (!g_dump) {
         WCHAR dir[MAX_PATH];
-        if (!ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\OGD\\RetroShell\\Stile", dir, MAX_PATH)) return;
+        if (!ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\OGD\\RetroShell\\Stile", dir, MAX_PATH)) return false;
         SHCreateDirectoryExW(nullptr, dir, nullptr);
         WCHAR path[MAX_PATH];
         swprintf(path, MAX_PATH, L"%s\\albero-explorer-%lu.txt", dir, GetCurrentProcessId());
         g_dump = _wfopen(path, L"w, ccs=UTF-8");
-        if (!g_dump) return;
     }
+    return g_dump != nullptr;
+}
+
+// A "#" line in the diagnosis file (called with g_treeLock held).
+static void DumpNote(PCWSTR text, unsigned code) {
+    if (!g_dumpTree || !OpenDump()) return;
+    fwprintf(g_dump, L"# %s: %08X\n", text, code);
+    fflush(g_dump);
+}
+
+static void DumpLine(InstanceHandle handle, const Node& n) {
+    if (!OpenDump()) return;
     int depth = 0;
     for (InstanceHandle h = n.parent; depth < 200; depth++) {
         auto it = g_tree.find(h);
@@ -1974,6 +1987,8 @@ static void DumpLine(InstanceHandle handle, const Node& n) {
         h = it->second.parent;
     }
     fwprintf(g_dump, L"%*s%s%s%s\n", depth * 2, L"", n.type.c_str(), n.name.empty() ? L"" : L"#", n.name.c_str());
+    static int lines;
+    if (++lines % 100 == 0) fflush(g_dump);
     (void)handle;
 }
 
@@ -2064,6 +2079,11 @@ public:
                 HRESULT hr = svc->AdviseVisualTreeChange(&g_watcher);
                 g_advised = SUCCEEDED(hr);
                 Wh_Log(L"AdviseVisualTreeChange: %08X", (unsigned)hr);
+                // The existing tree has been sent by now: write down how it went.
+                std::lock_guard<std::mutex> lock(g_treeLock);
+                DumpNote(L"AdviseVisualTreeChange", (unsigned)hr);
+                DumpNote(L"elementi visti", (unsigned)g_tree.size());
+                DumpNote(L"valori impostati", (unsigned)g_appliedCount);
             }
             return 0;
         }, nullptr, 0, nullptr);
@@ -2133,6 +2153,10 @@ static bool Connect() {
         if (hr != HRESULT_FROM_WIN32(ERROR_NOT_FOUND)) break;
     }
     Wh_Log(L"InitializeXamlDiagnosticsEx: %08X", (unsigned)hr);
+    {
+        std::lock_guard<std::mutex> lock(g_treeLock);
+        DumpNote(L"InitializeXamlDiagnosticsEx", (unsigned)hr);
+    }
     return SUCCEEDED(hr);
 }
 
