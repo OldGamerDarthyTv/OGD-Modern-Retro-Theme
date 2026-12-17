@@ -1,4 +1,4 @@
-// OGD RetroShell - OGD Start: Windows key and Start button interception.
+﻿// OGD RetroShell - OGD Start: Windows key and Start button interception.
 // Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
@@ -16,6 +16,33 @@ using System.Windows.Threading;
 
 namespace OGD.Start
 {
+    // Which Start menu the Windows key and the Start button open. Saved in
+    // HKCU\Software\OGD\RetroShell\Start\StartWindows (1 = the Windows one), where the OGD Stile mod reads it too.
+    internal static class StartChoice
+    {
+        const string Key = @"Software\OGD\RetroShell\Start";
+        static bool? windows;
+
+        public static bool UseWindows
+        {
+            get
+            {
+                if (windows == null)
+                {
+                    try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Key); windows = k?.GetValue("StartWindows") is int v && v == 1; }
+                    catch { windows = false; }
+                }
+                return windows.Value;
+            }
+            set
+            {
+                windows = value;
+                try { using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Key); k.SetValue("StartWindows", value ? 1 : 0, Microsoft.Win32.RegistryValueKind.DWord); }
+                catch (Exception ex) { Log.Write("scelta dello Start non salvata: " + ex.Message); }
+            }
+        }
+    }
+
     internal sealed class KeyboardHook : IDisposable
     {
         const int WH_KEYBOARD_LL = 13;
@@ -49,7 +76,7 @@ namespace OGD.Start
                 var k = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
                 int msg = wParam.ToInt32();
                 bool down = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN, up = msg == WM_KEYUP || msg == WM_SYSKEYUP;
-                if (k.dwExtraInfo == OurTag) return CallNextHookEx(hook, code, wParam, lParam);
+                if (k.dwExtraInfo == OurTag || StartChoice.UseWindows) return CallNextHookEx(hook, code, wParam, lParam);
                 bool isWin = k.vkCode == VK_LWIN || k.vkCode == VK_RWIN;
                 if (isWin && down)
                 {
@@ -76,7 +103,9 @@ namespace OGD.Start
 
         void OnForeground(IntPtr h, uint ev, IntPtr hwnd, int idObj, int idChild, uint thread, uint time)
         {
-            if (hwnd == IntPtr.Zero || DateTime.Now < suppressNativeUntil) return;
+            if (hwnd == IntPtr.Zero || DateTime.Now < suppressNativeUntil || StartChoice.UseWindows) return;
+            // Shift+click on the Start button: the Windows Start menu, just this once.
+            if ((GetKeyState(0x10) & 0x8000) != 0) return;
             GetWindowThreadProcessId(hwnd, out uint pid);
             string name;
             try { using var p = Process.GetProcessById((int)pid); name = p.ProcessName; } catch { return; }
@@ -108,5 +137,13 @@ namespace OGD.Start
         [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc fn, uint pid, uint thread, uint flags);
         [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr h);
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] static extern short GetKeyState(int vk);
+
+        // Opens the Windows Start menu (a tagged Win press, which our own hook lets through).
+        public static void OpenWindowsStart()
+        {
+            keybd_event(VK_LWIN, 0, 0, OurTag);
+            keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, OurTag);
+        }
     }
 }

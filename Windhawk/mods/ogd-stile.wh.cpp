@@ -8,7 +8,7 @@
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
 // @include         explorer.exe
 // @architecture    x86-64
-// @compilerOptions -lole32 -loleaut32 -lruntimeobject -lshell32
+// @compilerOptions -lole32 -loleaut32 -lruntimeobject -lshell32 -ladvapi32
 // @license         GPL-3.0-or-later
 // ==/WindhawkMod==
 
@@ -59,6 +59,14 @@ Scritto da #OGD Productions, GPL-3.0-or-later.
   - scuro: Scuro
   - chiaro: Chiaro
   - ogd: Nero e oro OGD
+- startOgd: true
+  $name: Il pulsante Start apre OGD Start
+  $description: >-
+    Con il clic sinistro sul pulsante Start si apre direttamente OGD Start, senza
+    passare dallo Start di Windows. Il clic destro (menu Win+X) resta di Windows.
+    Se OGD Start non e in esecuzione, il pulsante funziona come sempre. Con
+    l'interruttore in fondo a OGD Start si sceglie quale Start aprire; Maiusc+clic
+    apre l'altro, una volta.
 - albero: false
   $name: Salva la struttura della barra (diagnosi)
   $description: >-
@@ -84,6 +92,8 @@ Scritto da #OGD Productions, GPL-3.0-or-later.
 #include <winrt/Windows.UI.Xaml.h>
 #include <winrt/Windows.UI.Xaml.Controls.h>
 #include <winrt/Windows.UI.Xaml.Media.h>
+#include <winrt/Windows.UI.Input.h>
+#include <winrt/Windows.UI.Xaml.Input.h>
 #include <winrt/Windows.UI.Xaml.Markup.h>
 #include <winrt/Windows.UI.Xaml.Shapes.h>
 
@@ -176,6 +186,7 @@ struct Insert {
 
 static std::vector<Insert> g_inserts;
 static bool g_dumpTree;
+static bool g_startOgd;
 
 static std::wstring Trim(std::wstring s) {
     size_t a = s.find_first_not_of(L" \t"), b = s.find_last_not_of(L" \t");
@@ -208,6 +219,7 @@ static void LoadSettings() {
         if (id && wcscmp(id, v.id) == 0) var = &v;
     Wh_FreeStringSetting(id);
     g_dumpTree = Wh_GetIntSetting(L"albero") != 0;
+    g_startOgd = Wh_GetIntSetting(L"startOgd") != 0;
 
     auto parseChain = [](const wchar_t* target) {
         std::vector<Segment> chain;
@@ -480,7 +492,144 @@ static void RemoveAdded() {
     }
 }
 
+// ---- Start button -> OGD Start ----------------------------------------------------------------------
+// OGD Start waits on a named event and shows itself when it is set. The left click on the Start button is
+// taken before the button sees it (handlers on its inner panel run first, and a handled press never reaches
+// the button), so the Windows Start menu does not open at all.
+
+static const wchar_t kOgdStartShow[] = L"Local\\OGD.RetroShell.Start.Show";
+
+struct StartHook {
+    winrt::weak_ref<wux::UIElement> element;
+    winrt::event_token pressed, released;
+    winrt::Windows::UI::Core::CoreDispatcher dispatcher{nullptr};
+};
+
+static std::vector<StartHook> g_startHooks;   // under g_appliedLock
+static bool g_ogdStartWasOpen;
+static bool g_takeClick;   // this press is ours: the release opens OGD Start
+
+// The choice made with the switch in OGD Start (1 = the Windows Start menu). Shift inverts it for one click.
+static bool WantOgdStart() {
+    DWORD v = 0, size = sizeof(v);
+    RegGetValueW(HKEY_CURRENT_USER, L"Software\\OGD\\RetroShell\\Start", L"StartWindows", RRF_RT_REG_DWORD, nullptr, &v, &size);
+    bool ogd = v != 1;
+    if (GetKeyState(VK_SHIFT) & 0x8000) ogd = !ogd;
+    return ogd;
+}
+
+static bool OgdStartRunning() {
+    HANDLE ev = OpenEventW(EVENT_MODIFY_STATE, FALSE, kOgdStartShow);
+    if (!ev) return false;
+    CloseHandle(ev);
+    return true;
+}
+
+// Is a visible window of OGD-Start.exe on screen right now?
+static bool OgdStartOpen() {
+    struct Ctx { bool open; } ctx{false};
+    EnumWindows([](HWND h, LPARAM lp) -> BOOL {
+        if (!IsWindowVisible(h)) return TRUE;
+        DWORD pid = 0;
+        GetWindowThreadProcessId(h, &pid);
+        HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+        if (!proc) return TRUE;
+        wchar_t path[MAX_PATH];
+        DWORD len = MAX_PATH;
+        bool ours = QueryFullProcessImageNameW(proc, 0, path, &len) &&
+                    _wcsicmp(wcsrchr(path, L'\\') ? wcsrchr(path, L'\\') + 1 : path, L"OGD-Start.exe") == 0;
+        CloseHandle(proc);
+        RECT r;
+        if (ours && GetWindowRect(h, &r) && r.right - r.left > 200 && r.bottom - r.top > 200) {
+            reinterpret_cast<Ctx*>(lp)->open = true;
+            return FALSE;
+        }
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&ctx));
+    return ctx.open;
+}
+
+static void HookStartButton(const wux::DependencyObject& o) {
+    auto el = o.try_as<wux::UIElement>();
+    if (!el) return;
+    {
+        std::lock_guard<std::mutex> lock(g_appliedLock);
+        for (auto& h : g_startHooks)
+            if (h.element.get() == el) return;
+    }
+    StartHook h;
+    h.element = winrt::make_weak(el);
+    h.dispatcher = el.Dispatcher();
+    h.pressed = el.PointerPressed([](wf::IInspectable const& sender, wux::Input::PointerRoutedEventArgs const& e) {
+        if (!g_startOgd || !OgdStartRunning()) return;
+        auto ui = sender.try_as<wux::UIElement>();
+        g_takeClick = false;
+        if (!ui || !e.GetCurrentPoint(ui).Properties().IsLeftButtonPressed() || !WantOgdStart()) return;
+        g_takeClick = true;
+        g_ogdStartWasOpen = OgdStartOpen();
+        e.Handled(true);
+    });
+    h.released = el.PointerReleased([](wf::IInspectable const& sender, wux::Input::PointerRoutedEventArgs const& e) {
+        if (!g_startOgd || !g_takeClick || !OgdStartRunning()) return;
+        g_takeClick = false;
+        auto ui = sender.try_as<wux::UIElement>();
+        if (!ui || e.GetCurrentPoint(ui).Properties().PointerUpdateKind() !=
+                       winrt::Windows::UI::Input::PointerUpdateKind::LeftButtonReleased)
+            return;
+        e.Handled(true);
+        if (g_ogdStartWasOpen) return;   // it was open: this click closes it (it hides itself on deactivation)
+        if (HANDLE ev = OpenEventW(EVENT_MODIFY_STATE, FALSE, kOgdStartShow)) {
+            SetEvent(ev);
+            CloseHandle(ev);
+        }
+    });
+    std::lock_guard<std::mutex> lock(g_appliedLock);
+    g_startHooks.push_back(std::move(h));
+    g_appliedCount++;
+}
+
+static void UnhookStartButtons() {
+    std::vector<StartHook> list;
+    {
+        std::lock_guard<std::mutex> lock(g_appliedLock);
+        list.swap(g_startHooks);
+    }
+    for (auto& h : list) {
+        if (!h.dispatcher) continue;
+        HANDLE done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        try {
+            h.dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [&h, done] {
+                try {
+                    if (auto el = h.element.get()) {
+                        el.PointerPressed(h.pressed);
+                        el.PointerReleased(h.released);
+                    }
+                } catch (...) {
+                }
+                SetEvent(done);
+            });
+            WaitForSingleObject(done, 5000);
+        } catch (...) {
+        }
+        CloseHandle(done);
+    }
+}
+
+static bool IsStartPanel(InstanceHandle handle, const Node& n) {
+    if (!TypeMatches(L"TaskListButtonPanel", n.type) || n.name != L"ExperienceToggleButtonRootPanel") return false;
+    // An ancestor must be the Start button (LaunchListButton); the search stops after a few levels.
+    InstanceHandle h = n.parent;
+    for (int depth = 0; depth < 6 && h; depth++) {
+        auto it = g_tree.find(h);
+        if (it == g_tree.end()) return false;
+        if (it->second.name == L"LaunchListButton") return true;
+        h = it->second.parent;
+    }
+    return false;
+}
+
 static void RestoreAll() {
+    UnhookStartButtons();
     RemoveAdded();
     std::vector<Applied> list;
     {
@@ -601,6 +750,7 @@ public:
             Node n{relation.Parent, element.Type ? element.Type : L"", element.Name ? element.Name : L""};
             std::vector<const Rule*> hits;
             std::vector<const Insert*> inserts;
+            bool startPanel = false;
             {
                 std::lock_guard<std::mutex> lock(g_treeLock);
                 g_tree[element.Handle] = n;
@@ -609,14 +759,16 @@ public:
                     if (RuleMatches(r, element.Handle)) hits.push_back(&r);
                 for (auto& ins : g_inserts)
                     if (ChainMatches(ins.chain, element.Handle)) inserts.push_back(&ins);
+                startPanel = IsStartPanel(element.Handle, n);
             }
-            if ((hits.empty() && inserts.empty()) || !g_diag) return S_OK;
+            if ((hits.empty() && inserts.empty() && !startPanel) || !g_diag) return S_OK;
             winrt::com_ptr<IInspectable> insp;
             if (FAILED(g_diag->GetIInspectableFromHandle(element.Handle, insp.put()))) return S_OK;
             auto o = insp.try_as<wux::DependencyObject>();
             if (!o) return S_OK;
             for (auto* r : hits) ApplySetters(o, *r);
             for (auto* ins : inserts) InsertNextTo(o, *ins);
+            if (startPanel) HookStartButton(o);
         } catch (...) {
         }
         return S_OK;

@@ -1,4 +1,4 @@
-// OGD RetroShell - OGD Start: the Start menu window (categories, search, all apps, user and power).
+﻿// OGD RetroShell - OGD Start: the Start menu window (categories, search, all apps, user and power).
 // Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System;
@@ -143,8 +143,21 @@ namespace OGD.Start
             settings.Click += (_, _) => { Hide(); Run(Environment.ProcessPath, "--impostazioni"); };
             var explorer = IconButton(PackIcons.Get("Dispositivi\\Esplora-file.ico", 20), "", L.T("Esplora file", "File Explorer"));
             explorer.Click += (_, _) => { Hide(); Run("explorer.exe", ""); };
-            DockPanel.SetDock(user, Dock.Left); DockPanel.SetDock(power, Dock.Right); DockPanel.SetDock(settings, Dock.Right); DockPanel.SetDock(explorer, Dock.Right);
-            bd.Children.Add(user); bd.Children.Add(power); bd.Children.Add(settings); bd.Children.Add(explorer);
+            // Switch: the Windows key and the Start button open OGD Start or the Windows Start menu.
+            // Shift+click on the Start button opens the other one once, so the way back is always there.
+            var choice = IconButton(null, "\uE8AB", L.T("Usa lo Start di Windows (Maiusc+clic su Start apre l'altro)", "Use the Windows Start menu (Shift+click on Start opens the other one)"));
+            choice.Click += (_, _) =>
+            {
+                if (StartChoice.UseWindows) { StartChoice.UseWindows = false; ChoiceTip(); return; }   // back to OGD Start
+                StartChoice.UseWindows = true;
+                ChoiceTip();
+                Hide();
+                Dispatcher.BeginInvoke(new Action(() => { System.Threading.Thread.Sleep(120); KeyboardHook.OpenWindowsStart(); }));
+            };
+            choiceButton = choice;
+            ChoiceTip();
+            DockPanel.SetDock(user, Dock.Left); DockPanel.SetDock(power, Dock.Right); DockPanel.SetDock(settings, Dock.Right); DockPanel.SetDock(explorer, Dock.Right); DockPanel.SetDock(choice, Dock.Right);
+            bd.Children.Add(user); bd.Children.Add(power); bd.Children.Add(settings); bd.Children.Add(explorer); bd.Children.Add(choice);
             bottom.Child = bd;
             Grid.SetRow(bottom, 3); root.Children.Add(bottom);
 
@@ -387,8 +400,20 @@ namespace OGD.Start
         }
 
         // ------------------------------------------------------------------ show / position
+        Button choiceButton;
+
+        void ChoiceTip()
+        {
+            if (choiceButton == null) return;
+            choiceButton.ToolTip = StartChoice.UseWindows
+                ? L.T("Ora Start apre lo Start di Windows: clicca per tornare a OGD Start", "Start now opens the Windows Start menu: click to go back to OGD Start")
+                : L.T("Usa lo Start di Windows (Maiusc+clic su Start apre l'altro)", "Use the Windows Start menu (Shift+click on Start opens the other one)");
+            choiceButton.Opacity = StartChoice.UseWindows ? 0.55 : 1.0;
+        }
+
         public void ShowNear()
         {
+            ChoiceTip();
             GoBack();
             var wa = SystemParameters.WorkArea;
             bool left = false;
