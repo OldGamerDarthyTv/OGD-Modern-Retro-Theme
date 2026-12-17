@@ -80,7 +80,16 @@ function Convert-Value($kind, $value) {
     }
 }
 
+# A mod the user uninstalled after our Install: its key must not come back (Windhawk would list a broken mod).
+function Get-GoneMod([string]$path) {
+    if (-not $path.StartsWith($ModsRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { return $null }
+    $id = $path.Substring($ModsRoot.TrimEnd('\').Length + 1).Split('\')[0]
+    if (Test-Mod $id) { return $null }
+    $id
+}
 function Restore-Snapshot($snap) {
+    $gone = Get-GoneMod $snap.path
+    if ($gone) { V "$gone non e piu installato in Windhawk: lasciato com'e"; return }
     $names = @($snap.values.PSObject.Properties.Name)
     if (-not $snap.existed) {
         # The key was created by us: its values go, then the key if nothing else is in it.
