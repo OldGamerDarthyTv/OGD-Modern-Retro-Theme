@@ -239,6 +239,13 @@ try {
                 # 2.0.0.0: the taskbar style comes from the OGD engine (part "stile"), not from Windows 11 Taskbar Styler.
                 Set-ModSettings $ogd ([ordered]@{ 'barra.attivo' = 0; 'desktop.cpu' = 1; 'desktop.ram' = 1; 'dischi.stile' = 'quadrante'; 'dischi.colore' = 'semaforo'; 'stile.attivo' = 1; 'stile.variante' = $Variante.ToLowerInvariant() }) $null
                 Set-ModEnabled $ogd $true; $applied += $ogd
+                # 2.0.0.0: the #OGD logo for the Start button. The mod reads it from the user's folder (no admin rights needed there).
+                try {
+                    $logoDir = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Stile'
+                    New-Item -ItemType Directory -Force -Path $logoDir | Out-Null
+                    Copy-Item -LiteralPath (Join-Path $assets 'ogd-start-logo.png') -Destination (Join-Path $logoDir 'ogd-start-logo.png') -Force
+                    V 'logo #OGD per il pulsante Start copiato'
+                } catch { V "logo #OGD non copiato: $($_.Exception.Message)" }
             } else { $missing += $OgdMod }
             if (Test-Mod $StartMod) {
                 Set-ModSettings $StartMod ([ordered]@{ theme = 'Windows10' }) $null

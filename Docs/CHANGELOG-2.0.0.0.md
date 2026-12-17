@@ -19,6 +19,20 @@ Comprende tutto il lavoro nato come 1.7.3.0 ALPHA DEV, descritto in `Docs\CHANGE
   - salva i valori di prima e li rimette identici quando togli la spunta o premi "Rimuovi tutto";
   - Windhawk e i mod li installa l'utente: l'app non li scarica mai.
 
+## Aggiunto il 17-18/12 (prima della pubblicazione come 1.0.0.0 BETA)
+- **OGD Stile**, motore di stile #OGD scritto da zero e incluso in OGD Completo: ridisegna la barra di Windows 11 in stile Windows 10 senza altri mod.
+  - Colori OGD per fondo e bordo della barra (varianti scuro, chiaro, nero e oro).
+  - Pulsanti squadrati e a tutta altezza; lineetta delle app aperte piatta e larga; menu e suggerimenti squadrati.
+  - Quando il mod si spegne, rimette ogni valore com'era.
+- **Pulsante Start → OGD Start**: il clic sinistro apre direttamente OGD Start, senza passare dallo Start di Windows. Il clic destro (Win+X) resta di Windows.
+- **Interruttore in OGD Start** (in fondo alla finestra) per scegliere quale Start aprire con il tasto Win e il pulsante Start. Maiusc+clic sul pulsante apre l'altro, una volta.
+- **OGD Volume**: icona del volume a quadrante con i colori dei dischi; rotellina per alzare e abbassare, clic per il mixer, clic destro per il muto.
+- **Immagini recenti** in Impostazioni > Sfondo: il tema mette 5 sfondi OGD; "Rimuovi tutto" rimette la lista di prima.
+- I mod **Taskbar Styler e Start Menu Styler non servono più**: il tema OGD spegne Taskbar Styler se c'è, per evitare conflitti.
+- Correzioni: crash di Esplora risorse alla ricompilazione del mod; il ripristino non ricrea più mod disinstallati dall'utente.
+- La pagina dei mod in Windhawk spiega che il tema completo richiede l'app installata con il setup.
+- **Logo #OGD sul pulsante Start** al posto di quello di Windows (che è un marchio Microsoft e non viene ridisegnato). Il tema copia il logo in `%LOCALAPPDATA%\OGD\RetroShell\Stile`; senza l'app installata il pulsante tiene il suo logo.
+
 ## Numeri di versione
 Sono stati aggiornati:
 - `VERSIONE`;
@@ -33,9 +47,7 @@ OGD Start resta 1.5.1.0, perché è un componente con un numero suo.
 
 ## Da provare (utente)
 1. Installa il setup 2.0.0.0. L'app e la schermata iniziale devono indicare "2.0.0.0 ALPHA".
-2. In Windhawk:
-   - compila OGD Completo;
-   - installa Windows 11 Start Menu Styler e Windows 11 Taskbar Styler.
+2. In Windhawk: crea un mod nuovo, incolla OGD Completo (`Windhawk\ogd-completo.wh.cpp`) e compilalo. Non servono altri mod.
 3. Nell'app:
    - premi "Tema OGD Windows 10", poi Applica, poi controlla i report sul Desktop;
    - premi "Rimuovi tutto": tutto deve tornare come prima.

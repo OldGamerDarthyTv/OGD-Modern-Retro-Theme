@@ -135,9 +135,31 @@ struct InsertRule {
     const wchar_t* markup;
 };
 
-// Nothing is added for now. The Windows logo is a Microsoft trademark and is not drawn by #OGD mods:
-// the OGD logo for the Start button will go here.
+// The Windows logo is a Microsoft trademark and is not drawn by #OGD mods. The Start button gets the #OGD
+// logo instead, when OGD RetroShell has put it in %LOCALAPPDATA%\OGD\RetroShell\Stile\ogd-start-logo.png
+// (the theme does it); without the file the button keeps its own logo.
 static const std::vector<InsertRule> kInserts = {};
+
+static const wchar_t kLogoTarget[] = L"AnimatedVisualPlayer#Icon";
+
+// file:/// URI of the logo, or empty when the file is not there. '#' (as in a user name) and spaces are escaped.
+static std::wstring LogoUri() {
+    wchar_t path[MAX_PATH];
+    if (!ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\OGD\\RetroShell\\Stile\\ogd-start-logo.png", path, MAX_PATH)) return L"";
+    if (GetFileAttributesW(path) == INVALID_FILE_ATTRIBUTES) return L"";
+    std::wstring uri = L"file:///";
+    for (const wchar_t* c = path; *c; c++) {
+        switch (*c) {
+            case L'\\': uri += L'/'; break;
+            case L' ': uri += L"%20"; break;
+            case L'#': uri += L"%23"; break;
+            case L'%': uri += L"%25"; break;
+            case L'\'': uri += L"%27"; break;
+            default: uri += *c;
+        }
+    }
+    return uri;
+}
 
 struct Variant {
     const wchar_t* id;
@@ -226,6 +248,17 @@ static void LoadSettings() {
     g_inserts.clear();
     for (auto& ins : kInserts) g_inserts.push_back({parseChain(ins.target), ins.name, Expand(ins.markup, *var)});
     g_rules.clear();
+    std::wstring logo = LogoUri();
+    if (!logo.empty()) {
+        g_inserts.push_back({parseChain(kLogoTarget), L"OGDStartLogo",
+                             L"<Image xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' Name='OGDStartLogo'"
+                             L" Width='26' Height='26' Stretch='Uniform' HorizontalAlignment='Center' VerticalAlignment='Center'"
+                             L" IsHitTestVisible='False' Source='" + logo + L"'/>"});
+        Rule hide;
+        hide.chain = parseChain(kLogoTarget);
+        hide.setters.push_back({L"Visibility", L"Collapsed"});
+        g_rules.push_back(std::move(hide));
+    }
     for (auto& r : kTaskbarRules) {
         Rule rule;
         rule.chain = parseChain(r.target);
