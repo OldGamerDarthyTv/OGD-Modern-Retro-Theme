@@ -2,7 +2,7 @@
 // @id              ogd-dischi
 // @name            OGD Dischi
 // @description     Grafico dello spazio nelle proprieta del disco in stile #OGD: quadrante a tacche verde, giallo e rosso
-// @version         1.1.0
+// @version         1.2.0
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
@@ -26,9 +26,9 @@ diventa un grafico #OGD:
 - **Torta piatta**: torta piena, senza ombre.
 - **Torta 3D classica**: quella di Windows XP, disegnata da Windows stesso.
 
-Colori a **semaforo** (predefiniti): **verde** finche il disco e usato meno
-della meta, **giallo** dal 50% al 90%, **rosso quando lo spazio libero e sotto
-il 10%**. In alternativa blu o oro #OGD, sempre rossi sotto il 10% libero. Anche i quadratini
+Colori a **semaforo** (predefiniti), secondo lo spazio usato: **verde** sotto
+il 50%, **giallo** fino al 65%, **giallo scuro** fino all'80%, **arancio-rosso**
+fino al 90%, **rosso quando lo spazio libero e sotto il 10%**. In alternativa blu o oro #OGD, sempre rossi sotto il 10% libero. Anche i quadratini
 della legenda (Spazio utilizzato / Spazio disponibile) usano gli stessi colori.
 
 Entra solo in **explorer.exe** (le proprieta dei dischi sono sue): nessun
@@ -57,7 +57,7 @@ Codice del grafico #OGD scritto da #OGD Productions, GPL-3.0-or-later.
 - colore: semaforo
   $name: Colore dello spazio usato
   $options:
-  - semaforo: "Semaforo: verde, giallo, rosso"
+  - semaforo: "Semaforo: verde, giallo, giallo scuro, arancio, rosso"
   - blu: Blu (come le barre di Windows)
   - oro: Oro #OGD
 - percentuale: true
@@ -89,6 +89,8 @@ constexpr COLORREF kGold = RGB(0xE8, 0xB8, 0x4A);
 constexpr COLORREF kRed = RGB(0xDA, 0x26, 0x26);
 constexpr COLORREF kGreen = RGB(0x3B, 0xAA, 0x4A);
 constexpr COLORREF kYellow = RGB(0xF0, 0xC4, 0x1B);
+constexpr COLORREF kDarkYellow = RGB(0xD9, 0x96, 0x00);
+constexpr COLORREF kOrangeRed = RGB(0xE8, 0x5A, 0x24);
 constexpr COLORREF kFree = RGB(0xE6, 0xE6, 0xE6);
 constexpr COLORREF kEdge = RGB(0x8C, 0x8C, 0x8C);
 
@@ -97,7 +99,12 @@ static DWORD g_lastPer1000 = 0;
 
 static COLORREF UsedColor(DWORD per1000) {
     if (per1000 > 900) return kRed;   // less than 10% free, like the bars on the drive icons
-    if (g.traffic) return per1000 < 500 ? kGreen : kYellow;   // under half used: green; from half: yellow
+    if (g.traffic) {   // used: under 50% green, 50-65% yellow, 65-80% dark yellow, 80-90% orange red, over 90% red
+        if (per1000 < 500) return kGreen;
+        if (per1000 < 650) return kYellow;
+        if (per1000 < 800) return kDarkYellow;
+        return kOrangeRed;
+    }
     return g.gold ? kGold : kBlue;
 }
 
