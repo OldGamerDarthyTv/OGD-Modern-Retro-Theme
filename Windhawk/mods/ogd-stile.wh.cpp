@@ -34,6 +34,14 @@ cose. OGD RetroShell lo spegne da solo quando applichi il tema.
 
 Entra solo in **explorer.exe**.
 
+## Funziona al meglio con OGD RetroShell installato
+Questo mod e una parte del tema #OGD: da solo cambia barra, orologio, dischi e
+volume, ma il tema completo (icone #OGD, sfondi #OGD, tema piatto, Start ed
+Esplora file in stile Windows 10) si ha solo con **tutta l'app OGD RetroShell
+installata**, cioe con il suo **setup**. Il setup si scarica dalla pagina
+*Releases* del progetto su GitHub:
+[github.com/OldGamerDarthyTv/OGD-RetroShell/releases](https://github.com/OldGamerDarthyTv/OGD-RetroShell/releases)
+
 ## Link
 - Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
 - Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
