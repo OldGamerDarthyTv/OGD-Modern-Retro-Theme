@@ -1098,8 +1098,16 @@ static void Paint() {
         RectF r;
         g.MeasureString(time.c_str(), -1, &fTime, PointF(0, 0), &r); w = std::max(w, (int)r.Width + px(16));
         h += (int)r.Height;
-        if (s.date) { g.MeasureString(date.c_str(), -1, &fDate, PointF(0, 0), &r); w = std::max(w, (int)r.Width + px(16)); h += (int)r.Height + px(2); }
-        if (!sys.empty()) { g.MeasureString(sys.c_str(), -1, &fDrive, PointF(0, 0), &r); w = std::max(w, (int)r.Width + px(16)); h += (int)r.Height + px(6); }
+        if (s.date) {
+            g.MeasureString(date.c_str(), -1, &fDate, PointF(0, 0), &r);
+            w = std::max(w, (int)r.Width + px(16));
+            h += (int)r.Height + px(2);
+        }
+        if (!sys.empty()) {
+            g.MeasureString(sys.c_str(), -1, &fDrive, PointF(0, 0), &r);
+            w = std::max(w, (int)r.Width + px(16));
+            h += (int)r.Height + px(6);
+        }
     }
     int rowH = px(34);
     h += px(10) + (int)drives.size() * rowH + px(8);
