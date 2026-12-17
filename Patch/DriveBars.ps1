@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# OGD RetroShell - space bar on the drive icons (1.7.3.0 ALPHA DEV)
+# OGD RetroShell - space bar on the drive icons (2.0.0.0 ALPHA)
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
@@ -16,7 +16,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '1.7.3.0 ALPHA DEV'
+$version = '2.0.0.0 ALPHA'
 $root = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\DriveBars'
 $bin = Join-Path $root 'bin'
 $exe = Join-Path $bin 'OGD-Start.exe'

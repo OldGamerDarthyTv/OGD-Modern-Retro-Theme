@@ -20,7 +20,7 @@ $ErrorActionPreference = 'Stop'
 $script:itemErrors = @()
 $script:skipped = @()
 $script:finalExit = 0
-$version = '1.7.3.0 ALPHA DEV'
+$version = '2.0.0.0 ALPHA'
 $userStateFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Performance\original-state.json'
 $machineStateFile = Join-Path $env:ProgramData 'OGD\RetroShell\Performance\original-state-machine.json'
 

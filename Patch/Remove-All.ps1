@@ -13,7 +13,7 @@
 [CmdletBinding()]
 param([switch]$IncludeDebloater, [switch]$AeroLiteLegacyOnly, [string]$LogPath)
 $ErrorActionPreference = 'Continue'
-$version = '1.7.3.0 ALPHA DEV'
+$version = '2.0.0.0 ALPHA'
 $here = $PSScriptRoot
 if (-not $LogPath) { $LogPath = Join-Path $env:ProgramData 'OGD\RetroShell\disinstallazione.log' }
 New-Item -ItemType Directory -Path (Split-Path $LogPath) -Force | Out-Null

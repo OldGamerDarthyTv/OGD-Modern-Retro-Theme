@@ -5,7 +5,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const api = window.ogd || null;   // null = preview in a normal browser (sample data)
-  let lang = 'it', theme = 'Dark', version = '1.7.3.0 ALPHA DEV';
+  let lang = 'it', theme = 'Dark', version = '2.0.0.0 ALPHA';
   let T = window.OGD_TEXT.it, P = window.OGD_PATCH_TEXT.it;
   let state = null;          // patch state from the engine
   let cat = null, group = 'app', profile = null;   // debloater
@@ -416,7 +416,7 @@
       it ? 'RIFERIMENTI E RINGRAZIAMENTI' : 'REFERENCES AND THANKS',
       it ? '  ExplorerPatcher di valinet (GPL-2.0) e Win11Debloat di Raphire (MIT): studiati come riferimento, nessun codice copiato' : '  ExplorerPatcher by valinet (GPL-2.0) and Win11Debloat by Raphire (MIT): studied as references, no code copied',
       it ? '  Documentazione ufficiale Microsoft' : '  Official Microsoft documentation',
-      it ? '  A chi prova le versioni ALPHA DEV e segnala i problemi' : '  Everyone testing the ALPHA DEV versions and reporting problems', '',
+      it ? '  A chi prova le versioni ALPHA e segnala i problemi' : '  Everyone testing the ALPHA versions and reporting problems', '',
       it ? 'LICENZA' : 'LICENSE',
       it ? '  GPL-3.0-or-later. Fornito "così com\'è", senza garanzie (vedi Leggimi).' : '  GPL-3.0-or-later. Provided "as is", without warranty (see Read me).',
       it ? '  Windows è un marchio di Microsoft Corporation. Progetto indipendente, non affiliato a Microsoft.' : '  Windows is a trademark of Microsoft Corporation. Independent project, not affiliated with Microsoft.',

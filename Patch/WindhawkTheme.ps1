@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# OGD RetroShell - "Tema OGD Windows 10" through Windhawk (1.7.3.0 ALPHA DEV)
+# OGD RetroShell - "Tema OGD Windows 10" through Windhawk (2.0.0.0 ALPHA)
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
@@ -25,7 +25,7 @@ param(
     [switch]$NoRestart
 )
 $ErrorActionPreference = 'Stop'
-$version = '1.7.3.0 ALPHA DEV'
+$version = '2.0.0.0 ALPHA'
 $assets = Join-Path $PSScriptRoot 'Assets\Windhawk'
 $backupFile = Join-Path $StateDir 'backup.json'
 $report = [ordered]@{ Version = $version; Action = $Action; Messages = @() }
