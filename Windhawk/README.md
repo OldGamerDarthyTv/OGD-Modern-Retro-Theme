@@ -18,6 +18,9 @@ Versioni #OGD di mod di Windhawk scelti da Luis: non copie, ma mod nostri con le
 | `mods/ogd-barra.wh.cpp` | explorer.exe (solo il processo della barra) | taskbar-system-info, micrographics-taskbar-clock (idea) | Pannello sulla barra con CPU, RAM e spazio dei dischi, barrette OGD. Non usa simboli interni: va su ogni build. |
 | `temi/ogd-esplora.json` + `Tools/Windhawk/Tema-Esplora.ps1` | (mod Windows 11 File Explorer Styler) | | Tema "OGD Piatto" per Esplora file: angoli squadrati, schede piatte con linea oro, niente trasparenze. Lo script salva le impostazioni di prima e le rimette identiche. |
 
+## OGD Completo (un mod solo)
+`ogd-completo.wh.cpp` contiene i quattro mod: in dwm.exe parte Finestre, in explorer.exe Dischi, Barra e Orologio (l'orologio qui gira nella barra, non come processo a parte). Ogni parte ha l'interruttore "Attiva questa parte"; cambiare un'impostazione ricarica il mod. **Non si modifica a mano**: si correggono i mod singoli e si rigenera con `python Tools/Windhawk/Unisci-Mod.py`.
+
 ## Non ancora fatti
 - **Grandezza delle icone e animazione della barra** (taskbar-icon-size, taskbar-dock-animation): servono agganci a funzioni interne di `Taskbar.View.dll`, legati alla build. Si fanno solo dopo aver provato OGD Barra.
 - Esclusi: `win10-taskbar-on-win11` (funziona solo fino alla 23H2), `win81-taskbar-recreation` (53.000 righe, per ultimo).

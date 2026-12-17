@@ -119,6 +119,7 @@ constexpr UINT WM_OGD_RELOAD = WM_APP + 1;
 constexpr UINT_PTR kTimer = 1;
 static HWND g_wnd;
 static HANDLE g_thread;
+static HANDLE g_stop;   // set on uninit: every wait of the thread also watches it
 static ULONG_PTR g_gdiplus;
 
 struct DriveLine { wchar_t letter; double freeGb, totalGb; bool ok; };
@@ -286,7 +287,11 @@ static void ScheduleTick() {
 
 static LRESULT CALLBACK WndProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
-        case WM_TIMER: Paint(); ScheduleTick(); return 0;
+        case WM_TIMER:
+            if (WaitForSingleObject(g_stop, 0) == WAIT_OBJECT_0) { DestroyWindow(w); return 0; }
+            Paint();
+            ScheduleTick();
+            return 0;
         case WM_OGD_RELOAD: LoadSettings(); Paint(); ScheduleTick(); return 0;
         case WM_DISPLAYCHANGE: case WM_DPICHANGED: case WM_SETTINGCHANGE: Paint(); return 0;
         case WM_WINDOWPOSCHANGING: {
@@ -301,19 +306,44 @@ static LRESULT CALLBACK WndProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(w, msg, wp, lp);
 }
 
+static HMODULE ThisModule() {
+    HMODULE m = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)&ThisModule, &m);
+    return m;
+}
+
+// Inside explorer.exe (the single-file "OGD Completo" build) only the process that owns the taskbar
+// draws the clock; in the tool process this is skipped.
+static bool WaitForOwnShell() {
+    if (!GetModuleHandleW(L"explorer.exe")) return true;
+    for (int i = 0; i < 120; i++) {
+        HWND t = FindWindowW(L"Shell_TrayWnd", nullptr);
+        DWORD pid = 0;
+        if (t) GetWindowThreadProcessId(t, &pid);
+        if (t) return pid == GetCurrentProcessId();
+        if (WaitForSingleObject(g_stop, 500) == WAIT_OBJECT_0) return false;
+    }
+    return false;
+}
+
 static DWORD WINAPI UiThread(LPVOID) {
+    if (!WaitForOwnShell()) return 0;
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    WNDCLASSW wc{}; wc.lpfnWndProc = WndProc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = kClass;
+    WNDCLASSW wc{}; wc.lpfnWndProc = WndProc; wc.hInstance = ThisModule(); wc.lpszClassName = kClass;
     RegisterClassW(&wc);
     g_wnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kClass, L"OGD Desktop",
                             WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, wc.hInstance, nullptr);
-    if (!g_wnd) return 1;
+    if (!g_wnd) { UnregisterClassW(kClass, wc.hInstance); return 1; }
+    // Uninit may have run while the window was being created: it could not post WM_CLOSE to it.
+    if (WaitForSingleObject(g_stop, 0) == WAIT_OBJECT_0) DestroyWindow(g_wnd);
     Paint();
     SetWindowPos(g_wnd, InsertAfter(), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     ScheduleTick();
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) { TranslateMessage(&msg); DispatchMessageW(&msg); }
     g_wnd = nullptr;
+    UnregisterClassW(kClass, wc.hInstance);
     return 0;
 }
 
@@ -323,7 +353,8 @@ BOOL WhTool_ModInit() {
     LoadSettings();
     GdiplusStartupInput in;
     if (GdiplusStartup(&g_gdiplus, &in, nullptr) != Ok) return FALSE;
-    g_thread = CreateThread(nullptr, 0, UiThread, nullptr, 0, nullptr);
+    g_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_thread = g_stop ? CreateThread(nullptr, 0, UiThread, nullptr, 0, nullptr) : nullptr;
     return g_thread != nullptr;
 }
 
@@ -332,8 +363,14 @@ void WhTool_ModSettingsChanged() {
 }
 
 void WhTool_ModUninit() {
+    if (g_stop) SetEvent(g_stop);
     if (g_wnd) PostMessageW(g_wnd, WM_CLOSE, 0, 0);
-    if (g_thread) { WaitForSingleObject(g_thread, 3000); CloseHandle(g_thread); }
+    if (g_thread) {
+        // The thread must be gone before the DLL is unloaded: its code lives in this DLL.
+        WaitForSingleObject(g_thread, INFINITE);
+        CloseHandle(g_thread);
+    }
+    if (g_stop) CloseHandle(g_stop);
     GdiplusShutdown(g_gdiplus);
 }
 
