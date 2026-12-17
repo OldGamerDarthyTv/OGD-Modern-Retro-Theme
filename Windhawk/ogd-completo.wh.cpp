@@ -1957,25 +1957,41 @@ static void RestoreAll() {
 
 // ---------------- diagnosis: the tree, written to a file ----------------
 
-static FILE* g_dump;
+// Plain Win32 writes in UTF-8: the CRT wide-text mode wrote nothing inside explorer.
+static HANDLE g_dump = INVALID_HANDLE_VALUE;
 
 static bool OpenDump() {
-    if (!g_dump) {
+    if (g_dump == INVALID_HANDLE_VALUE) {
         WCHAR dir[MAX_PATH];
         if (!ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\OGD\\RetroShell\\Stile", dir, MAX_PATH)) return false;
         SHCreateDirectoryExW(nullptr, dir, nullptr);
         WCHAR path[MAX_PATH];
         swprintf(path, MAX_PATH, L"%s\\albero-explorer-%lu.txt", dir, GetCurrentProcessId());
-        g_dump = _wfopen(path, L"w, ccs=UTF-8");
+        g_dump = CreateFileW(path, GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     }
-    return g_dump != nullptr;
+    return g_dump != INVALID_HANDLE_VALUE;
+}
+
+static void DumpWrite(const std::wstring& line) {
+    int n = WideCharToMultiByte(CP_UTF8, 0, line.c_str(), (int)line.size(), nullptr, 0, nullptr, nullptr);
+    if (n <= 0) return;
+    std::string utf8(n, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, line.c_str(), (int)line.size(), utf8.data(), n, nullptr, nullptr);
+    DWORD written;
+    WriteFile(g_dump, utf8.data(), (DWORD)utf8.size(), &written, nullptr);
+}
+
+static void CloseDump() {
+    if (g_dump != INVALID_HANDLE_VALUE) CloseHandle(g_dump);
+    g_dump = INVALID_HANDLE_VALUE;
 }
 
 // A "#" line in the diagnosis file (called with g_treeLock held).
 static void DumpNote(PCWSTR text, unsigned code) {
     if (!g_dumpTree || !OpenDump()) return;
-    fwprintf(g_dump, L"# %s: %08X\n", text, code);
-    fflush(g_dump);
+    WCHAR buf[160];
+    swprintf(buf, 160, L"# %s: %08X\r\n", text, code);
+    DumpWrite(buf);
 }
 
 static void DumpLine(InstanceHandle handle, const Node& n) {
@@ -1986,9 +2002,11 @@ static void DumpLine(InstanceHandle handle, const Node& n) {
         if (it == g_tree.end()) break;
         h = it->second.parent;
     }
-    fwprintf(g_dump, L"%*s%s%s%s\n", depth * 2, L"", n.type.c_str(), n.name.empty() ? L"" : L"#", n.name.c_str());
-    static int lines;
-    if (++lines % 100 == 0) fflush(g_dump);
+    std::wstring line(depth * 2, L' ');
+    line += n.type;
+    if (!n.name.empty()) line += L"#" + n.name;
+    line += L"\r\n";
+    DumpWrite(line);
     (void)handle;
 }
 
@@ -2204,8 +2222,7 @@ void Uninit() {
     {
         std::lock_guard<std::mutex> lock(g_treeLock);
         g_tree.clear();
-        if (g_dump) fclose(g_dump);
-        g_dump = nullptr;
+        CloseDump();
     }
     if (g_stop) CloseHandle(g_stop);
 }
