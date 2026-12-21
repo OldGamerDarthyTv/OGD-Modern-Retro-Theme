@@ -206,6 +206,8 @@ void Wh_ModUninit() {
 '''
     OUT.write_text(out, encoding='utf-8', newline='\n')
     print('scritto %s (%d righe)' % (OUT, out.count('\n')))
+    # 2.0.0.0: the app installs OGD Completo in Windhawk by itself (Patch\WindhawkTheme.ps1): the same file goes in the setup.
+    (ROOT / 'Patch' / 'Assets' / 'Windhawk' / 'ogd-completo.wh.cpp').write_text(out, encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':

@@ -3,9 +3,13 @@
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The app drives, Windhawk is the engine (Docs/PROGETTO-TEMA-WIN10-WINDHAWK.md). This module only configures mods the
-# user installed in Windhawk: it never installs Windhawk or a mod.
-#   -Action Install   OGD Completo on; Start Menu Styler theme "Windows10"; Taskbar Styler with the OGD bar styles;
+# The app drives, Windhawk is the engine (Docs/PROGETTO-TEMA-WIN10-WINDHAWK.md).
+# 2.0.0.0 (22/12/2026, Luis: "rileva windhawk e la installa", "si deve auto attivare dopo aver rilevato windhawk
+# installato e funzionante"): with -InstallWindhawk a missing Windhawk is installed with winget (official package
+# RamenSoftware.Windhawk), and OGD Completo is compiled with Windhawk's own compiler and registered as a local mod,
+# exactly as the Windhawk editor does. A copy of OGD Completo from the Windhawk catalog, if there is one, is used instead.
+#   -Action Install   Windhawk checked (installed if asked and missing, started if not running); OGD Completo installed
+#                     or updated, then on; Start Menu Styler theme "Windows10"; Taskbar Styler with the OGD bar styles;
 #                     File Explorer Styler with "OGD Piatto"; taskbar on the left (TaskbarAl = 0); the mods that clash
 #                     with these off; Windhawk restarted so it reads the new settings.
 #   -Action Rollback  every value put back exactly as it was (name, kind, value); only what we created is deleted.
@@ -22,7 +26,12 @@ param(
     [string]$ModsRoot = 'HKLM:\SOFTWARE\Windhawk\Engine\Mods',
     [string]$AdvancedKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced',
     [string]$StateDir = (Join-Path $env:ProgramData 'OGD\RetroShell\Windhawk'),
-    [switch]$NoRestart
+    [switch]$NoRestart,
+    # Install Windhawk with winget when it is missing (the user ticked the Windhawk item in the app).
+    [switch]$InstallWindhawk,
+    # Windhawk's program folder and data folder (other values for tests only).
+    [string]$WindhawkDir = (Join-Path $env:ProgramFiles 'Windhawk'),
+    [string]$WhDataDir = (Join-Path $env:ProgramData 'Windhawk')
 )
 $ErrorActionPreference = 'Stop'
 $version = '2.0.0.0 ALPHA'
@@ -32,6 +41,8 @@ $report = [ordered]@{ Version = $version; Action = $Action; Messages = @() }
 function V([string]$m) { [Console]::Out.WriteLine('[Windhawk] ' + $m); $script:report.Messages += $m }
 
 $OgdMod = 'ogd-completo'
+$LocalId = 'local@' + $OgdMod
+$modStateFile = Join-Path $StateDir 'mod-installed.json'
 $StartMod = 'windows-11-start-menu-styler'
 $BarMod = 'windows-11-taskbar-styler'
 $ExplorerMod = 'windows-11-file-explorer-styler'
@@ -210,10 +221,170 @@ function Test-Admin {
     ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
+# ---------------- Windhawk itself ----------------
+function Get-WindhawkExe { $e = Join-Path $WindhawkDir 'windhawk.exe'; if (Test-Path -LiteralPath $e) { $e } else { $null } }
+function Test-WindhawkRunning { [bool](Get-Process -Name windhawk -ErrorAction SilentlyContinue) }
+
+# windhawk.lib of the engine in use (EnginePath in windhawk.ini, else the newest engine folder).
+function Get-WindhawkLib {
+    $cands = @()
+    $ini = Join-Path $WindhawkDir 'windhawk.ini'
+    if (Test-Path -LiteralPath $ini) {
+        $m = Select-String -LiteralPath $ini -Pattern '^\s*EnginePath\s*=\s*(.+?)\s*$' | Select-Object -First 1
+        if ($m) { $cands += Join-Path (Join-Path $WindhawkDir $m.Matches[0].Groups[1].Value) '64\windhawk.lib' }
+    }
+    $cands += @(Get-ChildItem -LiteralPath (Join-Path $WindhawkDir 'Engine') -Recurse -Filter 'windhawk.lib' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Directory.Name -eq '64' } | Sort-Object FullName -Descending | ForEach-Object { $_.FullName })
+    $cands | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+}
+
+# Installed and working: program, compiler and engine are there, and it runs (started in the tray if it does not).
+function Test-WindhawkWorking {
+    $exe = Get-WindhawkExe
+    if (-not $exe) { return $false }
+    if (-not (Test-Path -LiteralPath (Join-Path $WindhawkDir 'Compiler\bin\clang++.exe'))) { V 'Windhawk e installato senza compilatore: installazione incompleta'; return $false }
+    if (-not (Get-WindhawkLib)) { V 'Windhawk e installato senza motore: installazione incompleta'; return $false }
+    if ($NoRestart -or (Test-WindhawkRunning)) { return $true }
+    Start-Process -FilePath $exe -ArgumentList '-tray-only'
+    for ($i = 0; $i -lt 30 -and -not (Test-WindhawkRunning); $i++) { Start-Sleep -Milliseconds 500 }
+    if (-not (Test-WindhawkRunning)) { V 'Windhawk non parte'; return $false }
+    V 'Windhawk avviato (icona vicino all orologio)'
+    $true
+}
+
+# winget, the Windows package manager: official Windhawk package, silent install.
+function Install-Windhawk {
+    $wg = Get-Command winget.exe -ErrorAction SilentlyContinue
+    if (-not $wg) { V 'winget non c e su questo PC: installa Windhawk da windhawk.net'; return $false }
+    V 'installo Windhawk con winget (pacchetto ufficiale RamenSoftware.Windhawk)...'
+    $out = & $wg.Source install --id RamenSoftware.Windhawk --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1
+    $script:report.WingetExitCode = $LASTEXITCODE
+    @($out | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ -match '[A-Za-z]{3}' -and $_ -notmatch '[\u2580-\u259F]' }) | Select-Object -Last 4 | ForEach-Object { V ('winget: ' + $_) }
+    for ($i = 0; $i -lt 20 -and -not (Get-WindhawkExe); $i++) { Start-Sleep -Milliseconds 500 }
+    if (-not (Get-WindhawkExe)) { V 'installazione di Windhawk non riuscita'; return $false }
+    $script:report.WindhawkInstalledNow = $true
+    V 'Windhawk installato'
+    $true
+}
+
+# ---------------- OGD Completo as a local mod ----------------
+function Get-Meta([string]$src, [string]$name) {
+    $m = [regex]::Matches($src, '(?m)^//[ \t]+@' + $name + '[ \t]+(.+?)[ \t]*\r?$')
+    @($m | ForEach-Object { $_.Groups[1].Value })
+}
+function Get-RegValue([string]$path, [string]$name) {
+    $k = Open-Key $path; if (-not $k) { return $null }
+    try { $k.GetValue($name, $null) } finally { $k.Close() }
+}
+# One argument for a Windows command line (CommandLineToArgvW rules): PowerShell 5.1 does not quote inner quotes.
+function ConvertTo-Arg([string]$a) {
+    if ($a -notmatch '[\s"]') { return $a }
+    '"' + ([regex]::Replace($a, '(\\*)"', { param($m) $m.Groups[1].Value * 2 + '\"' }) -replace '(\\+)$', '$1$1') + '"'
+}
+
+# Compiles OGD Completo the way the Windhawk editor does and registers it as local@ogd-completo. A copy that is
+# already the same is left alone. Returns the mod id, or $null.
+function Install-OgdMod {
+    $srcFile = Join-Path $assets 'ogd-completo.wh.cpp'
+    if (-not (Test-Path -LiteralPath $srcFile)) { V 'nel pacchetto manca ogd-completo.wh.cpp'; return $null }
+    $src = [IO.File]::ReadAllText($srcFile) -replace "`r`n", "`n"
+    $version = @(Get-Meta $src 'version')[0]
+    $key = Join-Path $ModsRoot $LocalId
+    $modsDir = Join-Path $WhDataDir 'Engine\Mods\64'
+    $sourceDir = Join-Path $WhDataDir 'ModsSource'
+    $sourceFile = Join-Path $sourceDir ($LocalId + '.wh.cpp')
+    $existed = Test-Mod $LocalId
+    if ($existed -and (Test-Path -LiteralPath $sourceFile)) {
+        $lib = Get-RegValue $key 'LibraryFileName'
+        $same = ([IO.File]::ReadAllText($sourceFile) -replace "`r`n", "`n") -ceq $src
+        if ($same -and $lib -and (Test-Path -LiteralPath (Join-Path $modsDir $lib))) { V 'OGD Completo e gia installato in Windhawk, stessa versione'; return $LocalId }
+    }
+    $cc = Join-Path $WindhawkDir 'Compiler'
+    $whLib = Get-WindhawkLib
+    New-Item -ItemType Directory -Force -Path $modsDir, $sourceDir, $StateDir | Out-Null
+    $dllName = '{0}_{1}_{2}.dll' -f $LocalId, $version, (Get-Random -Minimum 100000 -Maximum 999999)
+    $dll = Join-Path $modsDir $dllName
+    $tmp = Join-Path $StateDir 'ogd-completo-build.wh.cpp'
+    [IO.File]::WriteAllText($tmp, $src, (New-Object Text.UTF8Encoding($false)))
+    $args = @('-std=c++23', '-O2', '-shared', '-DUNICODE', '-D_UNICODE', '-DWINVER=0x0A00', '-D_WIN32_WINNT=0x0A00', '-D_WIN32_IE=0x0A00',
+        '-DNTDDI_VERSION=0x0A000008', '-D__USE_MINGW_ANSI_STDIO=0', '-DWH_MOD', ('-DWH_MOD_ID=L"' + $LocalId + '"'), ('-DWH_MOD_VERSION=L"' + $version + '"'),
+        $whLib, '-x', 'c++', $tmp, '-include', 'windhawk_api.h', '-target', 'x86_64-w64-mingw32', '-Wl,--export-all-symbols', '-o', $dll) +
+        @((@(Get-Meta $src 'compilerOptions')[0] -split '\s+') | Where-Object { $_ })
+    V "compilo OGD Completo $version con il compilatore di Windhawk..."
+    $psi = New-Object Diagnostics.ProcessStartInfo
+    $psi.FileName = Join-Path $cc 'bin\clang++.exe'; $psi.WorkingDirectory = $cc
+    $psi.Arguments = ($args | ForEach-Object { ConvertTo-Arg $_ }) -join ' '
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true; $psi.RedirectStandardError = $true; $psi.RedirectStandardOutput = $true
+    $proc = [Diagnostics.Process]::Start($psi)
+    $errTask = $proc.StandardError.ReadToEndAsync(); [void]$proc.StandardOutput.ReadToEnd(); $proc.WaitForExit()
+    Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue
+    if ($proc.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $dll)) {
+        $script:report.CompileErrors = @(($errTask.Result -split "`n") | Where-Object { $_ -match 'error' } | Select-Object -First 5)
+        V 'compilazione di OGD Completo non riuscita'
+        return $null
+    }
+    # The runtime the mods use, copied as the editor does (libc++ and libunwind with a .whl extension).
+    $rt = Join-Path $cc 'x86_64-w64-mingw32\bin'
+    foreach ($pair in @(@('libc++.dll', 'libc++.whl'), @('libunwind.dll', 'libunwind.whl'), @('windhawk-mod-shim.dll', 'windhawk-mod-shim.dll'))) {
+        $from = Join-Path $rt $pair[0]; $to = Join-Path $modsDir $pair[1]
+        if ((Test-Path -LiteralPath $from) -and (-not (Test-Path -LiteralPath $to) -or (Get-Item -LiteralPath $from).Length -ne (Get-Item -LiteralPath $to).Length)) {
+            try { Copy-Item -LiteralPath $from -Destination $to -Force } catch { V "non copiato $($pair[1]): $($_.Exception.Message)" }
+        }
+    }
+    # What was there before, for Rollback (once: a second Install keeps the first record).
+    if (-not (Test-Path -LiteralPath $modStateFile)) {
+        $rec = [ordered]@{ id = $LocalId; existed = $existed; dlls = @(); oldSource = $null }
+        if ($existed -and (Test-Path -LiteralPath $sourceFile)) {
+            $rec.oldSource = Join-Path $StateDir 'ogd-completo-prima.wh.cpp'
+            Copy-Item -LiteralPath $sourceFile -Destination $rec.oldSource -Force
+        }
+        if ($existed) { Save-Before $key @('LibraryFileName', 'Version', 'Include', 'Exclude', 'Architecture', 'Disabled', 'SettingsChangeTime') }
+    } else { $rec = Get-Content -LiteralPath $modStateFile -Raw -Encoding UTF8 | ConvertFrom-Json }
+    $rec.dlls = @($rec.dlls) + @($dllName)
+    [IO.File]::WriteAllText($modStateFile, ($rec | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
+    [IO.File]::WriteAllText($sourceFile, $src, (New-Object Text.UTF8Encoding($false)))
+    $k = Open-Key $key -Create
+    try {
+        $k.SetValue('LibraryFileName', $dllName, [Microsoft.Win32.RegistryValueKind]::String)
+        $k.SetValue('Disabled', 0, [Microsoft.Win32.RegistryValueKind]::DWord)
+        if ($null -eq $k.GetValue('LoggingEnabled', $null)) { $k.SetValue('LoggingEnabled', 0, [Microsoft.Win32.RegistryValueKind]::DWord) }
+        $k.SetValue('Include', ((Get-Meta $src 'include') -join '|'), [Microsoft.Win32.RegistryValueKind]::String)
+        $k.SetValue('Exclude', ((Get-Meta $src 'exclude') -join '|'), [Microsoft.Win32.RegistryValueKind]::String)
+        $k.SetValue('Architecture', ((Get-Meta $src 'architecture') -join '|'), [Microsoft.Win32.RegistryValueKind]::String)
+        $k.SetValue('Version', $version, [Microsoft.Win32.RegistryValueKind]::String)
+        if ($null -eq $k.GetValue('PatternsMatchCriticalSystemProcesses', $null)) { $k.SetValue('PatternsMatchCriticalSystemProcesses', 0, [Microsoft.Win32.RegistryValueKind]::DWord) }
+        $k.SetValue('SettingsChangeTime', [int]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -band 0x7FFFFFFF), [Microsoft.Win32.RegistryValueKind]::DWord)
+    } finally { $k.Close() }
+    $script:report.OgdModInstalled = $version
+    V ("OGD Completo {0} {1} in Windhawk" -f $version, $(if ($existed) { 'aggiornato' } else { 'installato' }))
+    $LocalId
+}
+
+# Rollback of Install-OgdMod: a mod we added goes away whole; one we updated gets its old source back (its registry
+# values come back from the backup snapshot).
+function Undo-OgdMod {
+    if (-not (Test-Path -LiteralPath $modStateFile)) { return }
+    $rec = Get-Content -LiteralPath $modStateFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    $sourceFile = Join-Path (Join-Path $WhDataDir 'ModsSource') ($LocalId + '.wh.cpp')
+    if (-not $rec.existed) {
+        $base, $sub = Split-RegPath (Join-Path $ModsRoot $LocalId)
+        $base.DeleteSubKeyTree($sub, $false)
+        Remove-Item -LiteralPath $sourceFile -ErrorAction SilentlyContinue
+        V 'OGD Completo tolto da Windhawk (lo aveva installato l app)'
+    } elseif ($rec.oldSource -and (Test-Path -LiteralPath $rec.oldSource)) {
+        Copy-Item -LiteralPath $rec.oldSource -Destination $sourceFile -Force
+        Remove-Item -LiteralPath $rec.oldSource
+        V 'OGD Completo rimesso alla versione di prima'
+    }
+    # Our DLLs: removed when Windhawk has let them go; one still loaded stays (harmless, not referenced any more).
+    foreach ($d in @($rec.dlls)) { if ($d) { Remove-Item -LiteralPath (Join-Path (Join-Path $WhDataDir 'Engine\Mods\64') $d) -ErrorAction SilentlyContinue } }
+    Remove-Item -LiteralPath $modStateFile
+}
+
 # ---------------- actions ----------------
 $code = 0
 try {
-    $report.WindhawkInstalled = Test-Key $ModsRoot
+    $report.WindhawkInstalled = [bool](Get-WindhawkExe) -or (Test-Key $ModsRoot)
     switch ($Action) {
         'Inspect' {
             $mods = [ordered]@{}
@@ -222,18 +393,27 @@ try {
                 $mods[$id] = [ordered]@{ Installed = [bool]$real; Enabled = [bool]$real -and (Get-ModEnabled $real); Key = $real }
             }
             $report.Mods = $mods
-            $report.Missing = @(@($OgdMod, $StartMod, $ExplorerMod) | Where-Object { -not $mods[$_].Installed })
+            # 2.0.0.0: only OGD Completo is needed (the app installs it); the stylers are optional.
+            $report.Missing = @(@($OgdMod) | Where-Object { -not $mods[$_].Installed })
+            $report.CanInstallWindhawk = [bool](Get-Command winget.exe -ErrorAction SilentlyContinue)
             $report.ConflictsOn = @($Conflicts | Where-Object { $mods[$_].Enabled })
             $report.Applied = Test-Path -LiteralPath $backupFile
         }
         'Install' {
-            if (-not $report.WindhawkInstalled) { $report.Error = 'WindhawkMissing'; V 'Windhawk non e installato: installalo tu da windhawk.net'; $code = 2; break }
             if (-not (Test-Admin)) { throw 'servono i diritti di amministratore (impostazioni di Windhawk in HKLM)' }
+            if (-not (Get-WindhawkExe)) {
+                if (-not $InstallWindhawk) { $report.Error = 'WindhawkMissing'; V 'Windhawk non e installato'; $code = 2; break }
+                if (-not (Install-Windhawk)) { $report.Error = 'WindhawkInstallFailed'; $code = 2; break }
+            }
+            if (-not (Test-WindhawkWorking)) { $report.Error = 'WindhawkNotWorking'; $code = 2; break }
+            $report.WindhawkInstalled = $true
+            $mk = Open-Key $ModsRoot -Create; $mk.Close()
             $applied = @(); $missing = @()
             foreach ($id in $Conflicts) {
                 if ((Test-Mod $id) -and (Get-ModEnabled $id)) { Set-ModEnabled $id $false; V "spento $id (fa le stesse cose o rompe la barra)" }
             }
-            $ogd = Resolve-Mod $OgdMod
+            # The catalog copy of OGD Completo, if the user installed it from Windhawk; else ours, installed or updated now.
+            $ogd = if (Test-Mod $OgdMod) { $OgdMod } else { Install-OgdMod }
             if ($ogd) {
                 # CPU and RAM go under the desktop clock; the taskbar part stays off (its text covered the taskbar buttons).
                 # 2.0.0.0: the taskbar style comes from the OGD engine (part "stile"), not from Windows 11 Taskbar Styler.
@@ -250,7 +430,7 @@ try {
             if (Test-Mod $StartMod) {
                 Set-ModSettings $StartMod ([ordered]@{ theme = 'Windows10' }) $null
                 Set-ModEnabled $StartMod $true; $applied += $StartMod
-            } else { $missing += $StartMod }
+            }
             # The OGD engine and Taskbar Styler would change the same elements: Taskbar Styler goes off (Rollback turns it on again).
             if ((Test-Mod $BarMod) -and (Get-ModEnabled $BarMod)) {
                 if ($ogd) { Set-ModEnabled $BarMod $false; V "spento ${BarMod}: la barra ora la disegna il motore OGD" }
@@ -261,23 +441,24 @@ try {
                 $plain = [ordered]@{}; foreach ($p in $t.impostazioni.PSObject.Properties) { $plain[$p.Name] = $p.Value }
                 Set-ModSettings $ExplorerMod $plain @($t.controlStyles)
                 Set-ModEnabled $ExplorerMod $true; $applied += $ExplorerMod
-            } else { $missing += $ExplorerMod }
+            }
             # Taskbar on the left, as in Windows 10.
             Save-Before $AdvancedKey @('TaskbarAl')
             $k = Open-Key $AdvancedKey -Create
             try { $k.SetValue('TaskbarAl', 0, [Microsoft.Win32.RegistryValueKind]::DWord) } finally { $k.Close() }
             if (-not $NoRestart) { Send-TraySettings }
             $report.Applied = $applied; $report.Missing = $missing
-            foreach ($m in $missing) { V "mod non installato, parte saltata: $m (installalo tu da Windhawk)" }
+            foreach ($m in $missing) { V "mod non installato, parte saltata: $m" }
             Restart-Windhawk
         }
         'Rollback' {
             $b = Get-Backup
-            if (-not $b) { $report.Nothing = $true; V 'niente da ripristinare'; break }
+            if (-not $b -and -not (Test-Path -LiteralPath $modStateFile)) { $report.Nothing = $true; V 'niente da ripristinare'; break }
             if (-not (Test-Admin)) { throw 'servono i diritti di amministratore (impostazioni di Windhawk in HKLM)' }
-            $items = @($b.items); [array]::Reverse($items)
+            $items = @(); if ($b) { $items = @($b.items); [array]::Reverse($items) }
             foreach ($it in $items) { Restore-Snapshot $it }
-            Remove-Item -LiteralPath $backupFile
+            Undo-OgdMod
+            if (Test-Path -LiteralPath $backupFile) { Remove-Item -LiteralPath $backupFile }
             $script:backup = $null
             V ('ripristinati {0} gruppi di valori, com erano' -f $items.Count)
             if (-not $NoRestart) { Send-TraySettings }

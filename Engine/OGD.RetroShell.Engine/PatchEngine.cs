@@ -198,7 +198,7 @@ namespace OGD.RetroShell.Engine
             var wh = Report("check-windhawk.json");
             data["windhawk"] = new JsonObject
             {
-                ["installed"] = B(wh?["WindhawkInstalled"]), ["applied"] = B(wh?["Applied"]),
+                ["installed"] = B(wh?["WindhawkInstalled"]), ["applied"] = B(wh?["Applied"]), ["canInstall"] = B(wh?["CanInstallWindhawk"]),
                 ["missing"] = new JsonArray(((wh?["Missing"] as JsonArray)?.Select(x => (JsonNode)S(x)) ?? Enumerable.Empty<JsonNode>()).ToArray()),
                 ["conflicts"] = new JsonArray(((wh?["ConflictsOn"] as JsonArray)?.Select(x => (JsonNode)S(x)) ?? Enumerable.Empty<JsonNode>()).ToArray()),
             };
@@ -310,15 +310,20 @@ namespace OGD.RetroShell.Engine
                 Log(S(Report("drivebars-install.json")?["Error"]) == "PackageMissing" ? "StartNotBuilt" : dr.Code == 0 ? "DriveBarsApplied" : "Failed", "DriveBars.ps1");
             }
             else if (Directory.Exists(Path.Combine(OgdData, "DriveBars", "bin")) && Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0) Log("DriveBarsRemoved");
-            // 2.0.0.0: "Tema OGD Windows 10" through the Windhawk mods the user installed (never installed by us).
-            // Unticked while applied = every Windhawk value put back as it was.
+            // 2.0.0.0: "Tema OGD Windows 10" through Windhawk. 22/12/2026 (Luis): Windhawk is installed with winget when it is
+            // missing, and OGD Completo is installed and turned on by the module. Unticked while applied = everything put back.
             if (O("windhawk"))
             {
-                var wr = Run("WindhawkTheme.ps1", "-Action", "Install", "-ReportPath", RP("windhawk-install.json"));
+                var wr = Run("WindhawkTheme.ps1", "-Action", "Install", "-InstallWindhawk", "-ReportPath", RP("windhawk-install.json"));
                 var wj = Report("windhawk-install.json");
-                if (S(wj?["Error"]) == "WindhawkMissing") Log("WindhawkMissing");
+                var we = S(wj?["Error"]);
+                if (we == "WindhawkMissing" || we == "WindhawkInstallFailed") Log("WindhawkInstallFailed");
+                else if (we == "WindhawkNotWorking") Log("WindhawkNotWorking");
                 else
                 {
+                    if (wj?["WindhawkInstalledNow"] != null) Log("WindhawkInstalledNow");
+                    if (S(wj?["OgdModInstalled"]) != "") Log("WindhawkModInstalled", S(wj?["OgdModInstalled"]));
+                    if (wj?["CompileErrors"] != null) Log("WindhawkModCompileFailed");
                     Log(wr.Code == 0 ? "WindhawkApplied" : "Failed", "WindhawkTheme.ps1");
                     var miss = (wj?["Missing"] as JsonArray)?.Select(x => S(x)).Where(x => x != "").ToList();
                     if (miss != null && miss.Count > 0) Log("WindhawkModsMissing", string.Join(", ", miss));

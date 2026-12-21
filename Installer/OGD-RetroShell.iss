@@ -126,16 +126,26 @@ Type: filesandordirs; Name: "{app}\App"
 Type: filesandordirs; Name: "{app}\Start"
 
 [Code]
-function NeedsDotNet: Boolean;
+// HF1 (22/12/2026): a preview runtime (folder "11.0.0-rc...") does not run apps built for .NET 11: only a final
+// 11.x (no "-" in the folder name) counts, both the desktop runtime and the base runtime the engine uses.
+function HasFinal11(Dir: String): Boolean;
 var
   FindRec: TFindRec;
 begin
-  Result := True;
-  if FindFirst(ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\11.*'), FindRec) then
-  begin
-    Result := False;
+  Result := False;
+  if FindFirst(ExpandConstant('{commonpf64}\dotnet\shared\') + Dir + '\11.*', FindRec) then
+  try
+    repeat
+      if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0) and (Pos('-', FindRec.Name) = 0) then Result := True;
+    until Result or not FindNext(FindRec);
+  finally
     FindClose(FindRec);
   end;
+end;
+
+function NeedsDotNet: Boolean;
+begin
+  Result := not (HasFinal11('Microsoft.WindowsDesktop.App') and HasFinal11('Microsoft.NETCore.App'));
 end;
 
 function WingetPath(Param: String): String;

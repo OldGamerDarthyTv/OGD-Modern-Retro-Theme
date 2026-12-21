@@ -37,7 +37,7 @@ function V([string]$m) { [Console]::Out.WriteLine('[OGD Start] ' + $m); $script:
 function Test-DesktopRuntime {
     foreach ($base in @("$env:ProgramFiles\dotnet\shared\Microsoft.WindowsDesktop.App", "${env:ProgramFiles(x86)}\dotnet\shared\Microsoft.WindowsDesktop.App")) {
         if (-not (Test-Path -LiteralPath $base)) { continue }
-        $v = @(Get-ChildItem -LiteralPath $base -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(\d+)\.' -and [int]$Matches[1] -ge 11 } | Sort-Object Name -Descending)
+        $v = @(Get-ChildItem -LiteralPath $base -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(\d+)\.\d+\.\d+$' -and [int]$Matches[1] -ge 11 } | Sort-Object Name -Descending)
         if ($v.Count) { return $v[0].Name }
     }
     return $null

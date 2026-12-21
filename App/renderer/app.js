@@ -144,7 +144,7 @@
     add(s.menu.active || s.start.installed, t('grpExtra'), (s.menu.active ? p('StMenuOn') + (s.menu.byEP ? ' (ExplorerPatcher)' : '') : p('StMenuOff')) + '   |   ' + (s.start.installed ? p('StStartOn') : p('StStartOff')));
     if (s.windhawk) {
       const w = s.windhawk;
-      add(w.applied && !w.missing.length, 'Windhawk', !w.installed ? p('StWhNone') : (w.applied ? p('StWhOn') : p('StWhOff'))
+      add(w.applied && !w.missing.length, 'Windhawk', !w.installed ? (w.canInstall ? p('StWhAuto') : p('StWhNone')) : (w.applied ? p('StWhOn') : p('StWhOff'))
         + (w.missing.length ? '   |   ' + p('StWhMissing', w.missing.join(', ')) : '') + (w.conflicts.length ? '   |   ' + p('StWhConflicts', w.conflicts.join(', ')) : ''), w.applied && w.missing.length > 0);
     }
     if (s.drivebars) add(s.drivebars.installed && s.drivebars.running, p('BarsName'), s.drivebars.installed ? p('StBarsOn', s.drivebars.drives.join('  ') || '-', s.drivebars.running ? '' : p('BarsStopped')) : p('StBarsOff'));
@@ -185,7 +185,8 @@
     if (s && s.start && s.start.installed && !startSynced) { o('oStart').checked = true; startSynced = true; }
     if (s && s.drivebars && !barsSynced) { o('oDriveBars').checked = !!s.drivebars.installed; barsSynced = true; }
     if (s && s.windhawk && !whSynced) { o('oWindhawk').checked = !!s.windhawk.applied; whSynced = true; }
-    o('oWindhawk').closest('label').classList.toggle('disabled', !!(s && s.windhawk && !s.windhawk.installed && !s.windhawk.applied));
+    // 22/12/2026: a missing Windhawk is installed by Applica (winget); the item is off only where winget is not there either.
+    o('oWindhawk').closest('label').classList.toggle('disabled', !!(s && s.windhawk && !s.windhawk.installed && !s.windhawk.canInstall && !s.windhawk.applied));
   }
   $$('#page-patch input, #page-patch select').forEach((x) => x.addEventListener('change', syncOptions));
 
@@ -225,7 +226,7 @@
   $('#btnPresetWin10').addEventListener('click', async () => {
     ['oFlat', 'oTheme', 'oIcons', 'oOgdIcons', 'oIconsAll', 'oMenu', 'oDriveBars', 'oWindhawk'].forEach((x) => { o(x).checked = true; });
     syncOptions();
-    if (state && state.windhawk && !state.windhawk.installed) { o('oWindhawk').checked = false; await notify(p('PresetNoWindhawk')); }
+    if (state && state.windhawk && !state.windhawk.installed && !state.windhawk.canInstall) { o('oWindhawk').checked = false; await notify(p('PresetNoWindhawk')); }
     else await notify(p('PresetWin10Done'));
   });
   $('#btnRemove').addEventListener('click', async () => {
@@ -426,7 +427,9 @@
     if (!api) return true;
     const r = await api.get(['liberatoria', 'stato', '--lingua', lang], 'liberatoria');
     if (r.ok && r.data.accepted) return true;
-    const text = (r.ok && r.data.text) || (lang === 'it' ? 'Testo della liberatoria mancante (LEGGIMI-PRIMA.txt): reinstalla il pacchetto completo.' : 'Disclaimer text missing (README-FIRST.txt): reinstall the full package.');
+    // HF1: the text comes from the engine; if the engine itself does not start (usually .NET 11 missing), say that.
+    const text = (r.ok && r.data.text) || (!r.ok ? t('engineMissing') + '\n\n' + (r.error || '')
+      : (lang === 'it' ? 'Testo della liberatoria mancante (LEGGIMI-PRIMA.txt): reinstalla il pacchetto completo.' : 'Disclaimer text missing (README-FIRST.txt): reinstall the full package.'));
     const ok = await ask(t('discTitle'), `<p><b>${esc(t('discHead'))}</b></p><div class="disc">${esc(text)}</div><label class="chk"><input type="checkbox" id="discChk"><span>${esc(t('discCheck'))}</span></label>`,
       [{ text: t('discDecline'), value: false, cls: 'ghost' }, { text: t('discAccept'), value: 'yes', cls: 'primary' }],
       { html: true, wide: true, onOpen: (body, btns) => { const acc = btns.lastElementChild; acc.disabled = true; $('#discChk', body).addEventListener('change', (e) => { acc.disabled = !e.target.checked; }); } });
