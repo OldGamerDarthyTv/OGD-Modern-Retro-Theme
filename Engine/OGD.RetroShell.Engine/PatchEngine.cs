@@ -310,14 +310,18 @@ namespace OGD.RetroShell.Engine
                 Log(S(Report("drivebars-install.json")?["Error"]) == "PackageMissing" ? "StartNotBuilt" : dr.Code == 0 ? "DriveBarsApplied" : "Failed", "DriveBars.ps1");
             }
             else if (Directory.Exists(Path.Combine(OgdData, "DriveBars", "bin")) && Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0) Log("DriveBarsRemoved");
-            // 2.0.0.0: "Tema OGD Windows 10" through Windhawk. 22/12/2026 (Luis): Windhawk is installed with winget when it is
-            // missing, and OGD Completo is installed and turned on by the module. Unticked while applied = everything put back.
+            // 2.0.0.0: "Tema OGD Windows 10" through Windhawk. 22/12/2026 (Luis): OGD Completo is installed and turned on by
+            // the module; Windhawk is installed with winget only if the user ticked "Installa Windhawk" (never automatic). Unticked while applied = everything put back.
             if (O("windhawk"))
             {
-                var wr = Run("WindhawkTheme.ps1", "-Action", "Install", "-InstallWindhawk", "-ReportPath", RP("windhawk-install.json"));
+                // HF1: Windhawk itself is installed only with the user's own tick (whInstall, off by default).
+                var wargs = new List<string> { "-Action", "Install", "-ReportPath", RP("windhawk-install.json") };
+                if (O("whInstall")) wargs.Add("-InstallWindhawk");
+                var wr = Run("WindhawkTheme.ps1", wargs.ToArray());
                 var wj = Report("windhawk-install.json");
                 var we = S(wj?["Error"]);
-                if (we == "WindhawkMissing" || we == "WindhawkInstallFailed") Log("WindhawkInstallFailed");
+                if (we == "WindhawkMissing") Log("WindhawkMissing");
+                else if (we == "WindhawkInstallFailed") Log("WindhawkInstallFailed");
                 else if (we == "WindhawkNotWorking") Log("WindhawkNotWorking");
                 else
                 {

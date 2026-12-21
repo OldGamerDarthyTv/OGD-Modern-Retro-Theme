@@ -144,7 +144,7 @@
     add(s.menu.active || s.start.installed, t('grpExtra'), (s.menu.active ? p('StMenuOn') + (s.menu.byEP ? ' (ExplorerPatcher)' : '') : p('StMenuOff')) + '   |   ' + (s.start.installed ? p('StStartOn') : p('StStartOff')));
     if (s.windhawk) {
       const w = s.windhawk;
-      add(w.applied && !w.missing.length, 'Windhawk', !w.installed ? (w.canInstall ? p('StWhAuto') : p('StWhNone')) : (w.applied ? p('StWhOn') : p('StWhOff'))
+      add(w.applied && !w.missing.length, 'Windhawk', !w.installed ? (w.canInstall ? p('StWhChoice') : p('StWhNone')) : (w.applied ? p('StWhOn') : p('StWhOff'))
         + (w.missing.length ? '   |   ' + p('StWhMissing', w.missing.join(', ')) : '') + (w.conflicts.length ? '   |   ' + p('StWhConflicts', w.conflicts.join(', ')) : ''), w.applied && w.missing.length > 0);
     }
     if (s.drivebars) add(s.drivebars.installed && s.drivebars.running, p('BarsName'), s.drivebars.installed ? p('StBarsOn', s.drivebars.drives.join('  ') || '-', s.drivebars.running ? '' : p('BarsStopped')) : p('StBarsOff'));
@@ -186,7 +186,11 @@
     if (s && s.drivebars && !barsSynced) { o('oDriveBars').checked = !!s.drivebars.installed; barsSynced = true; }
     if (s && s.windhawk && !whSynced) { o('oWindhawk').checked = !!s.windhawk.applied; whSynced = true; }
     // 22/12/2026: a missing Windhawk is installed by Applica (winget); the item is off only where winget is not there either.
-    o('oWindhawk').closest('label').classList.toggle('disabled', !!(s && s.windhawk && !s.windhawk.installed && !s.windhawk.canInstall && !s.windhawk.applied));
+    // HF1: Windhawk is installed only when the user ticks "Installa Windhawk" (off by default, never ticked by the app).
+    const whMissing = !!(s && s.windhawk && !s.windhawk.installed);
+    o('oWhInstall').closest('label').classList.toggle('disabled', !o('oWindhawk').checked || !whMissing || !(s && s.windhawk && s.windhawk.canInstall));
+    if (!o('oWindhawk').checked || !whMissing) o('oWhInstall').checked = false;
+    $('#whSub').style.display = whMissing ? '' : 'none';
   }
   $$('#page-patch input, #page-patch select').forEach((x) => x.addEventListener('change', syncOptions));
 
@@ -195,7 +199,7 @@
       flat: o('oFlat').checked, flatMode: ($('input[name=flatMode]:checked') || {}).value || 'Keep',
       theme: o('oTheme').checked, wall: o('oWall').value, pack: o('oPack').checked,
       icons: o('oIcons').checked, ogdIcons: o('oOgdIcons').checked, iconsAll: o('oIconsAll').checked, iconStyle: o('oIconStyle').value,
-      fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, drivebars: o('oDriveBars').checked, windhawk: o('oWindhawk').checked, perf: o('oPerf').checked, ai: o('oAI').checked,
+      fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, drivebars: o('oDriveBars').checked, windhawk: o('oWindhawk').checked, whInstall: o('oWhInstall').checked, perf: o('oPerf').checked, ai: o('oAI').checked,
       dll: o('oDll').checked, accent: o('oAccent').checked, instant: o('oInstant').checked, title: o('oTitle').checked, everywhere: o('oEverywhere').checked,
     };
   }
@@ -211,7 +215,8 @@
     if (x.menu) what.push(p('OptMenu'));
     if (x.start) what.push(p('OptStart'));
     if (x.drivebars) what.push(p('BarsName'));
-    if (x.windhawk) what.push(p('PresetWin10') + ' (Windhawk)');
+    if (x.windhawk) what.push(p('PresetWin10') + ' (Windhawk)' + (x.whInstall ? ' + ' + p('OptWhInstallShort') : ''));
+    if (x.windhawk && !x.whInstall && state && state.windhawk && !state.windhawk.installed) { await notify(p('WhNotInstalledHint')); return; }
     if (x.perf) what.push(p('OptPerf'));
     if (x.ai) what.push(p('OptAI'));
     if (x.dll) what.push(p('OptEP'));
@@ -226,7 +231,8 @@
   $('#btnPresetWin10').addEventListener('click', async () => {
     ['oFlat', 'oTheme', 'oIcons', 'oOgdIcons', 'oIconsAll', 'oMenu', 'oDriveBars', 'oWindhawk'].forEach((x) => { o(x).checked = true; });
     syncOptions();
-    if (state && state.windhawk && !state.windhawk.installed && !state.windhawk.canInstall) { o('oWindhawk').checked = false; await notify(p('PresetNoWindhawk')); }
+    // HF1: without Windhawk the preset leaves its item off: installing it is the user's own choice.
+    if (state && state.windhawk && !state.windhawk.installed) { o('oWindhawk').checked = false; syncOptions(); await notify(p('PresetNoWindhawk')); }
     else await notify(p('PresetWin10Done'));
   });
   $('#btnRemove').addEventListener('click', async () => {

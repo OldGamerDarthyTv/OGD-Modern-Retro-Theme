@@ -33,6 +33,9 @@ Comprende tutto il lavoro nato come 1.7.3.0 ALPHA DEV, descritto in `Docs\CHANGE
 - La pagina dei mod in Windhawk spiega che il tema completo richiede l'app installata con il setup.
 - **Logo #OGD sul pulsante Start** al posto di quello di Windows (che è un marchio Microsoft e non viene ridisegnato). Il tema copia il logo in `%LOCALAPPDATA%\OGD\RetroShell\Stile`; senza l'app installata il pulsante tiene il suo logo.
 
+## HF2 - 22/12/2026 (2.0.0.0 ALPHA HF2, per il pubblico 1.0.0.0 BETA HF2)
+- **Windhawk non si installa più da solo.** Sotto la voce Windhawk c'è l'opzione **"Installa Windhawk"**, spenta di default e mai spuntata dall'app (nemmeno dal pulsante "Tema OGD Windows 10"). Solo con quella spunta l'app installa Windhawk con winget. Senza, se Windhawk manca, la parte Windhawk viene saltata e l'app spiega cosa fare.
+- Se Windhawk è installato, la voce Windhawk installa e accende OGD Completo come in HF1.
 ## HF1 - 22/12/2026 (2.0.0.0 ALPHA HF1, per il pubblico 1.0.0.0 BETA HF1)
 - **Windhawk installato dall'app.** Con la voce "Tema OGD Windows 10 con Windhawk" spuntata, Applica controlla se Windhawk c'è e funziona. Se manca lo installa con winget (pacchetto ufficiale RamenSoftware.Windhawk); se non gira lo avvia.
 - **OGD Completo installato e acceso dall'app.** Non serve più incollarlo nell'editor: l'app lo compila con il compilatore di Windhawk e lo registra come mod locale. Se c'è già la stessa versione non lo ricompila. Se è installato dal catalogo di Windhawk usa quello.
@@ -56,3 +59,4 @@ OGD Start resta 1.5.1.0, perché è un componente con un numero suo.
 3. Nell'app:
    - premi "Tema OGD Windows 10", poi Applica, poi controlla i report sul Desktop;
    - premi "Rimuovi tutto": tutto deve tornare come prima.
+
