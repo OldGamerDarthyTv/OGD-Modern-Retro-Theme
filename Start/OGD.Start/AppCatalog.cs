@@ -155,15 +155,15 @@ namespace OGD.Start
                         if (ext == ".url" && File.ReadLines(file).Any(l => l.StartsWith("URL=http", StringComparison.OrdinalIgnoreCase))) continue;   // web page
                         dynamic item = shell.NameSpace(Path.GetDirectoryName(file))?.ParseName(Path.GetFileName(file));
                         if (item == null) continue;
-                        string name = ((string)item.Name).Trim(), target = Prop(item, "System.Link.TargetParsingPath"), args = Prop(item, "System.Link.Arguments");
+                        string name = ((string)item.Name).Trim(), target = Prop(item, "System.Link.TargetParsingPath"), args = Prop(item, "System.Link.Arguments"), appId = Prop(item, "System.AppUserModel.ID");
                         if (name.EndsWith(ext, StringComparison.OrdinalIgnoreCase)) name = name[..^ext.Length];
                         if (ext == ".lnk" && Directory.Exists(target)) continue;   // a folder, not a program
                         if (ext == ".lnk" && Path.IsPathFullyQualified(target) && !File.Exists(target)) continue;   // the program is gone
                         // A document on the desktop is not a program: the search finds it among the files.
                         if (ext == ".lnk" && target.Contains('\\') && Path.GetExtension(target).ToLowerInvariant() is not (".exe" or ".bat" or ".cmd" or ".com" or ".msc" or ".cpl" or ".ps1")) continue;
                         var same = list.FirstOrDefault(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
-                            ?? (target.Length == 0 ? null : list.FirstOrDefault(a => (a.Target.Equals(target, StringComparison.OrdinalIgnoreCase) && a.Arguments == args)
-                                || (a.Id == "Microsoft.Windows.Explorer" && args.Length == 0 && target.EndsWith("\\explorer.exe", StringComparison.OrdinalIgnoreCase))));
+                            ?? list.FirstOrDefault(a => (target.Length > 0 && a.Target.Equals(target, StringComparison.OrdinalIgnoreCase) && a.Arguments == args)
+                                || (appId.Length > 0 && a.Id == appId));
                         if (same != null) { same.Extra += " " + plain; continue; }
                         list.Add(new AppEntry { Name = name, Id = file, IsFile = true, Target = target, Arguments = args, Extra = plain, Hidden = Categories.IsHidden(name) });
                     }

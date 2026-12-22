@@ -146,15 +146,17 @@ namespace OGD.Start
             }
             var w = new StartWindow(Theme.For(Skin.Win10)); w.AppsLoaded(); w.ShowNear(); Pump(800);
             bool shown = w.IsVisible;
+            w.TypeForTest("a"); Pump(300);
+            var inner = (FrameworkElement)w.Content; bool full = Math.Abs(inner.ActualHeight - w.ActualHeight) < 4 && Math.Abs(inner.ActualWidth - w.ActualWidth) < 4;
             SetCursorPos((int)SystemParameters.PrimaryScreenWidth - 40, 40);
             mouse_event(2, 0, 0, 0, IntPtr.Zero); mouse_event(4, 0, 0, 0, IntPtr.Zero); Pump(300);
             bool closed = !w.IsVisible;
             w.ToggleFromButton(); bool stays = !w.IsVisible;   // the Start button asks to open during the same click
             Pump(1200); w.ToggleFromButton(); Pump(300); bool again = w.IsVisible;
             w.ToggleFromButton(); bool closedAgain = !w.IsVisible;
-            how = $"aperto={shown} chiuso dal clic={closed} resta chiuso={stays} si riapre={again} si richiude={closedAgain}";
+            how = $"aperto={shown} riempie la finestra={full} chiuso dal clic={closed} resta chiuso={stays} si riapre={again} si richiude={closedAgain}";
             w.Close();
-            return shown && closed && stays && again && closedAgain;
+            return shown && full && closed && stays && again && closedAgain;
         }
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
