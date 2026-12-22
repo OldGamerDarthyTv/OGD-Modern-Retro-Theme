@@ -31,6 +31,16 @@ Check 'Motore installato: stato letto, nessun modulo mancante' ($st -and @($st.m
 $un = Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -like 'OGD RetroShell*' } | Select-Object -First 1
 Check 'Voce in App installate' ([bool]$un) "($((Get-ItemProperty $un.PSPath).DisplayName))"
 
+# 2.0.0.5 HF1: installing over an older version deletes its program files first; wallpapers stay.
+$oldFiles = 'Modulo-Vecchio.ps1', 'App\vecchio.dll', 'Start\vecchio.dll', 'Shell\vecchio.dll', 'Assets\Win10Modern\vecchio.ico'
+$keepFiles = 'Assets\OGD-Wallpapers-4K\mio-sfondo.jpg', 'Reports\mio-report.json'
+foreach ($f in $oldFiles + $keepFiles) { New-Item -ItemType File -Path (Join-Path $app $f) -Force | Out-Null }
+$p = Start-Process $setup.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LANG=it', ('/LOG=' + (Join-Path $out 'setup-update.log'))) -Wait -PassThru
+Check 'Aggiornamento sopra una versione vecchia' ($p.ExitCode -eq 0) "(exit $($p.ExitCode))"
+foreach ($f in $oldFiles) { Check "Aggiornamento: tolto $f" (-not (Test-Path (Join-Path $app $f))) }
+foreach ($f in $keepFiles) { Check "Aggiornamento: tenuto $f" (Test-Path (Join-Path $app $f)) }
+foreach ($f in 'App\OGD-RetroShell.exe', 'Win10Icons.ps1', 'unins000.exe') { Check "Aggiornamento: presente $f" (Test-Path (Join-Path $app $f)) }
+
 # Apply something real with the installed modules, so the uninstall has something to undo.
 $adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
 & (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $app 'Win10Icons.ps1') -Action Apply -Scope User -SystemWide -NoGuardian -ReportPath (Join-Path $out 'setup-icons.json') | Out-Null

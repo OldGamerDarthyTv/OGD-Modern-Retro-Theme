@@ -111,6 +111,21 @@ Filename: "{app}\App\OGD-RetroShell.exe"; WorkingDir: "{app}\App"; Description: 
 [InstallDelete]
 ; 1.7.0.0: new folder C:\Program Files\OGD PRODUCTIONS\OGD RetroShell - the old one (1.6.x) and the old launcher go away.
 Type: filesandordirs; Name: "{autopf}\OGD RetroShell"
+; 2.0.0.5 HF1: every setup first deletes the program files of ANY earlier version, so nothing old is left behind.
+; Kept on purpose: Assets\OGD-Wallpapers, OGD-Wallpapers-4K, OGD-Themes-Pack and Win10 (the desktop wallpaper in use
+; points into them), Reports, unins000.* (the uninstaller). The old uninstaller is NOT run: when silent it would also
+; undo every change made to Windows. Never use "{app}\*" here.
+Type: filesandordirs; Name: "{app}\App"
+Type: filesandordirs; Name: "{app}\Start"
+Type: filesandordirs; Name: "{app}\Shell"
+Type: filesandordirs; Name: "{app}\Docs"
+Type: filesandordirs; Name: "{app}\Assets\Win10Light"
+Type: filesandordirs; Name: "{app}\Assets\Win10Modern"
+Type: filesandordirs; Name: "{app}\Assets\Windhawk"
+Type: files; Name: "{app}\*.ps1"
+Type: files; Name: "{app}\*.cmd"
+Type: files; Name: "{app}\*.txt"
+Type: files; Name: "{app}\*.md"
 Type: files; Name: "{app}\OGD-RetroShell-Launcher.ps1"
 Type: files; Name: "{app}\AVVIA.cmd"
 Type: files; Name: "{app}\Startup-UI.ps1"
