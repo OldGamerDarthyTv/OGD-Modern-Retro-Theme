@@ -1,4 +1,4 @@
-"""Builds Windhawk/ogd-completo.wh.cpp: the six #OGD mods in one file ("OGD Completo").
+"""Builds Windhawk/ogd-completo.wh.cpp: the six #OGD mods in one file ("OGD Modern Retro Theme", id ogd-completo; called "OGD Completo" until 22/12/2026).
 
 Each mod's code goes in its own namespace; its settings become a group (finestre.angoli, dischi.stile, ...)
 with an "attivo" switch; a dispatcher runs in each process only the parts that belong there:
@@ -96,8 +96,8 @@ def main():
 
     out = '''// ==WindhawkMod==
 // @id              ogd-completo
-// @name            OGD Completo
-// @description     Il pacchetto #OGD in un mod solo: finestre, dischi, barra, orologio sul desktop, volume e stile Windows 10
+// @name            OGD Modern Retro Theme
+// @description     Il tema #OGD per Windows 11 in un mod solo: barra e Start in stile Windows 10, finestre squadrate, orologio sul desktop, dischi e volume #OGD
 // @version         1.0.0.5-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
@@ -111,49 +111,151 @@ def main():
 
 // ==WindhawkModReadme==
 /*
-# OGD Completo
+# OGD Modern Retro Theme
 
-Il pacchetto mod #OGD di **OGD RetroShell** in un solo mod. Ogni parte ha il
-suo interruttore **Attiva questa parte** nelle impostazioni:
+Il tema **#OGD** per Windows 11, tutto in **un solo mod**: riporta l'aspetto
+ordinato di **Windows 10** (barra, pulsante Start, finestre squadrate) e ci
+aggiunge gli strumenti #OGD (orologio sul desktop con CPU e RAM, quadrante dei
+dischi, volume a quadrante). Fa parte del progetto **OGD RetroShell** di
+#OGD Productions.
+
+Non servono altri mod: tutti gli stili sono scritti da #OGD Productions dentro
+questo file. Ogni parte si accende e si spegne da sola, con il suo interruttore
+**Attiva questa parte** nelle *Impostazioni* del mod. Cambiare un'impostazione
+ricarica il mod: l'effetto è immediato, e spegnendo una parte (o tutto il mod)
+ogni cosa torna com'era.
+
+## Le sei parti in breve
 
 | Parte | Dove lavora | Cosa fa |
 |---|---|---|
-| Finestre | dwm.exe | Angoli squadrati e bordo oro (o grigio, invisibile, personalizzato) |
-| Proprieta dei dischi | explorer.exe | Quadrante #OGD a tacche con la percentuale, colori a semaforo |
-| Barra | explorer.exe (solo il processo della barra) | CPU, RAM e spazio dei dischi sulla barra |
-| Orologio sul desktop | explorer.exe (solo il processo della barra) | Ora, data in italiano, CPU, RAM, spazio dei dischi |
-| Volume | explorer.exe (solo il processo della barra) | Icona del volume a quadrante: rotellina, clic = mixer, clic destro = muto |
-| Stile | explorer.exe (solo il processo della barra) | Motore di stile OGD: barra in stile Windows 10, senza altri mod (non usarlo con Windows 11 Taskbar Styler) |
+| Finestre | dwm.exe | Angoli squadrati e bordo oro #OGD (o grigio, invisibile, colore tuo) |
+| Proprietà dei dischi | explorer.exe | Quadrante #OGD a tacche con la percentuale, colori a semaforo |
+| Barra | explorer.exe, solo il processo della barra | CPU, RAM e spazio dei dischi sulla barra (spenta di partenza) |
+| Orologio sul desktop | explorer.exe, solo il processo della barra | Ora, data in italiano, CPU, RAM e spazio dei dischi |
+| Volume | explorer.exe, solo il processo della barra | Icona del volume a quadrante: rotellina, clic = mixer, clic destro = muto |
+| Stile | explorer.exe, solo il processo della barra | Barra e pulsante Start in stile Windows 10, logo #OGD, Start che apre OGD Start |
 
-**Finestre** funziona solo se in Windhawk, *Impostazioni > Avanzate*, e attivo
-l'inserimento nei processi critici di sistema (dwm.exe e uno di questi).
+Il mod entra **solo** in `dwm.exe` (per le finestre) e in `explorer.exe`:
+nessun altro programma e nessun gioco viene toccato.
 
-Prima di attivarlo spegni i mod che fanno le stesse cose: Disk Pie Chart,
-Mond Desktop Clock, Taskbar System Info, Invisible Window Borders,
-Win10 Colored Borders.
+## 1. Finestre (angoli e bordi)
+Cambia angoli e bordi delle finestre di **tutti** i programmi nel punto in cui
+Windows li disegna, `dwm.exe`, quindi senza entrare nei programmi stessi.
+- **Angoli**: come Windows (arrotondati) oppure **squadrati**, come Windows 10.
+- **Bordo**: come Windows, invisibile, **oro #OGD**, grigio #OGD o un colore tuo
+  nel formato `#AARRGGBB` (AA = opacità, es. `#FFE8B84A`).
+- Le finestre ingrandite restano senza bordo, come fa Windows.
 
-Cambiare un'impostazione ricarica il mod: l'effetto e immediato.
+**Importante:** Windhawk di solito non entra in `dwm.exe`. Questa parte funziona
+solo se in *Windhawk > Impostazioni > Impostazioni avanzate* è attivo
+l'inserimento nei processi critici di sistema (o `dwm.exe` è tra i processi
+inclusi). Senza, le altre parti funzionano lo stesso.
 
-Generato da `Tools/Windhawk/Unisci-Mod.py` partendo dai sei mod singoli in
-`Windhawk/mods/`: correggi quelli e rigenera, non questo file.
+## 2. Proprietà dei dischi (grafico #OGD)
+Nelle **Proprietà** di un disco (scheda *Generale*) il cerchio blu di Windows
+diventa un grafico #OGD:
+- **Quadrante #OGD** (predefinito): 24 tacche su tre quarti di cerchio, tacche
+  oro ogni 25%, un punto oro dove finisce lo spazio usato e la percentuale al centro;
+- **Anello #OGD**: anello piatto con la percentuale al centro;
+- **Torta piatta**, oppure la **torta 3D classica** di Windows XP.
+
+Colori a **semaforo** secondo lo spazio usato: **verde** sotto il 30%, **blu**
+fino al 50%, **giallo** fino al 65%, **giallo scuro** fino all'80%,
+**arancio-rosso** fino al 90%, **rosso** quando resta meno del 10% libero.
+In alternativa tutto blu o tutto oro #OGD (sempre rosso sotto il 10% libero).
+Anche i quadratini della legenda usano gli stessi colori.
+
+## 3. Barra (CPU, RAM e dischi sulla barra)
+Un piccolo pannello #OGD sulla barra delle applicazioni, a sinistra dell'area
+di notifica o sul bordo sinistro:
+- **CPU** e **RAM** in percentuale, con una barretta sotto;
+- lo **spazio libero dei dischi** che scegli (es. `C,G`), misurato davvero.
+
+Le barrette diventano **rosse** oltre il 90% di CPU o RAM e quando un disco ha
+meno del 10% libero. Il testo segue il tema chiaro/scuro di Windows e i clic
+passano attraverso il pannello. È **spenta di partenza** perché l'orologio sul
+desktop mostra già le stesse cose: accendila se la preferisci.
+
+## 4. Orologio sul desktop
+Un orologio #OGD sullo sfondo del desktop, **sotto tutte le finestre**:
+- ora grande (oro #OGD, bianca o scura per gli sfondi chiari), con o senza secondi;
+- data in italiano (es. *martedì 22 dicembre 2026*);
+- **CPU e RAM** in uso, aggiornate ogni 2 secondi;
+- lo **spazio dei dischi** che indichi (es. `C,E,G`): una riga per disco con i
+  GB liberi su quelli totali e una barretta.
+
+Si sceglie l'angolo dello schermo (o il centro), la distanza dal bordo e la
+grandezza. I clic passano attraverso: non intralcia le icone del desktop. Se
+dopo averlo acceso non compare subito, riavvia Esplora risorse.
+
+## 5. Volume
+Un'icona #OGD del volume nell'area delle notifiche, accanto all'orologio:
+- un piccolo **quadrante a 10 tacche** che si riempie con il volume, con i
+  colori a semaforo; tacche grigie e altoparlante barrato quando è muto;
+- **rotellina** sopra l'icona: alza e abbassa (il passo si sceglie, 2% di
+  partenza); **clic**: mixer del volume di Windows; **clic destro**: muto/attivo;
+- si aggiorna da sola quando il volume cambia da tastiera o da un altro
+  programma, e quando cambi casse o cuffie.
+
+Windows 11 mette le icone nuove tra quelle nascoste (la freccina): per vederla
+sempre, trascinala sulla barra. L'icona del volume di Windows resta: questa è
+un'icona in più.
+
+## 6. Stile (barra e Start in stile Windows 10)
+Il motore di stile #OGD cambia l'aspetto della barra di Windows 11 per
+avvicinarla a Windows 10:
+- fondo della barra **scuro**, **chiaro** oppure **nero e oro #OGD**;
+- pulsanti della barra con l'evidenziazione **quadrata** che riempie il
+  pulsante; menu e suggerimenti con angoli squadrati;
+- la lineetta sotto i programmi aperti **piatta e sottile**, larga come il pulsante;
+- sul pulsante Start il **logo #OGD** al posto di quello di Windows (quando
+  OGD RetroShell ha messo il logo al suo posto; senza, il pulsante resta com'è);
+- **il pulsante Start apre OGD Start** (lo Start #OGD in stile Windows 10 di
+  OGD RetroShell). Il clic destro (menu Win+X) resta di Windows. Con
+  l'interruttore in fondo a OGD Start scegli quale Start aprire; **Maiusc+clic**
+  apre l'altro, una volta sola. Se OGD Start non è in esecuzione, il pulsante
+  funziona come sempre.
+
+Come funziona: usa l'interfaccia di diagnostica XAML di Windows (la stessa degli
+strumenti per sviluppatori), vede gli elementi della barra man mano che
+compaiono e ne cambia le proprietà; quando la parte si spegne rimette ogni
+proprietà com'era. L'opzione *Salva la struttura della barra* serve solo per le prove.
+
+## Prima di accenderlo
+Spegni i mod che fanno le stesse cose, altrimenti si pestano i piedi:
+*Disk Pie Chart*, *Mond Desktop Clock*, *Taskbar System Info*,
+*Invisible Window Borders*, *Win10 Colored Borders* e **Windows 11 Taskbar
+Styler** (cambierebbe le stesse proprietà della parte Stile). L'app
+OGD RetroShell li spegne da sola quando applichi il tema.
 
 ## Funziona al meglio con OGD RetroShell installato
-Questo mod e una parte del tema #OGD: da solo cambia barra, orologio, dischi e
-volume, ma il tema completo (icone #OGD, sfondi #OGD, tema piatto, Start ed
-Esplora file in stile Windows 10) si ha solo con **tutta l'app OGD RetroShell
-installata**, cioe con il suo **setup**. Il setup si scarica dalla pagina
-*Releases* del progetto su GitHub:
+Questo mod è una parte del tema #OGD. Da solo cambia finestre, barra, orologio,
+dischi e volume; il tema completo (icone #OGD, sfondi #OGD, tema piatto,
+**OGD Start**, logo #OGD sul pulsante Start, barre dello spazio sulle icone dei
+dischi, Esplora file in stile Windows 10) si ha solo con **tutta l'app
+OGD RetroShell installata**, cioè con il suo **setup**. L'app installa e accende
+anche questo mod da sola, se Windhawk c'è (e installa Windhawk solo se glielo
+chiedi tu). Il setup si scarica dalla pagina *Releases* del progetto:
 [github.com/OldGamerDarthyTv/OGD-RetroShell/releases](https://github.com/OldGamerDarthyTv/OGD-RetroShell/releases)
+
+## Per chi lo modifica
+Generato da `Tools/Windhawk/Unisci-Mod.py` partendo dai sei mod singoli in
+`Windhawk/mods/`: correggi quelli e rigenera, non questo file. L'identificativo
+resta `ogd-completo` (il nome di prima era *OGD Completo*), così chi lo ha già
+installato riceve gli aggiornamenti e tiene le sue impostazioni.
 
 ## Link
 - Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
 - Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
 
 ## Crediti
-Vedi i sei mod singoli: disable-rounded-corners, window-border-customizer
-(Lockframe, MIT), Disk Pie Chart (aubymori, MIT), Mond Desktop Clock
-(Elmidin Mahmud, MIT), Taskbar System Info (GPL-3.0). Codice #OGD Productions,
-GPL-3.0-or-later.
+Codice #OGD Productions, GPL-3.0-or-later. Idee e punti di aggancio studiati
+da altri mod di Windhawk: *Disable rounded corners* (ramensoftware, MIT),
+*Window Border Customizer* (Lockframe, MIT), *Disk Pie Chart* (aubymori, MIT),
+*Mond Desktop Clock* (Elmidin Mahmud, MIT), *Taskbar System Info* (GPL-3.0),
+*Micrographics Taskbar Clock* (MIT). Lo schema dei mod "strumento" è il codice
+ufficiale di Windhawk (Ramen Software).
 */
 // ==/WindhawkModReadme==
 

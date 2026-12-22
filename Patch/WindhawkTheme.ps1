@@ -337,7 +337,7 @@ function Install-OgdMod {
         $lib = Get-RegValue $key 'LibraryFileName'
         $same = ([IO.File]::ReadAllText($sourceFile) -replace "`r`n", "`n") -ceq $src
         if ($same -and $lib -and (Test-Path -LiteralPath (Join-Path $modsDir $lib))) {
-            V 'OGD Completo e gia installato in Windhawk, stessa versione'
+            V 'OGD Modern Retro Theme e gia installato in Windhawk, stessa versione'
             $added = Set-InitialSettings $LocalId (Get-InitialSettings $src)
             if ($added) { V "impostazioni di partenza mancanti aggiunte: $added" }
             return $LocalId
@@ -354,7 +354,7 @@ function Install-OgdMod {
         '-DNTDDI_VERSION=0x0A000008', '-D__USE_MINGW_ANSI_STDIO=0', '-DWH_MOD', ('-DWH_MOD_ID=L"' + $LocalId + '"'), ('-DWH_MOD_VERSION=L"' + $version + '"'),
         $whLib, '-x', 'c++', $tmp, '-include', 'windhawk_api.h', '-target', 'x86_64-w64-mingw32', '-Wl,--export-all-symbols', '-o', $dll) +
         @((@(Get-Meta $src 'compilerOptions')[0] -split '\s+') | Where-Object { $_ })
-    V "compilo OGD Completo $version con il compilatore di Windhawk..."
+    V "compilo OGD Modern Retro Theme $version con il compilatore di Windhawk..."
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = Join-Path $cc 'bin\clang++.exe'; $psi.WorkingDirectory = $cc
     $psi.Arguments = ($args | ForEach-Object { ConvertTo-Arg $_ }) -join ' '
@@ -364,7 +364,7 @@ function Install-OgdMod {
     Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue
     if ($proc.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $dll)) {
         $script:report.CompileErrors = @(($errTask.Result -split "`n") | Where-Object { $_ -match 'error' } | Select-Object -First 5)
-        V 'compilazione di OGD Completo non riuscita'
+        V 'compilazione di OGD Modern Retro Theme non riuscita'
         return $null
     }
     # The runtime the mods use, copied as the editor does (libc++ and libunwind with a .whl extension).
@@ -402,7 +402,7 @@ function Install-OgdMod {
     $added = Set-InitialSettings $LocalId (Get-InitialSettings $src)
     if ($added) { V "impostazioni di partenza del mod scritte: $added" }
     $script:report.OgdModInstalled = $version
-    V ("OGD Completo {0} {1} in Windhawk" -f $version, $(if ($existed) { 'aggiornato' } else { 'installato' }))
+    V ("OGD Modern Retro Theme {0} {1} in Windhawk" -f $version, $(if ($existed) { 'aggiornato' } else { 'installato' }))
     $LocalId
 }
 
@@ -416,11 +416,11 @@ function Undo-OgdMod {
         $base, $sub = Split-RegPath (Join-Path $ModsRoot $LocalId)
         $base.DeleteSubKeyTree($sub, $false)
         Remove-Item -LiteralPath $sourceFile -ErrorAction SilentlyContinue
-        V 'OGD Completo tolto da Windhawk (lo aveva installato l app)'
+        V 'OGD Modern Retro Theme tolto da Windhawk (lo aveva installato l app)'
     } elseif ($rec.oldSource -and (Test-Path -LiteralPath $rec.oldSource)) {
         Copy-Item -LiteralPath $rec.oldSource -Destination $sourceFile -Force
         Remove-Item -LiteralPath $rec.oldSource
-        V 'OGD Completo rimesso alla versione di prima'
+        V 'OGD Modern Retro Theme rimesso alla versione di prima'
     }
     # Our DLLs: removed when Windhawk has let them go; one still loaded stays (harmless, not referenced any more).
     foreach ($d in @($rec.dlls)) { if ($d) { Remove-Item -LiteralPath (Join-Path (Join-Path $WhDataDir 'Engine\Mods\64') $d) -ErrorAction SilentlyContinue } }
