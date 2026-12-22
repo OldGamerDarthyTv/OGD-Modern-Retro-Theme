@@ -19,9 +19,11 @@ namespace OGD.Start
 {
     internal sealed class StartWindow : Window
     {
-        readonly Theme th = Theme.Current();
-        /// <summary>The host recreates the window when the light/dark choice changes.</summary>
-        public bool Dark => th.Dark;
+        readonly Theme th;
+        /// <summary>The host recreates the window when the skin or the light/dark choice changes.</summary>
+        public bool IsCurrent { get { var now = Theme.Current(); return now.Dark == th.Dark && now.Skin == th.Skin; } }
+        /// <summary>A theme was picked in the menu: the host closes this window and opens the new one.</summary>
+        public static event Action SkinPicked;
         readonly TextBox search = new();
         readonly TextBlock searchHint = new();
         readonly Button btnAll = new(), btnBack = new();
@@ -32,14 +34,17 @@ namespace OGD.Start
         bool showAll;
         bool loading = true;
 
-        public StartWindow()
+        public StartWindow() : this(Theme.Current()) { }
+
+        internal StartWindow(Theme theme)
         {
+            th = theme;
             Title = "OGD Start";
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
             Topmost = true;
-            Width = 540; Height = 640;
+            Width = th.TwoColumns ? 600 : th.Skin == Skin.Win8 ? 700 : 540; Height = 640;
             UseLayoutRounding = true;
             SnapsToDevicePixels = true;
             FontFamily = new FontFamily("Segoe UI");
@@ -47,7 +52,7 @@ namespace OGD.Start
             Build();
             Deactivated += (_, _) => { if (IsVisible && !keepOpen) Hide(); };
             PreviewKeyDown += OnKey;
-            SourceInitialized += (_, _) => Dwm.Flat(this, th.Dark);
+            SourceInitialized += (_, _) => Dwm.Flat(this, th.Dark, th.TwoColumns);
         }
 
         bool keepOpen;   // while a context menu is open
@@ -60,15 +65,32 @@ namespace OGD.Start
             BorderThickness = new Thickness(1);
             Foreground = th.Text;
 
+            // Rows: 0 top bar (XP), 1 search, 2 toolbar, 3 content, 4 search (Windows 7), 5 bottom bar.
             var root = new Grid();
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            for (int i = 0; i < 3; i++) root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            root.ColumnDefinitions.Add(new ColumnDefinition());
+            if (th.TwoColumns)
+            {
+                root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
+                var side = SideColumn();
+                Grid.SetColumn(side, 1); Grid.SetRow(side, 1); Grid.SetRowSpan(side, 4); root.Children.Add(side);
+            }
+            if (th.Skin == Skin.WinXP)
+            {
+                var head = new Border { Background = th.Foot, Height = 58, Padding = new Thickness(14, 0, 14, 0) };
+                var hp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                hp.Children.Add(Avatar());
+                hp.Children.Add(new TextBlock { Text = UserName(), FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = th.FootText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) });
+                head.Child = hp;
+                Grid.SetColumnSpan(head, 2); root.Children.Add(head);
+            }
 
             // search box
             var sb = new Grid { Margin = new Thickness(22, 22, 22, 10) };
-            var searchBorder = new Border { BorderBrush = th.Border, BorderThickness = new Thickness(1), Background = th.Input, Height = 34 };
+            var searchBorder = new Border { BorderBrush = th.Border, BorderThickness = new Thickness(1), Background = th.Input, Height = 34, CornerRadius = new CornerRadius(th.Radius) };
             var sg = new Grid();
             sg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
             sg.ColumnDefinitions.Add(new ColumnDefinition());
@@ -83,13 +105,14 @@ namespace OGD.Start
             searchBorder.Child = sg;
             sb.Children.Add(searchBorder);
             search.TextChanged += (_, _) => { searchHint.Visibility = search.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible; Render(); };
-            Grid.SetRow(sb, 0); root.Children.Add(sb);
+            if (th.Skin == Skin.Win7) sb.Margin = new Thickness(22, 6, 22, 14);   // at the bottom, as in Windows 7
+            Grid.SetRow(sb, th.Skin == Skin.Win7 ? 4 : 1); root.Children.Add(sb);
 
             // toolbar: All | Category | ... | Back
-            var bar = new DockPanel { Margin = new Thickness(22, 4, 22, 10), LastChildFill = false };
+            var bar = new DockPanel { Margin = new Thickness(22, th.Skin == Skin.Win7 ? 16 : 4, 22, 10), LastChildFill = false };
             StyleFlat(btnAll); btnAll.Content = L.T("Tutte", "All"); btnAll.FontWeight = FontWeights.SemiBold; btnAll.BorderThickness = new Thickness(0);
             btnAll.Click += (_, _) => { showAll = true; currentCategory = null; search.Text = ""; Render(); };
-            cmbCategory.Margin = new Thickness(8, 0, 0, 0); cmbCategory.MinWidth = 150; cmbCategory.Height = 28;
+            cmbCategory.Margin = new Thickness(8, 0, 0, 0); cmbCategory.MinWidth = th.TwoColumns ? 130 : 150; cmbCategory.Height = 28;
             cmbCategory.Items.Add(new ComboBoxItem { Content = "🗂  " + L.T("Categoria", "Category"), Tag = null, IsEnabled = false });
             foreach (var k in Categories.Keys) cmbCategory.Items.Add(new ComboBoxItem { Content = Categories.Title(k), Tag = k });
             cmbCategory.SelectedIndex = 0;
@@ -101,21 +124,22 @@ namespace OGD.Start
             btnBack.Click += (_, _) => GoBack();
             DockPanel.SetDock(btnAll, Dock.Left); DockPanel.SetDock(cmbCategory, Dock.Left); DockPanel.SetDock(btnBack, Dock.Right);
             bar.Children.Add(btnAll); bar.Children.Add(cmbCategory); bar.Children.Add(btnBack);
-            Grid.SetRow(bar, 1); root.Children.Add(bar);
+            Grid.SetRow(bar, 2); root.Children.Add(bar);
 
             // content
             scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
             scroller.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
             scroller.Margin = new Thickness(14, 0, 6, 8);
-            Grid.SetRow(scroller, 2); root.Children.Add(scroller);
+            Grid.SetRow(scroller, 3); root.Children.Add(scroller);
 
             // bottom bar: user, settings, power
-            var bottom = new Border { Background = th.Panel, BorderBrush = th.Border, BorderThickness = new Thickness(0, 1, 0, 0), Height = 54 };
+            var bottom = new Border { Background = th.Foot, BorderBrush = th.Border, BorderThickness = new Thickness(0, 1, 0, 0), Height = 54 };
             var bd = new DockPanel { LastChildFill = false, Margin = new Thickness(18, 0, 14, 0) };
             var user = new Button(); StyleFlat(user); user.BorderThickness = new Thickness(0);
             var up = new StackPanel { Orientation = Orientation.Horizontal };
-            up.Children.Add(Avatar());
-            up.Children.Add(new TextBlock { Text = UserName(), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), Foreground = th.Text });
+            bool nameOnTop = th.Skin == Skin.WinXP;   // the top bar already shows picture and name
+            if (!nameOnTop) up.Children.Add(Avatar());
+            up.Children.Add(new TextBlock { Text = nameOnTop ? "Account" : UserName(), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), Foreground = th.FootText });
             user.Content = up;
             user.Click += (_, _) => ShowMenu(user, new[]
             {
@@ -155,15 +179,68 @@ namespace OGD.Start
                 Dispatcher.BeginInvoke(new Action(() => { System.Threading.Thread.Sleep(120); KeyboardHook.OpenWindowsStart(); }));
             };
             choiceButton = choice;
+            // The four themes: the taskbar (through the mod) and this menu change together.
+            var skins = IconButton(null, "\uE771", L.T("Cambia tema: Windows 10, 8, 7, XP", "Change theme: Windows 10, 8, 7, XP"));
+            skins.Click += (_, _) => SkinMenu(skins);
+            foreach (var b in new[] { choice, skins, settings, explorer, power }) if (b.Content is TextBlock g) g.Foreground = th.FootText;
             ChoiceTip();
-            DockPanel.SetDock(user, Dock.Left); DockPanel.SetDock(power, Dock.Right); DockPanel.SetDock(settings, Dock.Right); DockPanel.SetDock(explorer, Dock.Right); DockPanel.SetDock(choice, Dock.Right);
-            bd.Children.Add(user); bd.Children.Add(power); bd.Children.Add(settings); bd.Children.Add(explorer); bd.Children.Add(choice);
+            DockPanel.SetDock(user, Dock.Left); DockPanel.SetDock(power, Dock.Right); DockPanel.SetDock(settings, Dock.Right); DockPanel.SetDock(explorer, Dock.Right); DockPanel.SetDock(choice, Dock.Right); DockPanel.SetDock(skins, Dock.Right);
+            bd.Children.Add(user); bd.Children.Add(power); bd.Children.Add(settings); bd.Children.Add(explorer); bd.Children.Add(choice); bd.Children.Add(skins);
             bottom.Child = bd;
-            Grid.SetRow(bottom, 3); root.Children.Add(bottom);
+            Grid.SetRow(bottom, 5); Grid.SetColumnSpan(bottom, 2); root.Children.Add(bottom);
 
             Content = root;
             status.Text = L.T("Carico le app...", "Loading apps..."); status.Margin = new Thickness(10); status.Foreground = th.SubText;
             scroller.Content = status;
+        }
+
+        /// <summary>Right column of Windows 7 and XP: folders and tools.</summary>
+        FrameworkElement SideColumn()
+        {
+            var sp = new StackPanel { Margin = new Thickness(8, 14, 8, 8) };
+            void Link(string icon, string text, Action open, bool strong = false)
+            {
+                var b = new Button { Height = 36, HorizontalContentAlignment = HorizontalAlignment.Left, Cursor = Cursors.Hand };
+                StyleFlat(b, null, th.SideHover); b.BorderThickness = new Thickness(0);
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                var ic = PackIcons.Get(icon, 24);
+                if (ic != null) row.Children.Add(new Image { Source = ic, Width = 22, Height = 22, Margin = new Thickness(0, 0, 10, 0) });
+                row.Children.Add(new TextBlock { Text = text, Foreground = th.SideText, FontWeight = strong ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 145 });
+                b.Content = row;
+                b.Click += (_, _) => { Hide(); open(); };
+                sp.Children.Add(b);
+            }
+            void Line() => sp.Children.Add(new Border { Height = 1, Background = th.SideText, Opacity = 0.25, Margin = new Thickness(8, 6, 8, 6) });
+            Link("Cartelle\\Documenti.ico", L.T("Documenti", "Documents"), () => Run("explorer.exe", "shell:Personal"), true);
+            Link("Cartelle\\Immagini.ico", L.T("Immagini", "Pictures"), () => Run("explorer.exe", "shell:My Pictures"), true);
+            Link("Cartelle\\Musica.ico", L.T("Musica", "Music"), () => Run("explorer.exe", "shell:My Music"), true);
+            Link("Cartelle\\Download.ico", "Download", () => Run("explorer.exe", "shell:Downloads"), true);
+            Link("Dispositivi\\Questo-PC.ico", L.T("Questo PC", "This PC"), () => Run("explorer.exe", "shell:MyComputerFolder"), true);
+            Line();
+            Link("Comandi\\Pannello-di-controllo.ico", L.T("Pannello di controllo", "Control Panel"), () => Run("control.exe", ""));
+            Link("Dispositivi\\Stampante.ico", L.T("Stampanti", "Printers"), () => Open("ms-settings:printers"));
+            Link("Pannello\\Programmi-predefiniti.ico", L.T("App predefinite", "Default apps"), () => Open("ms-settings:defaultapps"));
+            Line();
+            Link("Comandi\\Esegui.ico", L.T("Esegui...", "Run..."), () => Run("explorer.exe", "shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}"));
+            return new Border { Background = th.Side, Child = sp };
+        }
+
+        void SkinMenu(FrameworkElement anchor)
+        {
+            var m = new ContextMenu();
+            foreach (var (skin, _, name) in SkinChoice.All)
+            {
+                var mi = new MenuItem { Header = name, IsCheckable = true, IsChecked = skin == th.Skin };
+                mi.Click += (_, _) =>
+                {
+                    if (skin == th.Skin) return;
+                    SkinChoice.Current = skin;
+                    // After the menu has closed: this window is about to be replaced.
+                    Dispatcher.BeginInvoke(new Action(() => SkinPicked?.Invoke()), System.Windows.Threading.DispatcherPriority.Background);
+                };
+                m.Items.Add(mi);
+            }
+            OpenMenu(anchor, m);
         }
 
         // ------------------------------------------------------------------ rendering
@@ -180,8 +257,12 @@ namespace OGD.Start
             RenderGrid();
         }
 
+        // Windows 8: every tile has its own full colour.
+        static readonly string[] TileColors = { "#2B867D", "#1F6FB2", "#7A3E9D", "#B5482A", "#3C8A3C", "#A8326A", "#4A5FB8", "#8A6A1F", "#287A9E", "#6B4FA0" };
+
         void RenderGrid()
         {
+            if (th.TwoColumns) { RenderCategories(); return; }
             var wrap = new WrapPanel { Margin = new Thickness(8, 0, 0, 0) };
             foreach (var key in Categories.Keys)
             {
@@ -194,11 +275,39 @@ namespace OGD.Start
             scroller.ScrollToTop();
         }
 
+        /// <summary>Windows 7 and XP: the categories as a list of rows, like the old programs column.</summary>
+        void RenderCategories()
+        {
+            var sp = new StackPanel { Margin = new Thickness(8, 0, 8, 0) };
+            foreach (var k in Categories.Keys)
+            {
+                string key = k;
+                var apps = AppCatalog.Apps.Where(a => a.Category == key).ToList();
+                if (apps.Count == 0) continue;
+                var b = new Button { HorizontalContentAlignment = HorizontalAlignment.Left, Height = 46, Cursor = Cursors.Hand };
+                StyleFlat(b); b.BorderThickness = new Thickness(0);
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                var img = new Image { Source = apps[0].Icon, Width = 32, Height = 32, Margin = new Thickness(0, 0, 12, 0) };
+                RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+                row.Children.Add(img);
+                var txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                txt.Children.Add(new TextBlock { Text = Categories.Title(key), FontWeight = FontWeights.SemiBold, Foreground = th.Text });
+                txt.Children.Add(new TextBlock { Text = apps.Count + (apps.Count == 1 ? L.T(" programma", " program") : L.T(" programmi", " programs")), FontSize = 11, Foreground = th.SubText });
+                row.Children.Add(txt);
+                b.Content = row;
+                b.Click += (_, _) => { currentCategory = key; showAll = false; Render(); };
+                sp.Children.Add(b);
+            }
+            if (sp.Children.Count == 0) sp.Children.Add(new TextBlock { Text = L.T("Nessuna app trovata.", "No apps found."), Foreground = th.SubText, Margin = new Thickness(10) });
+            scroller.Content = sp;
+            scroller.ScrollToTop();
+        }
+
         FrameworkElement Tile(string key, List<AppEntry> apps)
         {
             var outer = new StackPanel { Width = 152, Margin = new Thickness(0, 0, 10, 14) };
             var btn = new Button { Width = 128, Height = 128, Cursor = Cursors.Hand, HorizontalAlignment = HorizontalAlignment.Center, ToolTip = Categories.Title(key) + "  (" + apps.Count + ")" };
-            StyleFlat(btn, th.Tile);
+            StyleFlat(btn, th.Skin == Skin.Win8 ? (Brush)new BrushConverter().ConvertFromString(TileColors[Math.Max(0, Categories.Keys.ToList().IndexOf(key)) % TileColors.Length]) : th.Tile);
             var g = new UniformGrid { Rows = 2, Columns = 2, Margin = new Thickness(14) };
             foreach (var a in apps.Take(4))
             {
@@ -429,7 +538,7 @@ namespace OGD.Start
         public void Toggle() { if (IsVisible) Hide(); else ShowNear(); }
 
         // ------------------------------------------------------------------ helpers
-        void StyleFlat(Button b, Brush back = null)
+        void StyleFlat(Button b, Brush back = null, Brush hoverBack = null)
         {
             b.Background = back ?? Brushes.Transparent;
             b.Foreground = th.Text;
@@ -444,13 +553,14 @@ namespace OGD.Start
             bd.SetBinding(Border.BorderBrushProperty, new System.Windows.Data.Binding("BorderBrush") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
             bd.SetBinding(Border.BorderThicknessProperty, new System.Windows.Data.Binding("BorderThickness") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
             bd.SetBinding(Border.PaddingProperty, new System.Windows.Data.Binding("Padding") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(th.Radius));
             var cp = new FrameworkElementFactory(typeof(ContentPresenter));
             cp.SetBinding(ContentPresenter.HorizontalAlignmentProperty, new System.Windows.Data.Binding("HorizontalContentAlignment") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
             cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
             bd.AppendChild(cp);
             t.VisualTree = bd;
             var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-            hover.Setters.Add(new Setter(Border.BackgroundProperty, th.TileHover, "bd"));
+            hover.Setters.Add(new Setter(Border.BackgroundProperty, hoverBack ?? th.TileHover, "bd"));
             hover.Setters.Add(new Setter(Border.BorderBrushProperty, th.Accent, "bd"));
             t.Triggers.Add(hover);
             b.Template = t;

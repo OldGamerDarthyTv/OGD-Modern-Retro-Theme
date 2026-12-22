@@ -22,7 +22,7 @@ PARTS = [
     ('ogd-barra.wh.cpp', 'Barra', 'barra', 'explorer', 'Barra delle applicazioni (CPU, RAM, dischi)'),
     ('ogd-desktop.wh.cpp', 'Desktop', 'desktop', 'explorer', 'Orologio sul desktop'),
     ('ogd-volume.wh.cpp', 'Volume', 'volume', 'explorer', 'Icona del volume nella barra'),
-    ('ogd-stile.wh.cpp', 'Stile', 'stile', 'explorer', 'Stile Windows 10 della barra (motore OGD)'),
+    ('ogd-stile.wh.cpp', 'Stile', 'stile', 'explorer', 'Stile della barra nel tema scelto (motore OGD)'),
     # 2.0.0.8: what the old OGD Modern Retro Theme DLL (C:\\Windows\\dxgi.dll) did, now without a DLL in Windows.
     ('ogd-menu.wh.cpp', 'Menu', 'menu', 'explorer', 'Menu ed Esplora file (finestre piatte, menu classico, barra multifunzione)'),
 ]
@@ -56,8 +56,14 @@ def part_code(text, ns, group):
     return 'namespace %s {\n%s\n}  // namespace %s\n' % (ns, code.strip('\n'), ns)
 
 
+# The "tema" setting is the same in every part that has it: in the single file it is one, on top, outside the groups
+# (the code reads it through kThemeSetting, which gets no group prefix).
+TEMA = re.compile(r'^- tema:.*?(?=^- )', re.S | re.M)
+
+
 def part_settings(text, group, title):
     body, _ = block(text, 'WindhawkModSettings')
+    body = TEMA.sub('', body)
     # The taskbar part starts off: on a full taskbar its text would sit on the buttons (CPU and RAM are on the clock).
     on = 'false' if group == 'barra' else 'true'
     lines = ['- %s:' % group, '  - attivo: %s' % on, '    $name: Attiva questa parte']
@@ -68,6 +74,10 @@ def part_settings(text, group, title):
 
 def main():
     settings, codes, includes = [], [], set()
+    temas = {m.group(0) for f, *_ in PARTS for m in [TEMA.search(block((MODS / f).read_text(encoding='utf-8'), 'WindhawkModSettings')[0])] if m}
+    if len(temas) != 1:
+        raise SystemExit("l'impostazione \"tema\" deve essere uguale nelle parti che la usano")
+    settings.append(temas.pop().rstrip('\n'))
     has = {}   # namespace -> callbacks it defines
     for f, ns, group, proc, title in PARTS:
         text = (MODS / f).read_text(encoding='utf-8')
@@ -99,7 +109,7 @@ def main():
     out = '''// ==WindhawkMod==
 // @id              ogd-completo
 // @name            OGD Modern Retro Theme
-// @description     Il tema #OGD per Windows 11 in un mod solo: barra e Start in stile Windows 10, finestre e menu squadrati, menu classico, orologio sul desktop, dischi e volume #OGD
+// @description     Il tema #OGD per Windows 11 in un mod solo: quattro temi (Windows 10, 8, 7 e XP) per barra, Start e finestre, menu classico, orologio sul desktop, dischi e volume #OGD
 // @version         1.0.0.8-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
@@ -116,7 +126,7 @@ def main():
 # OGD Modern Retro Theme
 
 Il tema **#OGD** per Windows 11, tutto in **un solo mod**: riporta l'aspetto
-ordinato di **Windows 10** (barra, pulsante Start, finestre squadrate) e ci
+di **Windows 10, 8, 7 o XP** (barra, pulsante Start, finestre), a scelta, e ci
 aggiunge gli strumenti #OGD (orologio sul desktop con CPU e RAM, quadrante dei
 dischi, volume a quadrante). Fa anche quello per cui prima serviva la DLL di
 OGD RetroShell: menu e finestre di Esplora file piatti, menu contestuale
@@ -140,11 +150,28 @@ ogni cosa torna com'era.
 | Barra | explorer.exe, solo il processo della barra | CPU, RAM e spazio dei dischi sulla barra (spenta di partenza) |
 | Orologio sul desktop | explorer.exe, solo il processo della barra | Ora, data in italiano, CPU, RAM e spazio dei dischi |
 | Volume | explorer.exe, solo il processo della barra | Icona del volume a quadrante: rotellina, clic = mixer, clic destro = muto |
-| Stile | explorer.exe, solo il processo della barra | Barra e pulsante Start in stile Windows 10, logo #OGD, Start che apre OGD Start |
+| Stile | explorer.exe, solo il processo della barra | Barra e pulsante Start nel tema scelto, logo #OGD, Start che apre OGD Start |
 | Menu ed Esplora file | explorer.exe | Finestre, dialoghi e menu piatti; menu contestuale classico; barra multifunzione |
 
 Il mod entra **solo** in `dwm.exe` (per le finestre) e in `explorer.exe`:
 nessun altro programma e nessun gioco viene toccato.
+
+## I quattro temi
+La voce **Tema**, in cima alle impostazioni, vale per la barra e per le finestre
+di Esplora risorse. Di partenza segue la scelta fatta nell'app o in OGD Start e
+**cambia al volo**, senza ricompilare e senza riavviare niente.
+
+| Tema | Barra | Finestre di explorer.exe |
+|---|---|---|
+| Windows 10 | piatta: scura, chiara oppure nera e oro #OGD | squadrate, titolo nel colore principale |
+| Windows 8 | verde acqua a tinta unita | squadrate, bordo e titolo verde acqua |
+| Windows 7 | sfumatura blu a effetto vetro, Start rotondo | arrotondate, titolo celeste |
+| Windows XP | blu, Start verde, zona dell'orologio celeste | arrotondate, titolo blu |
+
+I disegni sono originali #OGD, ispirati all'epoca. Limiti: il titolo ha una tinta
+unita (non un vero vetro) e i pulsanti delle finestre restano quelli di Windows 11.
+Il menu Start abbinato, a due colonne per 7 e XP, è **OGD Start**, che arriva con l'app.
+Funziona con Windhawk 1.7.3 e con la 2.0.
 
 ## 1. Finestre (angoli e bordi)
 Cambia angoli e bordi delle finestre di **tutti** i programmi nel punto in cui
@@ -209,9 +236,9 @@ Windows 11 mette le icone nuove tra quelle nascoste (la freccina): per vederla
 sempre, trascinala sulla barra. L'icona del volume di Windows resta: questa è
 un'icona in più.
 
-## 6. Stile (barra e Start in stile Windows 10)
-Il motore di stile #OGD cambia l'aspetto della barra di Windows 11 per
-avvicinarla a Windows 10:
+## 6. Stile (barra e pulsante Start)
+Il motore di stile #OGD ridisegna la barra di Windows 11 nel tema scelto.
+Con il tema Windows 10:
 - fondo della barra **scuro**, **chiaro** oppure **nero e oro #OGD**;
 - pulsanti della barra con l'evidenziazione **quadrata** che riempie il
   pulsante; menu e suggerimenti con angoli squadrati;
@@ -232,14 +259,14 @@ proprietà com'era. L'opzione *Salva la struttura della barra* serve solo per le
 ## 7. Menu ed Esplora file (senza DLL)
 Prende il posto della vecchia DLL di OGD RetroShell (`C:\\Windows\\dxgi.dll`):
 fa le stesse cose da dentro Windhawk, e spegnendo la parte tutto torna com'era.
-- **Finestre piatte** (finestre di explorer.exe): angoli **squadrati** e niente
+- **Finestre piatte** (finestre di explorer.exe): angoli del **tema** e niente
   effetto **Mica** per Esplora file, i dialoghi (Proprietà, Esegui, conferme) e
   la finestra di copia; angoli squadrati anche per **menu**, suggerimenti ed
   elenchi a discesa. Funziona anche senza l'inserimento nei processi critici,
   perché lavora dentro explorer.exe e non in dwm.exe.
-- A scelta: bordo di 1 pixel nel **colore principale** (come Windows 10),
+- A scelta: bordo di 1 pixel nel **colore del tema**,
   finestre **senza animazione** di apertura e chiusura, barra del titolo della
-  finestra attiva nel colore principale, e le stesse regole per **tutte** le
+  finestra attiva nel colore del tema, e le stesse regole per **tutte** le
   altre finestre di explorer.exe con barra del titolo.
 - **Menu contestuale classico** (spento di partenza): con il tasto destro si apre
   subito il menu completo di Windows 10, senza "Mostra altre opzioni".

@@ -12,6 +12,9 @@ Numero deciso da Luis il 22/12/2026 ("questa è la 2.0.0.8"). Durante lo svilupp
   - Restano col vecchio nome, apposta: cartella del programma, cartelle dei dati, chiavi di registro, attività pianificate e DLL. Così il nuovo setup aggiorna l'app già installata, e impostazioni, sfondo in uso e "Rimuovi tutto" continuano a funzionare.
   - Il setup toglie i collegamenti col vecchio nome.
 - **Il mod Windhawk si chiama ora OGD Modern Retro Theme** (prima *OGD Completo*; l'identificativo resta `ogd-completo`, così aggiornamenti e impostazioni restano). La sua pagina in Windhawk spiega per bene tutte le parti, le impostazioni, cosa serve e cosa spegnere prima. Nell'app l'opzione ha un nome più chiaro.
+- **Quattro temi: Windows 10, 8, 7 e XP**, tutti selezionabili nella pagina Patch. Cambiano barra, pulsante Start, finestre di Esplora file e OGD Start (riquadri per 10 e 8, due colonne per 7 e XP). Icone, sfondo, menu e il resto si scelgono a parte.
+- **Cambio rapido del tema**: dall'app ("Passa subito a questo tema") o da OGD Start (pennello in basso), al volo e senza ricompilare.
+- **Compatibile con Windhawk 2.0**, che arriva senza compilatore: in quel caso l'app installa la copia già compilata del mod. Con la 1.7.3 compila come prima.
 - Nuova parte del mod **Menu ed Esplora file**: finestre, dialoghi e menu piatti, menu contestuale classico e barra multifunzione, come faceva la DLL ma senza file dentro Windows.
 - App: voce **Togli la vecchia DLL** (riquadro Livello DLL, spenta di partenza): toglie `C:\Windows\dxgi.dll` solo se l'utente la spunta.
 - **Il setup toglie prima le versioni precedenti.** A ogni installazione cancella programma, script e risorse di qualunque versione più vecchia dell'app, poi copia i nuovi. Restano sfondi, temi, report e tutte le modifiche fatte a Windows.

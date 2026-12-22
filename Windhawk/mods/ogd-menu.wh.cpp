@@ -57,15 +57,28 @@ capo da #OGD Productions, GPL-3.0-or-later.
 
 // ==WindhawkModSettings==
 /*
+- tema: app
+  $name: Tema
+  $description: >-
+    "Quello scelto nell'app" segue la scelta fatta in OGD Modern Retro Theme o in
+    OGD Start e cambia al volo, senza ricompilare. Senza una scelta vale Windows 10.
+  $options:
+  - app: Quello scelto nell'app o in OGD Start
+  - win10: Windows 10
+  - win8: Windows 8
+  - win7: Windows 7
+  - winxp: Windows XP
 - piatte: true
   $name: Finestre, dialoghi e menu di Esplora file piatti
-  $description: Angoli squadrati e niente effetto Mica, come Windows 10.
+  $description: >-
+    Niente effetto Mica e angoli del tema: squadrati con Windows 10 e 8,
+    arrotondati con Windows 7 e XP.
 - bordo: true
-  $name: Bordo di 1 pixel nel colore principale
+  $name: Bordo di 1 pixel nel colore del tema
 - istantanee: true
   $name: Finestre senza animazione di apertura e chiusura
 - titolo: true
-  $name: Barra del titolo della finestra attiva nel colore principale
+  $name: Barra del titolo della finestra attiva nel colore del tema
 - ovunque: true
   $name: Anche le altre finestre di explorer.exe con barra del titolo
 - menuClassico: false
@@ -90,11 +103,76 @@ capo da #OGD Productions, GPL-3.0-or-later.
 #include <mutex>
 #include <unordered_set>
 
+// ---------------- the theme (same block in ogd-stile and ogd-menu) ----------------
+// The choice lives in HKCU\Software\OGD\RetroShell\Skin, value "Skin": the app and OGD Start write it, the mod
+// listens to it and changes look at once, with no recompile and no administrator rights.
+
+enum Theme { kWin10, kWin8, kWin7, kWinXp };
+
+static constexpr wchar_t kThemeKey[] = L"Software\\OGD\\RetroShell\\Skin";
+static constexpr wchar_t kThemeSetting[] = L"tema";   // in the single file this setting belongs to no group
+
+static Theme ReadTheme() {
+    static const wchar_t* const ids[] = {L"win10", L"win8", L"win7", L"winxp"};
+    PCWSTR set = Wh_GetStringSetting(kThemeSetting);
+    wchar_t id[16] = {};
+    if (set && *set && wcscmp(set, L"app") != 0) {
+        wcsncpy(id, set, 15);
+    } else {
+        DWORD size = sizeof(id);
+        if (RegGetValueW(HKEY_CURRENT_USER, kThemeKey, L"Skin", RRF_RT_REG_SZ, nullptr, id, &size) != ERROR_SUCCESS) id[0] = 0;
+    }
+    Wh_FreeStringSetting(set);
+    for (int i = 0; i < 4; i++)
+        if (_wcsicmp(id, ids[i]) == 0) return (Theme)i;
+    return kWin10;
+}
+
+static Theme g_theme;
+static HANDLE g_themeStop, g_themeThread;
+static void OnThemeChanged();
+
+static DWORD WINAPI ThemeThread(LPVOID) {
+    HKEY key;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kThemeKey, 0, nullptr, 0, KEY_NOTIFY | KEY_QUERY_VALUE, nullptr, &key, nullptr) != ERROR_SUCCESS)
+        return 0;
+    HANDLE changed = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    HANDLE waits[] = {g_themeStop, changed};
+    while (changed && RegNotifyChangeKeyValue(key, FALSE, REG_NOTIFY_CHANGE_LAST_SET, changed, TRUE) == ERROR_SUCCESS) {
+        // Asked for the notification first, then read: a change in between is never lost.
+        Theme now = ReadTheme();
+        if (now != g_theme) {
+            g_theme = now;
+            OnThemeChanged();
+        }
+        if (WaitForMultipleObjects(2, waits, FALSE, INFINITE) != WAIT_OBJECT_0 + 1) break;
+    }
+    if (changed) CloseHandle(changed);
+    RegCloseKey(key);
+    return 0;
+}
+
+static void StartThemeWatch() {
+    g_themeStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_themeThread = g_themeStop ? CreateThread(nullptr, 0, ThemeThread, nullptr, 0, nullptr) : nullptr;
+}
+
+static void StopThemeWatch() {
+    if (g_themeStop) SetEvent(g_themeStop);
+    if (g_themeThread) {
+        WaitForSingleObject(g_themeThread, INFINITE);
+        CloseHandle(g_themeThread);
+    }
+    if (g_themeStop) CloseHandle(g_themeStop);
+    g_themeStop = g_themeThread = nullptr;
+}
+
 // ---------------- settings ----------------
 
 static bool g_flat, g_border, g_instant, g_title, g_everywhere, g_classicMenu, g_ribbon;
 
 static void LoadSettings() {
+    g_theme = ReadTheme();
     g_flat = Wh_GetIntSetting(L"piatte") != 0;
     g_border = Wh_GetIntSetting(L"bordo") != 0;
     g_instant = Wh_GetIntSetting(L"istantanee") != 0;
@@ -114,7 +192,7 @@ constexpr DWORD kAttrTextColor = 36;         // DWMWA_TEXT_COLOR
 constexpr DWORD kAttrSystemBackdrop = 38;    // DWMWA_SYSTEMBACKDROP_TYPE
 constexpr DWORD kAttrTransitionsOff = 3;     // DWMWA_TRANSITIONS_FORCEDISABLED
 constexpr DWORD kColorDefault = 0xFFFFFFFF;  // DWMWA_COLOR_DEFAULT
-constexpr int kCornerDefault = 0, kCornerDoNotRound = 1;
+constexpr int kCornerDefault = 0, kCornerDoNotRound = 1, kCornerRound = 2, kCornerRoundSmall = 3;
 constexpr int kBackdropAuto = 0, kBackdropNone = 1;
 
 enum class Kind { Ignore, Frame, Popup };
@@ -159,6 +237,20 @@ static DWORD AccentAsColorRef() {
     return RGB((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF);
 }
 
+// How each theme draws the windows (in the order of Theme). kAccent = the user's accent colour, as Windows 10 did.
+constexpr DWORD kAccent = 0xFFFFFFFE;
+struct WindowLook {
+    int corner, popupCorner;
+    DWORD border, caption;
+};
+static const WindowLook kLooks[] = {
+    {kCornerDoNotRound, kCornerDoNotRound, kAccent, kAccent},
+    {kCornerDoNotRound, kCornerDoNotRound, RGB(0x4F, 0xB3, 0xA9), RGB(0x4F, 0xB3, 0xA9)},
+    {kCornerRound, kCornerRoundSmall, RGB(0x7F, 0xA9, 0xCC), RGB(0xA9, 0xCB, 0xE8)},
+    {kCornerRound, kCornerDoNotRound, RGB(0x1C, 0x55, 0xD6), RGB(0x1C, 0x55, 0xD6)},
+};
+static DWORD ThemeColor(DWORD c) { return c == kAccent ? AccentAsColorRef() : c; }
+
 static bool IsDenied(const wchar_t* name) {
     for (const wchar_t* d : kDenyExact)
         if (wcscmp(name, d) == 0) return true;
@@ -191,7 +283,7 @@ static bool IsOurTopLevel(HWND w) {
 static void SetTitleColors(HWND w, bool accent) {
     DWORD caption = kColorDefault, text = kColorDefault;
     if (accent) {
-        caption = AccentAsColorRef();
+        caption = ThemeColor(kLooks[g_theme].caption);
         if (caption != kColorDefault) {
             double luma = 0.299 * GetRValue(caption) + 0.587 * GetGValue(caption) + 0.114 * GetBValue(caption);
             text = luma > 150.0 ? RGB(0, 0, 0) : RGB(255, 255, 255);
@@ -215,13 +307,13 @@ static void ApplyFlat(HWND w) {
     if (!IsOurTopLevel(w)) return;
     Kind kind = ClassifyWindow(w);
     if (kind == Kind::Ignore) return;
-    int corner = kCornerDoNotRound;
+    int corner = kind == Kind::Popup ? kLooks[g_theme].popupCorner : kLooks[g_theme].corner;
     DwmSetWindowAttribute(w, kAttrCornerPreference, &corner, sizeof(corner));
     if (kind == Kind::Frame) {
         int backdrop = kBackdropNone;
         DwmSetWindowAttribute(w, kAttrSystemBackdrop, &backdrop, sizeof(backdrop));
         if (g_border) {
-            DWORD border = AccentAsColorRef();
+            DWORD border = ThemeColor(kLooks[g_theme].border);
             DwmSetWindowAttribute(w, kAttrBorderColor, &border, sizeof(border));
         }
         if (g_instant) {
@@ -269,6 +361,13 @@ static void CALLBACK OnWinEvent(HWINEVENTHOOK, DWORD event, HWND w, LONG obj, LO
     }
 }
 
+static constexpr UINT kMsgTheme = WM_APP + 1;
+
+// On the theme thread: the windows belong to the flat-windows thread, so the work is handed to it.
+static void OnThemeChanged() {
+    if (g_flatThread) PostThreadMessageW(g_flatThreadId, kMsgTheme, 0, 0);
+}
+
 static BOOL CALLBACK OnExistingWindow(HWND w, LPARAM) {
     ApplyFlat(w);
     return TRUE;
@@ -290,6 +389,11 @@ static DWORD WINAPI FlatThread(LPVOID) {
     Wh_Log(L"Finestre piatte attive (bordo=%d, istantanee=%d, titolo=%d, ovunque=%d)", g_border, g_instant, g_title, g_everywhere);
     MSG m;
     while (GetMessageW(&m, nullptr, 0, 0) > 0) {
+        if (!m.hwnd && m.message == kMsgTheme) {
+            EnumWindows(OnExistingWindow, 0);
+            OnForeground(GetForegroundWindow());
+            continue;
+        }
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }
@@ -387,11 +491,13 @@ BOOL Wh_ModInit() {
     if (g_flat) {
         g_flatThread = CreateThread(nullptr, 0, FlatThread, nullptr, 0, &g_flatThreadId);
         if (!g_flatThread) Wh_Log(L"Finestre piatte: thread non avviato (%lu)", GetLastError());
+        StartThemeWatch();
     }
     return TRUE;
 }
 
 void Wh_ModUninit() {
+    StopThemeWatch();
     if (g_flatThread) {
         PostThreadMessageW(g_flatThreadId, WM_QUIT, 0, 0);
         WaitForSingleObject(g_flatThread, 5000);

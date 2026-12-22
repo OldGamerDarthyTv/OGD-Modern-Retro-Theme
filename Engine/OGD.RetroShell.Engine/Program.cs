@@ -56,6 +56,9 @@ namespace OGD.RetroShell.Engine
                         return PatchEngine.Apply(o);
                     case "patch-rimuovi":
                         return PatchEngine.RemoveAll();
+                    // The theme alone, at once: no restore point, no administrator rights, nothing else touched.
+                    case "tema":
+                        return PatchEngine.SetSkin(Arg(args, "--imposta") ?? "", true);
                     case "explorer":
                         return PatchEngine.ExplorerOnly();
                     case "misura":

@@ -10,6 +10,19 @@ permissions:
   contents: read
 
 jobs:
+  windhawk:
+    name: Mod con Windhawk ${{ matrix.tag }} (installa, cambia tema, ripristina)
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ['v1.7.3', '2.0.0-beta.1']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prova del mod
+        shell: pwsh
+        run: ./Tools/CI/Test-Windhawk.ps1 -Tag ${{ matrix.tag }}
+
   script:
     name: Sintassi e analisi degli script
     runs-on: windows-latest

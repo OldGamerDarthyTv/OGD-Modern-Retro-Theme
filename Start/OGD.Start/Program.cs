@@ -67,8 +67,8 @@ namespace OGD.Start
 
             void Toggle()
             {
-                // A new window when the light/dark choice changed: simpler and safer than restyling in place.
-                if (win != null && win.Dark != Theme.Current().Dark) { win.Close(); win = null; }
+                // A new window when the skin or the light/dark choice changed: simpler and safer than restyling in place.
+                if (win != null && !win.IsCurrent) { win.Close(); win = null; }
                 if (win == null) { win = new StartWindow(); if (AppCatalog.Apps.Count > 0) win.AppsLoaded(); }
                 win.Toggle();
             }
@@ -76,6 +76,7 @@ namespace OGD.Start
             app.Startup += (_, _) =>
             {
                 win = new StartWindow();
+                StartWindow.SkinPicked += () => { if (win != null && win.IsVisible) win.Hide(); Toggle(); };
                 AppCatalog.Refresh(() => app.Dispatcher.BeginInvoke(new Action(() => win?.AppsLoaded())));
                 hook = new KeyboardHook(app.Dispatcher, Toggle);
                 if (showNow) Toggle();
@@ -168,6 +169,31 @@ namespace OGD.Start
                 Check("menu_look", look[typeof(System.Windows.Controls.ContextMenu)] is Style && look[typeof(System.Windows.Controls.MenuItem)] is Style
                     && look[System.Windows.Controls.MenuItem.SeparatorStyleKey] is Style);
                 s.Close(); p.Close();
+                // The four skins: built, laid out and (with OGD_START_SHOTS) drawn to a PNG each. Nothing is shown.
+                string shots = Environment.GetEnvironmentVariable("OGD_START_SHOTS");
+                foreach (var (skin, id, _) in SkinChoice.All)
+                {
+                    var w = new StartWindow(Theme.For(skin)); w.AppsLoaded(); w.MenuLookForTest();
+                    var root = (FrameworkElement)w.Content;
+                    root.Measure(new Size(w.Width, w.Height)); root.Arrange(new Rect(0, 0, w.Width, w.Height)); root.UpdateLayout();
+                    Check("skin_" + id, root.ActualWidth > 0 && root.ActualHeight > 0);
+                    if (!string.IsNullOrEmpty(shots))
+                    {
+                        var v = new System.Windows.Media.DrawingVisual();
+                        using (var dc = v.RenderOpen())
+                        {
+                            var rc = new Rect(0, 0, w.Width, w.Height);
+                            dc.DrawRectangle(w.Background, null, rc);
+                            dc.DrawRectangle(new System.Windows.Media.VisualBrush(root), null, rc);
+                        }
+                        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)w.Width, (int)w.Height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                        bmp.Render(v);
+                        var enc = new System.Windows.Media.Imaging.PngBitmapEncoder(); enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+                        Directory.CreateDirectory(shots);
+                        using var fs = File.Create(Path.Combine(shots, "start-" + id + ".png")); enc.Save(fs);
+                    }
+                    w.Close();
+                }
             }
             catch (Exception ex) { Check("windows_built", false, ex.Message); }
 

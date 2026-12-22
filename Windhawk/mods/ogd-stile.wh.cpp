@@ -53,8 +53,19 @@ Scritto da #OGD Productions, GPL-3.0-or-later.
 
 // ==WindhawkModSettings==
 /*
+- tema: app
+  $name: Tema
+  $description: >-
+    "Quello scelto nell'app" segue la scelta fatta in OGD Modern Retro Theme o in
+    OGD Start e cambia al volo, senza ricompilare. Senza una scelta vale Windows 10.
+  $options:
+  - app: Quello scelto nell'app o in OGD Start
+  - win10: Windows 10
+  - win8: Windows 8
+  - win7: Windows 7
+  - winxp: Windows XP
 - variante: scuro
-  $name: Colori della barra
+  $name: Colori della barra (solo tema Windows 10)
   $options:
   - scuro: Scuro
   - chiaro: Chiaro
@@ -99,33 +110,164 @@ Scritto da #OGD Productions, GPL-3.0-or-later.
 
 #include <cstdio>
 #include <cwchar>
+#include <iterator>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+// ---------------- the theme (same block in ogd-stile and ogd-menu) ----------------
+// The choice lives in HKCU\Software\OGD\RetroShell\Skin, value "Skin": the app and OGD Start write it, the mod
+// listens to it and changes look at once, with no recompile and no administrator rights.
+
+enum Theme { kWin10, kWin8, kWin7, kWinXp };
+
+static constexpr wchar_t kThemeKey[] = L"Software\\OGD\\RetroShell\\Skin";
+static constexpr wchar_t kThemeSetting[] = L"tema";   // in the single file this setting belongs to no group
+
+static Theme ReadTheme() {
+    static const wchar_t* const ids[] = {L"win10", L"win8", L"win7", L"winxp"};
+    PCWSTR set = Wh_GetStringSetting(kThemeSetting);
+    wchar_t id[16] = {};
+    if (set && *set && wcscmp(set, L"app") != 0) {
+        wcsncpy(id, set, 15);
+    } else {
+        DWORD size = sizeof(id);
+        if (RegGetValueW(HKEY_CURRENT_USER, kThemeKey, L"Skin", RRF_RT_REG_SZ, nullptr, id, &size) != ERROR_SUCCESS) id[0] = 0;
+    }
+    Wh_FreeStringSetting(set);
+    for (int i = 0; i < 4; i++)
+        if (_wcsicmp(id, ids[i]) == 0) return (Theme)i;
+    return kWin10;
+}
+
+static Theme g_theme;
+static HANDLE g_themeStop, g_themeThread;
+static void OnThemeChanged();
+
+static DWORD WINAPI ThemeThread(LPVOID) {
+    HKEY key;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kThemeKey, 0, nullptr, 0, KEY_NOTIFY | KEY_QUERY_VALUE, nullptr, &key, nullptr) != ERROR_SUCCESS)
+        return 0;
+    HANDLE changed = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    HANDLE waits[] = {g_themeStop, changed};
+    while (changed && RegNotifyChangeKeyValue(key, FALSE, REG_NOTIFY_CHANGE_LAST_SET, changed, TRUE) == ERROR_SUCCESS) {
+        // Asked for the notification first, then read: a change in between is never lost.
+        Theme now = ReadTheme();
+        if (now != g_theme) {
+            g_theme = now;
+            OnThemeChanged();
+        }
+        if (WaitForMultipleObjects(2, waits, FALSE, INFINITE) != WAIT_OBJECT_0 + 1) break;
+    }
+    if (changed) CloseHandle(changed);
+    RegCloseKey(key);
+    return 0;
+}
+
+static void StartThemeWatch() {
+    g_themeStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_themeThread = g_themeStop ? CreateThread(nullptr, 0, ThemeThread, nullptr, 0, nullptr) : nullptr;
+}
+
+static void StopThemeWatch() {
+    if (g_themeStop) SetEvent(g_themeStop);
+    if (g_themeThread) {
+        WaitForSingleObject(g_themeThread, INFINITE);
+        CloseHandle(g_themeThread);
+    }
+    if (g_themeStop) CloseHandle(g_themeStop);
+    g_themeStop = g_themeThread = nullptr;
+}
+
 // ---------------- stili #OGD ----------------
 // target: a chain of "Type#Name" joined by " > " (each one the direct parent of the next). A short type
 // ("Grid") matches the full one ("Windows.UI.Xaml.Controls.Grid"). styles: "Property=Value; ...".
-// $fondo and $bordo are the colours of the chosen variant.
+// $fondo and $bordo are the colours of the chosen variant (Windows 10). A brush is one colour or a vertical
+// gradient: "grad #RRGGBB@0 #RRGGBB@0.5 #RRGGBB@1".
 
 struct StyleRule {
     const wchar_t* target;
     const wchar_t* styles;
 };
 
-static const StyleRule kTaskbarRules[] = {
-    {L"Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid > Rectangle#BackgroundFill",
-     L"Fill=$fondo"},
+#define OGD_BAR L"Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid > Rectangle#BackgroundFill"
+#define OGD_START L"ExperienceToggleButton#LaunchListButton > TaskListButtonPanel#ExperienceToggleButtonRootPanel > Border#BackgroundElement"
+
+// Windows 10: flat and square. The highlight of the buttons fills the button, the line under open apps is thin and
+// as wide as the button (names read from the tree of build 26300 with the "albero" option).
+static const StyleRule kRulesWin10[] = {
+    {OGD_BAR, L"Fill=$fondo"},
     {L"Rectangle#BackgroundStroke", L"Fill=$bordo"},
     {L"MenuFlyoutPresenter", L"CornerRadius=0"},
     {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=0"},
-    // Windows 10: the highlight of the taskbar buttons is square and fills the button (names read from the
-    // tree of build 26300 with the "albero" option).
     {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=0; Margin=0"},
     {L"Border#BackgroundBorder", L"CornerRadius=0"},
-    // Windows 10: the line under open apps is flat, thin and as wide as the button.
     {L"Rectangle#RunningIndicator", L"RadiusX=0; RadiusY=0; Height=2; MinWidth=38; VerticalAlignment=Bottom"},
+};
+
+// Windows 8: one full colour, square, white line.
+static const StyleRule kRulesWin8[] = {
+    {OGD_BAR, L"Fill=#2B867D"},
+    {L"Rectangle#BackgroundStroke", L"Fill=#2B867D"},
+    {L"MenuFlyoutPresenter", L"CornerRadius=0"},
+    {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=0"},
+    {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=0; Margin=0"},
+    {L"Border#BackgroundBorder", L"CornerRadius=0"},
+    {OGD_START, L"CornerRadius=0; Margin=0; Background=#0A4A45"},
+    {L"Rectangle#RunningIndicator", L"RadiusX=0; RadiusY=0; Height=3; MinWidth=38; VerticalAlignment=Bottom; Fill=#E8FFFC"},
+    {L"TextBlock#TimeInnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#DateInnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#InnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#LabelControl", L"Foreground=#FFFFFF"},
+};
+
+// Windows 7: a glass look drawn with a gradient (light on top, dark in the middle), round Start button.
+static const StyleRule kRulesWin7[] = {
+    {OGD_BAR, L"Fill=grad #5B89B0@0 #2F5F86@0.45 #1F4666@0.5 #173650@1"},
+    {L"Rectangle#BackgroundStroke", L"Fill=#8FB6D6"},
+    {L"MenuFlyoutPresenter", L"CornerRadius=4"},
+    {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=3"},
+    {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=3; Margin=1,2"},
+    {L"Border#BackgroundBorder", L"CornerRadius=3"},
+    {OGD_START, L"CornerRadius=20; Width=40; Height=40; HorizontalAlignment=Center; VerticalAlignment=Center; "
+                L"BorderThickness=1; BorderBrush=#B9D6EE; Background=grad #7FB2DC@0 #2C6EA6@0.5 #14507F@0.52 #3C8CC8@1"},
+    {L"Rectangle#RunningIndicator", L"RadiusX=1; RadiusY=1; Height=3; MinWidth=34; VerticalAlignment=Bottom; Fill=#BFE4FF"},
+    {L"TextBlock#TimeInnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#DateInnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#InnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#LabelControl", L"Foreground=#FFFFFF"},
+};
+
+// Windows XP: blue bar, green Start button rounded on the right, light blue clock area.
+static const StyleRule kRulesWinXp[] = {
+    {OGD_BAR, L"Fill=grad #4A86F0@0 #2F66DA@0.12 #2A5FD4@0.85 #1F50C8@1"},
+    {L"Rectangle#BackgroundStroke", L"Fill=#7FAAF7"},
+    {L"MenuFlyoutPresenter", L"CornerRadius=0"},
+    {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=0"},
+    {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=3; Margin=1,4"},
+    {L"Border#BackgroundBorder", L"CornerRadius=3"},
+    {OGD_START, L"CornerRadius=0,14,14,0; Margin=0; Background=grad #6CC26C@0 #3C9A3C@0.2 #3C9A3C@0.8 #2A7A2A@1"},
+    {L"#SystemTrayFrameGrid", L"Background=grad #4FB4F2@0 #1A8FE0@0.15 #1A8FE0@0.85 #1278C4@1"},
+    {L"Rectangle#RunningIndicator", L"RadiusX=1; RadiusY=1; Height=3; MinWidth=34; VerticalAlignment=Bottom; Fill=#CFE0F7"},
+    {L"TextBlock#TimeInnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#DateInnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#InnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#LabelControl", L"Foreground=#FFFFFF"},
+};
+
+struct RuleTable {
+    const StyleRule* rules;
+    size_t count;
+};
+
+// In the order of Theme.
+static const RuleTable kThemeRules[] = {
+    {kRulesWin10, std::size(kRulesWin10)},
+    {kRulesWin8, std::size(kRulesWin8)},
+    {kRulesWin7, std::size(kRulesWin7)},
+    {kRulesWinXp, std::size(kRulesWinXp)},
 };
 
 // New elements, added next to the target (in the same panel). $logo is the colour of the variant.
@@ -192,14 +334,21 @@ struct Rule {
     std::vector<Setter> setters;
 };
 
-static std::vector<Rule> g_rules;
 
 struct Insert {
     std::vector<Segment> chain;
     std::wstring name, markup;
 };
 
-static std::vector<Insert> g_inserts;
+// The parsed rules of the theme in use. Replaced as a whole when the theme changes: whoever is using the old set keeps
+// it alive until done.
+struct RuleSet {
+    std::vector<Rule> rules;
+    std::vector<Insert> inserts;
+};
+
+static std::shared_ptr<const RuleSet> g_set;            // under g_treeLock
+static std::vector<std::vector<Segment>> g_allChains;   // targets of every theme: the elements worth remembering
 static bool g_dumpTree;
 static bool g_startOgd;
 
@@ -227,48 +376,59 @@ static std::wstring Expand(std::wstring v, const Variant& var) {
     return v;
 }
 
-static void LoadSettings() {
+static std::vector<Segment> ParseChain(const wchar_t* target) {
+    std::vector<Segment> chain;
+    for (auto& seg : Split(target, L">")) {
+        size_t hash = seg.find(L'#');
+        chain.push_back(hash == std::wstring::npos ? Segment{seg, L""}
+                                                   : Segment{seg.substr(0, hash), seg.substr(hash + 1)});
+    }
+    return chain;
+}
+
+static std::shared_ptr<const RuleSet> BuildRules(Theme theme) {
     PCWSTR id = Wh_GetStringSetting(L"variante");
     const Variant* var = &kVariants[0];
     for (auto& v : kVariants)
         if (id && wcscmp(id, v.id) == 0) var = &v;
     Wh_FreeStringSetting(id);
-    g_dumpTree = Wh_GetIntSetting(L"albero") != 0;
-    g_startOgd = Wh_GetIntSetting(L"startOgd") != 0;
 
-    auto parseChain = [](const wchar_t* target) {
-        std::vector<Segment> chain;
-        for (auto& seg : Split(target, L">")) {
-            size_t hash = seg.find(L'#');
-            chain.push_back(hash == std::wstring::npos ? Segment{seg, L""}
-                                                       : Segment{seg.substr(0, hash), seg.substr(hash + 1)});
-        }
-        return chain;
-    };
-    g_inserts.clear();
-    for (auto& ins : kInserts) g_inserts.push_back({parseChain(ins.target), ins.name, Expand(ins.markup, *var)});
-    g_rules.clear();
+    auto set = std::make_shared<RuleSet>();
+    for (auto& ins : kInserts) set->inserts.push_back({ParseChain(ins.target), ins.name, Expand(ins.markup, *var)});
     std::wstring logo = LogoUri();
     if (!logo.empty()) {
-        g_inserts.push_back({parseChain(kLogoTarget), L"OGDStartLogo",
-                             L"<Image xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' Name='OGDStartLogo'"
-                             L" Width='26' Height='26' Stretch='Uniform' HorizontalAlignment='Center' VerticalAlignment='Center'"
-                             L" IsHitTestVisible='False' Source='" + logo + L"'/>"});
+        set->inserts.push_back({ParseChain(kLogoTarget), L"OGDStartLogo",
+                                L"<Image xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' Name='OGDStartLogo'"
+                                L" Width='26' Height='26' Stretch='Uniform' HorizontalAlignment='Center' VerticalAlignment='Center'"
+                                L" IsHitTestVisible='False' Source='" + logo + L"'/>"});
         Rule hide;
-        hide.chain = parseChain(kLogoTarget);
+        hide.chain = ParseChain(kLogoTarget);
         hide.setters.push_back({L"Visibility", L"Collapsed"});
-        g_rules.push_back(std::move(hide));
+        set->rules.push_back(std::move(hide));
     }
-    for (auto& r : kTaskbarRules) {
+    const RuleTable& table = kThemeRules[theme];
+    for (size_t i = 0; i < table.count; i++) {
         Rule rule;
-        rule.chain = parseChain(r.target);
-        for (auto& st : Split(r.styles, L";")) {
+        rule.chain = ParseChain(table.rules[i].target);
+        for (auto& st : Split(table.rules[i].styles, L";")) {
             size_t eq = st.find(L'=');
             if (eq != std::wstring::npos)
                 rule.setters.push_back({Trim(st.substr(0, eq)), Expand(Trim(st.substr(eq + 1)), *var)});
         }
-        g_rules.push_back(std::move(rule));
+        set->rules.push_back(std::move(rule));
     }
+    return set;
+}
+
+static void LoadSettings() {
+    g_dumpTree = Wh_GetIntSetting(L"albero") != 0;
+    g_startOgd = Wh_GetIntSetting(L"startOgd") != 0;
+    g_theme = ReadTheme();
+    g_set = BuildRules(g_theme);
+    g_allChains.clear();
+    g_allChains.push_back(ParseChain(kLogoTarget));
+    for (auto& table : kThemeRules)
+        for (size_t i = 0; i < table.count; i++) g_allChains.push_back(ParseChain(table.rules[i].target));
 }
 
 // ---------------- the tree the engine has seen ----------------
@@ -375,19 +535,36 @@ static std::vector<double> Numbers(const std::wstring& v) {
     return out;
 }
 
+// #RRGGBB or #AARRGGBB.
+static bool ParseColor(const std::wstring& v, winrt::Windows::UI::Color& c) {
+    if ((v.size() != 7 && v.size() != 9) || v[0] != L'#') return false;
+    unsigned long x = wcstoul(v.c_str() + 1, nullptr, 16);
+    c.A = v.size() == 9 ? (uint8_t)(x >> 24) : 255;
+    c.R = (uint8_t)(x >> 16);
+    c.G = (uint8_t)(x >> 8);
+    c.B = (uint8_t)x;
+    return true;
+}
+
 static wf::IInspectable MakeValue(Kind k, const std::wstring& v) {
     switch (k) {
         case Kind::Brush: {
             winrt::Windows::UI::Color c{0, 0, 0, 0};
-            if (v.size() == 7 || v.size() == 9) {
-                unsigned long x = wcstoul(v.c_str() + 1, nullptr, 16);
-                c.A = v.size() == 9 ? (uint8_t)(x >> 24) : 255;
-                c.R = (uint8_t)(x >> 16);
-                c.G = (uint8_t)(x >> 8);
-                c.B = (uint8_t)x;
-            } else if (v != L"Transparent") {
-                return nullptr;
+            if (v.rfind(L"grad ", 0) == 0) {
+                wux::Media::LinearGradientBrush brush;
+                brush.StartPoint({0, 0});
+                brush.EndPoint({0, 1});
+                for (auto& part : Split(v.substr(5), L" ")) {
+                    size_t at = part.find(L'@');
+                    if (at == std::wstring::npos || !ParseColor(part.substr(0, at), c)) return nullptr;
+                    wux::Media::GradientStop stop;
+                    stop.Color(c);
+                    stop.Offset(_wtof(part.c_str() + at + 1));
+                    brush.GradientStops().Append(stop);
+                }
+                return brush;
             }
+            if (v != L"Transparent" && !ParseColor(v, c)) return nullptr;
             return wux::Media::SolidColorBrush(c);
         }
         case Kind::Corner: {
@@ -499,9 +676,9 @@ static void RemoveAdded() {
     }
     for (auto& a : list) {
         if (!a.dispatcher) continue;
-        HANDLE done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        std::shared_ptr<void> done(CreateEventW(nullptr, TRUE, FALSE, nullptr), CloseHandle);
         try {
-            a.dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [&a, done] {
+            a.dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [a, done] {
                 try {
                     if (auto panel = a.panel.get()) {
                         uint32_t i;
@@ -509,12 +686,11 @@ static void RemoveAdded() {
                     }
                 } catch (...) {
                 }
-                SetEvent(done);
+                SetEvent(done.get());
             });
-            WaitForSingleObject(done, 5000);
+            WaitForSingleObject(done.get(), 5000);
         } catch (...) {
         }
-        CloseHandle(done);
     }
 }
 
@@ -654,8 +830,8 @@ static bool IsStartPanel(InstanceHandle handle, const Node& n) {
     return false;
 }
 
-static void RestoreAll() {
-    UnhookStartButtons();
+// Puts back every value and element of ours (the click on the Start button is not part of the look: it stays).
+static void RestoreLook() {
     RemoveAdded();
     std::vector<Applied> list;
     {
@@ -665,31 +841,104 @@ static void RestoreAll() {
     // Each element is restored on its own UI thread; we wait for every thread before the DLL goes away.
     while (!list.empty()) {
         auto dispatcher = list.back().dispatcher;
-        std::vector<Applied> batch, rest;
-        for (auto& a : list) (a.dispatcher == dispatcher ? batch : rest).push_back(std::move(a));
+        // The job owns its list: if the thread is busy and we stop waiting, it still works on valid data.
+        auto batch = std::make_shared<std::vector<Applied>>();
+        std::vector<Applied> rest;
+        for (auto& a : list) (a.dispatcher == dispatcher ? *batch : rest).push_back(std::move(a));
         list.swap(rest);
         if (!dispatcher) continue;
-        HANDLE done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        std::shared_ptr<void> done(CreateEventW(nullptr, TRUE, FALSE, nullptr), CloseHandle);
         try {
-            auto op = dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [&batch, done] {
-                for (size_t i = batch.size(); i-- > 0;) {
+            dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [batch, done] {
+                for (size_t i = batch->size(); i-- > 0;) {
+                    auto& a = (*batch)[i];
                     try {
-                        auto o = batch[i].element.get();
+                        auto o = a.element.get();
                         if (!o) continue;
-                        if (batch[i].previous == wux::DependencyProperty::UnsetValue())
-                            o.ClearValue(batch[i].property);
+                        if (a.previous == wux::DependencyProperty::UnsetValue())
+                            o.ClearValue(a.property);
                         else
-                            o.SetValue(batch[i].property, batch[i].previous);
+                            o.SetValue(a.property, a.previous);
                     } catch (...) {
                     }
                 }
-                SetEvent(done);
+                SetEvent(done.get());
             });
-            if (WaitForSingleObject(done, 5000) != WAIT_OBJECT_0) Wh_Log(L"ripristino: thread dell'interfaccia occupato");
+            if (WaitForSingleObject(done.get(), 5000) != WAIT_OBJECT_0) Wh_Log(L"ripristino: thread dell'interfaccia occupato");
         } catch (...) {
         }
-        CloseHandle(done);
     }
+}
+
+static void RestoreAll() {
+    UnhookStartButtons();
+    RestoreLook();
+}
+
+// ---------------- theme change on the fly ----------------
+
+// The elements that some theme styles, remembered when XAML shows them: a new theme is applied to these.
+struct Known {
+    winrt::weak_ref<wux::DependencyObject> element;
+    winrt::Windows::UI::Core::CoreDispatcher dispatcher{nullptr};
+};
+
+static std::unordered_map<InstanceHandle, Known> g_known;   // under g_treeLock
+
+// Rules and inserts of the theme in use for one element. Called with g_treeLock held.
+static void FindHits(const RuleSet& set, InstanceHandle handle, std::vector<const Rule*>& hits, std::vector<const Insert*>& inserts) {
+    for (auto& r : set.rules)
+        if (RuleMatches(r, handle)) hits.push_back(&r);
+    for (auto& ins : set.inserts)
+        if (ChainMatches(ins.chain, handle)) inserts.push_back(&ins);
+}
+
+// On the theme thread. The new rules go in first: elements born from here on already get them.
+static void OnThemeChanged() {
+    auto set = BuildRules(g_theme);
+    {
+        std::lock_guard<std::mutex> lock(g_treeLock);
+        g_set = set;
+    }
+    RestoreLook();
+    std::vector<std::pair<InstanceHandle, Known>> list;
+    {
+        std::lock_guard<std::mutex> lock(g_treeLock);
+        for (auto& k : g_known) list.push_back(k);
+    }
+    // One job for each UI thread. The job owns all it uses: it is safe even if we stop waiting for it.
+    while (!list.empty()) {
+        auto dispatcher = list.back().second.dispatcher;
+        auto batch = std::make_shared<std::vector<std::pair<InstanceHandle, Known>>>();
+        std::vector<std::pair<InstanceHandle, Known>> rest;
+        for (auto& k : list) (k.second.dispatcher == dispatcher ? *batch : rest).push_back(k);
+        list.swap(rest);
+        if (!dispatcher) continue;
+        std::shared_ptr<void> done(CreateEventW(nullptr, TRUE, FALSE, nullptr), CloseHandle);
+        try {
+            dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [batch, set, done] {
+                for (auto& [handle, known] : *batch) {
+                    try {
+                        auto o = known.element.get();
+                        if (!o) continue;
+                        std::vector<const Rule*> hits;
+                        std::vector<const Insert*> inserts;
+                        {
+                            std::lock_guard<std::mutex> lock(g_treeLock);
+                            FindHits(*set, handle, hits, inserts);
+                        }
+                        for (auto* r : hits) ApplySetters(o, *r);
+                        for (auto* ins : inserts) InsertNextTo(o, *ins);
+                    } catch (...) {
+                    }
+                }
+                SetEvent(done.get());
+            });
+            if (WaitForSingleObject(done.get(), 5000) != WAIT_OBJECT_0) Wh_Log(L"tema: thread dell'interfaccia occupato");
+        } catch (...) {
+        }
+    }
+    Wh_Log(L"tema applicato: %d", (int)g_theme);
 }
 
 // ---------------- diagnosis: the tree, written to a file ----------------
@@ -771,27 +1020,33 @@ public:
             if (mutation == Remove) {
                 std::lock_guard<std::mutex> lock(g_treeLock);
                 g_tree.erase(element.Handle);
+                g_known.erase(element.Handle);
                 return S_OK;
             }
             Node n{relation.Parent, element.Type ? element.Type : L"", element.Name ? element.Name : L""};
             std::vector<const Rule*> hits;
             std::vector<const Insert*> inserts;
-            bool startPanel = false;
+            bool startPanel = false, known = false;
+            std::shared_ptr<const RuleSet> set;   // keeps hits and inserts valid
             {
                 std::lock_guard<std::mutex> lock(g_treeLock);
                 g_tree[element.Handle] = n;
                 if (g_dumpTree) DumpLine(element.Handle, n);
-                for (auto& r : g_rules)
-                    if (RuleMatches(r, element.Handle)) hits.push_back(&r);
-                for (auto& ins : g_inserts)
-                    if (ChainMatches(ins.chain, element.Handle)) inserts.push_back(&ins);
+                set = g_set;
+                if (set) FindHits(*set, element.Handle, hits, inserts);
+                for (auto& chain : g_allChains)
+                    if (ChainMatches(chain, element.Handle)) { known = true; break; }
                 startPanel = IsStartPanel(element.Handle, n);
             }
-            if ((hits.empty() && inserts.empty() && !startPanel) || !g_diag) return S_OK;
+            if ((hits.empty() && inserts.empty() && !startPanel && !known) || !g_diag) return S_OK;
             winrt::com_ptr<IInspectable> insp;
             if (FAILED(g_diag->GetIInspectableFromHandle(element.Handle, insp.put()))) return S_OK;
             auto o = insp.try_as<wux::DependencyObject>();
             if (!o) return S_OK;
+            if (known) {
+                std::lock_guard<std::mutex> lock(g_treeLock);
+                g_known[element.Handle] = {winrt::make_weak(o), o.Dispatcher()};
+            }
             for (auto* r : hits) ApplySetters(o, *r);
             for (auto* ins : inserts) InsertNextTo(o, *ins);
             if (startPanel) HookStartButton(o);
@@ -954,10 +1209,12 @@ BOOL Wh_ModInit() {
     LoadSettings();
     g_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_thread = g_stop ? CreateThread(nullptr, 0, ConnectThread, nullptr, 0, nullptr) : nullptr;
+    StartThemeWatch();
     return g_thread != nullptr;
 }
 
 void Wh_ModUninit() {
+    StopThemeWatch();
     if (g_stop) SetEvent(g_stop);
     if (g_thread) {
         WaitForSingleObject(g_thread, INFINITE);
@@ -974,6 +1231,8 @@ void Wh_ModUninit() {
     {
         std::lock_guard<std::mutex> lock(g_treeLock);
         g_tree.clear();
+        g_known.clear();
+        g_set = nullptr;
         CloseDump();
     }
     if (g_stop) CloseHandle(g_stop);

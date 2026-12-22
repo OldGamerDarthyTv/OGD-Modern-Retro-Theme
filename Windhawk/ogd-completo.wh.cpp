@@ -1,7 +1,7 @@
 // ==WindhawkMod==
 // @id              ogd-completo
 // @name            OGD Modern Retro Theme
-// @description     Il tema #OGD per Windows 11 in un mod solo: barra e Start in stile Windows 10, finestre e menu squadrati, menu classico, orologio sul desktop, dischi e volume #OGD
+// @description     Il tema #OGD per Windows 11 in un mod solo: quattro temi (Windows 10, 8, 7 e XP) per barra, Start e finestre, menu classico, orologio sul desktop, dischi e volume #OGD
 // @version         1.0.0.8-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
@@ -18,7 +18,7 @@
 # OGD Modern Retro Theme
 
 Il tema **#OGD** per Windows 11, tutto in **un solo mod**: riporta l'aspetto
-ordinato di **Windows 10** (barra, pulsante Start, finestre squadrate) e ci
+di **Windows 10, 8, 7 o XP** (barra, pulsante Start, finestre), a scelta, e ci
 aggiunge gli strumenti #OGD (orologio sul desktop con CPU e RAM, quadrante dei
 dischi, volume a quadrante). Fa anche quello per cui prima serviva la DLL di
 OGD RetroShell: menu e finestre di Esplora file piatti, menu contestuale
@@ -42,11 +42,28 @@ ogni cosa torna com'era.
 | Barra | explorer.exe, solo il processo della barra | CPU, RAM e spazio dei dischi sulla barra (spenta di partenza) |
 | Orologio sul desktop | explorer.exe, solo il processo della barra | Ora, data in italiano, CPU, RAM e spazio dei dischi |
 | Volume | explorer.exe, solo il processo della barra | Icona del volume a quadrante: rotellina, clic = mixer, clic destro = muto |
-| Stile | explorer.exe, solo il processo della barra | Barra e pulsante Start in stile Windows 10, logo #OGD, Start che apre OGD Start |
+| Stile | explorer.exe, solo il processo della barra | Barra e pulsante Start nel tema scelto, logo #OGD, Start che apre OGD Start |
 | Menu ed Esplora file | explorer.exe | Finestre, dialoghi e menu piatti; menu contestuale classico; barra multifunzione |
 
 Il mod entra **solo** in `dwm.exe` (per le finestre) e in `explorer.exe`:
 nessun altro programma e nessun gioco viene toccato.
+
+## I quattro temi
+La voce **Tema**, in cima alle impostazioni, vale per la barra e per le finestre
+di Esplora risorse. Di partenza segue la scelta fatta nell'app o in OGD Start e
+**cambia al volo**, senza ricompilare e senza riavviare niente.
+
+| Tema | Barra | Finestre di explorer.exe |
+|---|---|---|
+| Windows 10 | piatta: scura, chiara oppure nera e oro #OGD | squadrate, titolo nel colore principale |
+| Windows 8 | verde acqua a tinta unita | squadrate, bordo e titolo verde acqua |
+| Windows 7 | sfumatura blu a effetto vetro, Start rotondo | arrotondate, titolo celeste |
+| Windows XP | blu, Start verde, zona dell'orologio celeste | arrotondate, titolo blu |
+
+I disegni sono originali #OGD, ispirati all'epoca. Limiti: il titolo ha una tinta
+unita (non un vero vetro) e i pulsanti delle finestre restano quelli di Windows 11.
+Il menu Start abbinato, a due colonne per 7 e XP, è **OGD Start**, che arriva con l'app.
+Funziona con Windhawk 1.7.3 e con la 2.0.
 
 ## 1. Finestre (angoli e bordi)
 Cambia angoli e bordi delle finestre di **tutti** i programmi nel punto in cui
@@ -111,9 +128,9 @@ Windows 11 mette le icone nuove tra quelle nascoste (la freccina): per vederla
 sempre, trascinala sulla barra. L'icona del volume di Windows resta: questa è
 un'icona in più.
 
-## 6. Stile (barra e Start in stile Windows 10)
-Il motore di stile #OGD cambia l'aspetto della barra di Windows 11 per
-avvicinarla a Windows 10:
+## 6. Stile (barra e pulsante Start)
+Il motore di stile #OGD ridisegna la barra di Windows 11 nel tema scelto.
+Con il tema Windows 10:
 - fondo della barra **scuro**, **chiaro** oppure **nero e oro #OGD**;
 - pulsanti della barra con l'evidenziazione **quadrata** che riempie il
   pulsante; menu e suggerimenti con angoli squadrati;
@@ -134,14 +151,14 @@ proprietà com'era. L'opzione *Salva la struttura della barra* serve solo per le
 ## 7. Menu ed Esplora file (senza DLL)
 Prende il posto della vecchia DLL di OGD RetroShell (`C:\Windows\dxgi.dll`):
 fa le stesse cose da dentro Windhawk, e spegnendo la parte tutto torna com'era.
-- **Finestre piatte** (finestre di explorer.exe): angoli **squadrati** e niente
+- **Finestre piatte** (finestre di explorer.exe): angoli del **tema** e niente
   effetto **Mica** per Esplora file, i dialoghi (Proprietà, Esegui, conferme) e
   la finestra di copia; angoli squadrati anche per **menu**, suggerimenti ed
   elenchi a discesa. Funziona anche senza l'inserimento nei processi critici,
   perché lavora dentro explorer.exe e non in dwm.exe.
-- A scelta: bordo di 1 pixel nel **colore principale** (come Windows 10),
+- A scelta: bordo di 1 pixel nel **colore del tema**,
   finestre **senza animazione** di apertura e chiusura, barra del titolo della
-  finestra attiva nel colore principale, e le stesse regole per **tutte** le
+  finestra attiva nel colore del tema, e le stesse regole per **tutte** le
   altre finestre di explorer.exe con barra del titolo.
 - **Menu contestuale classico** (spento di partenza): con il tasto destro si apre
   subito il menu completo di Windows 10, senza "Mostra altre opzioni".
@@ -197,6 +214,17 @@ ufficiale di Windhawk (Ramen Software).
 
 // ==WindhawkModSettings==
 /*
+- tema: app
+  $name: Tema
+  $description: >-
+    "Quello scelto nell'app" segue la scelta fatta in OGD Modern Retro Theme o in
+    OGD Start e cambia al volo, senza ricompilare. Senza una scelta vale Windows 10.
+  $options:
+  - app: Quello scelto nell'app o in OGD Start
+  - win10: Windows 10
+  - win8: Windows 8
+  - win7: Windows 7
+  - winxp: Windows XP
 - finestre:
   - attivo: true
     $name: Attiva questa parte
@@ -300,7 +328,7 @@ ufficiale di Windhawk (Ramen Software).
   - attivo: true
     $name: Attiva questa parte
   - variante: scuro
-    $name: Colori della barra
+    $name: Colori della barra (solo tema Windows 10)
     $options:
     - scuro: Scuro
     - chiaro: Chiaro
@@ -318,19 +346,21 @@ ufficiale di Windhawk (Ramen Software).
     $description: >-
       Scrive in %LOCALAPPDATA%\OGD\RetroShell\Stile l'elenco degli elementi che
       il motore vede. Serve solo per le prove.
-  $name: Stile Windows 10 della barra (motore OGD)
+  $name: Stile della barra nel tema scelto (motore OGD)
 - menu:
   - attivo: true
     $name: Attiva questa parte
   - piatte: true
     $name: Finestre, dialoghi e menu di Esplora file piatti
-    $description: Angoli squadrati e niente effetto Mica, come Windows 10.
+    $description: >-
+      Niente effetto Mica e angoli del tema: squadrati con Windows 10 e 8,
+      arrotondati con Windows 7 e XP.
   - bordo: true
-    $name: Bordo di 1 pixel nel colore principale
+    $name: Bordo di 1 pixel nel colore del tema
   - istantanee: true
     $name: Finestre senza animazione di apertura e chiusura
   - titolo: true
-    $name: Barra del titolo della finestra attiva nel colore principale
+    $name: Barra del titolo della finestra attiva nel colore del tema
   - ovunque: true
     $name: Anche le altre finestre di explorer.exe con barra del titolo
   - menuClassico: false
@@ -358,6 +388,7 @@ ufficiale di Windhawk (Ramen Software).
 #include <endpointvolume.h>
 #include <gdiplus/gdiplus.h>
 #include <iterator>
+#include <memory>
 #include <mmdeviceapi.h>
 #include <mutex>
 #include <objbase.h>
@@ -1835,28 +1866,157 @@ namespace Stile {
 
 
 
+// ---------------- the theme (same block in ogd-stile and ogd-menu) ----------------
+// The choice lives in HKCU\Software\OGD\RetroShell\Skin, value "Skin": the app and OGD Start write it, the mod
+// listens to it and changes look at once, with no recompile and no administrator rights.
+
+enum Theme { kWin10, kWin8, kWin7, kWinXp };
+
+static constexpr wchar_t kThemeKey[] = L"Software\\OGD\\RetroShell\\Skin";
+static constexpr wchar_t kThemeSetting[] = L"tema";   // in the single file this setting belongs to no group
+
+static Theme ReadTheme() {
+    static const wchar_t* const ids[] = {L"win10", L"win8", L"win7", L"winxp"};
+    PCWSTR set = Wh_GetStringSetting(kThemeSetting);
+    wchar_t id[16] = {};
+    if (set && *set && wcscmp(set, L"app") != 0) {
+        wcsncpy(id, set, 15);
+    } else {
+        DWORD size = sizeof(id);
+        if (RegGetValueW(HKEY_CURRENT_USER, kThemeKey, L"Skin", RRF_RT_REG_SZ, nullptr, id, &size) != ERROR_SUCCESS) id[0] = 0;
+    }
+    Wh_FreeStringSetting(set);
+    for (int i = 0; i < 4; i++)
+        if (_wcsicmp(id, ids[i]) == 0) return (Theme)i;
+    return kWin10;
+}
+
+static Theme g_theme;
+static HANDLE g_themeStop, g_themeThread;
+static void OnThemeChanged();
+
+static DWORD WINAPI ThemeThread(LPVOID) {
+    HKEY key;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kThemeKey, 0, nullptr, 0, KEY_NOTIFY | KEY_QUERY_VALUE, nullptr, &key, nullptr) != ERROR_SUCCESS)
+        return 0;
+    HANDLE changed = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    HANDLE waits[] = {g_themeStop, changed};
+    while (changed && RegNotifyChangeKeyValue(key, FALSE, REG_NOTIFY_CHANGE_LAST_SET, changed, TRUE) == ERROR_SUCCESS) {
+        // Asked for the notification first, then read: a change in between is never lost.
+        Theme now = ReadTheme();
+        if (now != g_theme) {
+            g_theme = now;
+            OnThemeChanged();
+        }
+        if (WaitForMultipleObjects(2, waits, FALSE, INFINITE) != WAIT_OBJECT_0 + 1) break;
+    }
+    if (changed) CloseHandle(changed);
+    RegCloseKey(key);
+    return 0;
+}
+
+static void StartThemeWatch() {
+    g_themeStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_themeThread = g_themeStop ? CreateThread(nullptr, 0, ThemeThread, nullptr, 0, nullptr) : nullptr;
+}
+
+static void StopThemeWatch() {
+    if (g_themeStop) SetEvent(g_themeStop);
+    if (g_themeThread) {
+        WaitForSingleObject(g_themeThread, INFINITE);
+        CloseHandle(g_themeThread);
+    }
+    if (g_themeStop) CloseHandle(g_themeStop);
+    g_themeStop = g_themeThread = nullptr;
+}
+
 // ---------------- stili #OGD ----------------
 // target: a chain of "Type#Name" joined by " > " (each one the direct parent of the next). A short type
 // ("Grid") matches the full one ("Windows.UI.Xaml.Controls.Grid"). styles: "Property=Value; ...".
-// $fondo and $bordo are the colours of the chosen variant.
+// $fondo and $bordo are the colours of the chosen variant (Windows 10). A brush is one colour or a vertical
+// gradient: "grad #RRGGBB@0 #RRGGBB@0.5 #RRGGBB@1".
 
 struct StyleRule {
     const wchar_t* target;
     const wchar_t* styles;
 };
 
-static const StyleRule kTaskbarRules[] = {
-    {L"Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid > Rectangle#BackgroundFill",
-     L"Fill=$fondo"},
+#define OGD_BAR L"Taskbar.TaskbarFrame > Grid#RootGrid > Taskbar.TaskbarBackground > Grid > Rectangle#BackgroundFill"
+#define OGD_START L"ExperienceToggleButton#LaunchListButton > TaskListButtonPanel#ExperienceToggleButtonRootPanel > Border#BackgroundElement"
+
+// Windows 10: flat and square. The highlight of the buttons fills the button, the line under open apps is thin and
+// as wide as the button (names read from the tree of build 26300 with the "albero" option).
+static const StyleRule kRulesWin10[] = {
+    {OGD_BAR, L"Fill=$fondo"},
     {L"Rectangle#BackgroundStroke", L"Fill=$bordo"},
     {L"MenuFlyoutPresenter", L"CornerRadius=0"},
     {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=0"},
-    // Windows 10: the highlight of the taskbar buttons is square and fills the button (names read from the
-    // tree of build 26300 with the "albero" option).
     {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=0; Margin=0"},
     {L"Border#BackgroundBorder", L"CornerRadius=0"},
-    // Windows 10: the line under open apps is flat, thin and as wide as the button.
     {L"Rectangle#RunningIndicator", L"RadiusX=0; RadiusY=0; Height=2; MinWidth=38; VerticalAlignment=Bottom"},
+};
+
+// Windows 8: one full colour, square, white line.
+static const StyleRule kRulesWin8[] = {
+    {OGD_BAR, L"Fill=#2B867D"},
+    {L"Rectangle#BackgroundStroke", L"Fill=#2B867D"},
+    {L"MenuFlyoutPresenter", L"CornerRadius=0"},
+    {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=0"},
+    {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=0; Margin=0"},
+    {L"Border#BackgroundBorder", L"CornerRadius=0"},
+    {OGD_START, L"CornerRadius=0; Margin=0; Background=#0A4A45"},
+    {L"Rectangle#RunningIndicator", L"RadiusX=0; RadiusY=0; Height=3; MinWidth=38; VerticalAlignment=Bottom; Fill=#E8FFFC"},
+    {L"TextBlock#TimeInnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#DateInnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#InnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#LabelControl", L"Foreground=#FFFFFF"},
+};
+
+// Windows 7: a glass look drawn with a gradient (light on top, dark in the middle), round Start button.
+static const StyleRule kRulesWin7[] = {
+    {OGD_BAR, L"Fill=grad #5B89B0@0 #2F5F86@0.45 #1F4666@0.5 #173650@1"},
+    {L"Rectangle#BackgroundStroke", L"Fill=#8FB6D6"},
+    {L"MenuFlyoutPresenter", L"CornerRadius=4"},
+    {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=3"},
+    {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=3; Margin=1,2"},
+    {L"Border#BackgroundBorder", L"CornerRadius=3"},
+    {OGD_START, L"CornerRadius=20; Width=40; Height=40; HorizontalAlignment=Center; VerticalAlignment=Center; "
+                L"BorderThickness=1; BorderBrush=#B9D6EE; Background=grad #7FB2DC@0 #2C6EA6@0.5 #14507F@0.52 #3C8CC8@1"},
+    {L"Rectangle#RunningIndicator", L"RadiusX=1; RadiusY=1; Height=3; MinWidth=34; VerticalAlignment=Bottom; Fill=#BFE4FF"},
+    {L"TextBlock#TimeInnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#DateInnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#InnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#LabelControl", L"Foreground=#FFFFFF"},
+};
+
+// Windows XP: blue bar, green Start button rounded on the right, light blue clock area.
+static const StyleRule kRulesWinXp[] = {
+    {OGD_BAR, L"Fill=grad #4A86F0@0 #2F66DA@0.12 #2A5FD4@0.85 #1F50C8@1"},
+    {L"Rectangle#BackgroundStroke", L"Fill=#7FAAF7"},
+    {L"MenuFlyoutPresenter", L"CornerRadius=0"},
+    {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=0"},
+    {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=3; Margin=1,4"},
+    {L"Border#BackgroundBorder", L"CornerRadius=3"},
+    {OGD_START, L"CornerRadius=0,14,14,0; Margin=0; Background=grad #6CC26C@0 #3C9A3C@0.2 #3C9A3C@0.8 #2A7A2A@1"},
+    {L"#SystemTrayFrameGrid", L"Background=grad #4FB4F2@0 #1A8FE0@0.15 #1A8FE0@0.85 #1278C4@1"},
+    {L"Rectangle#RunningIndicator", L"RadiusX=1; RadiusY=1; Height=3; MinWidth=34; VerticalAlignment=Bottom; Fill=#CFE0F7"},
+    {L"TextBlock#TimeInnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#DateInnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#InnerTextBlock", L"Foreground=#FFFFFF"},
+    {L"TextBlock#LabelControl", L"Foreground=#FFFFFF"},
+};
+
+struct RuleTable {
+    const StyleRule* rules;
+    size_t count;
+};
+
+// In the order of Theme.
+static const RuleTable kThemeRules[] = {
+    {kRulesWin10, std::size(kRulesWin10)},
+    {kRulesWin8, std::size(kRulesWin8)},
+    {kRulesWin7, std::size(kRulesWin7)},
+    {kRulesWinXp, std::size(kRulesWinXp)},
 };
 
 // New elements, added next to the target (in the same panel). $logo is the colour of the variant.
@@ -1923,14 +2083,21 @@ struct Rule {
     std::vector<Setter> setters;
 };
 
-static std::vector<Rule> g_rules;
 
 struct Insert {
     std::vector<Segment> chain;
     std::wstring name, markup;
 };
 
-static std::vector<Insert> g_inserts;
+// The parsed rules of the theme in use. Replaced as a whole when the theme changes: whoever is using the old set keeps
+// it alive until done.
+struct RuleSet {
+    std::vector<Rule> rules;
+    std::vector<Insert> inserts;
+};
+
+static std::shared_ptr<const RuleSet> g_set;            // under g_treeLock
+static std::vector<std::vector<Segment>> g_allChains;   // targets of every theme: the elements worth remembering
 static bool g_dumpTree;
 static bool g_startOgd;
 
@@ -1958,48 +2125,59 @@ static std::wstring Expand(std::wstring v, const Variant& var) {
     return v;
 }
 
-static void LoadSettings() {
+static std::vector<Segment> ParseChain(const wchar_t* target) {
+    std::vector<Segment> chain;
+    for (auto& seg : Split(target, L">")) {
+        size_t hash = seg.find(L'#');
+        chain.push_back(hash == std::wstring::npos ? Segment{seg, L""}
+                                                   : Segment{seg.substr(0, hash), seg.substr(hash + 1)});
+    }
+    return chain;
+}
+
+static std::shared_ptr<const RuleSet> BuildRules(Theme theme) {
     PCWSTR id = Wh_GetStringSetting(L"stile.variante");
     const Variant* var = &kVariants[0];
     for (auto& v : kVariants)
         if (id && wcscmp(id, v.id) == 0) var = &v;
     Wh_FreeStringSetting(id);
-    g_dumpTree = Wh_GetIntSetting(L"stile.albero") != 0;
-    g_startOgd = Wh_GetIntSetting(L"stile.startOgd") != 0;
 
-    auto parseChain = [](const wchar_t* target) {
-        std::vector<Segment> chain;
-        for (auto& seg : Split(target, L">")) {
-            size_t hash = seg.find(L'#');
-            chain.push_back(hash == std::wstring::npos ? Segment{seg, L""}
-                                                       : Segment{seg.substr(0, hash), seg.substr(hash + 1)});
-        }
-        return chain;
-    };
-    g_inserts.clear();
-    for (auto& ins : kInserts) g_inserts.push_back({parseChain(ins.target), ins.name, Expand(ins.markup, *var)});
-    g_rules.clear();
+    auto set = std::make_shared<RuleSet>();
+    for (auto& ins : kInserts) set->inserts.push_back({ParseChain(ins.target), ins.name, Expand(ins.markup, *var)});
     std::wstring logo = LogoUri();
     if (!logo.empty()) {
-        g_inserts.push_back({parseChain(kLogoTarget), L"OGDStartLogo",
-                             L"<Image xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' Name='OGDStartLogo'"
-                             L" Width='26' Height='26' Stretch='Uniform' HorizontalAlignment='Center' VerticalAlignment='Center'"
-                             L" IsHitTestVisible='False' Source='" + logo + L"'/>"});
+        set->inserts.push_back({ParseChain(kLogoTarget), L"OGDStartLogo",
+                                L"<Image xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' Name='OGDStartLogo'"
+                                L" Width='26' Height='26' Stretch='Uniform' HorizontalAlignment='Center' VerticalAlignment='Center'"
+                                L" IsHitTestVisible='False' Source='" + logo + L"'/>"});
         Rule hide;
-        hide.chain = parseChain(kLogoTarget);
+        hide.chain = ParseChain(kLogoTarget);
         hide.setters.push_back({L"Visibility", L"Collapsed"});
-        g_rules.push_back(std::move(hide));
+        set->rules.push_back(std::move(hide));
     }
-    for (auto& r : kTaskbarRules) {
+    const RuleTable& table = kThemeRules[theme];
+    for (size_t i = 0; i < table.count; i++) {
         Rule rule;
-        rule.chain = parseChain(r.target);
-        for (auto& st : Split(r.styles, L";")) {
+        rule.chain = ParseChain(table.rules[i].target);
+        for (auto& st : Split(table.rules[i].styles, L";")) {
             size_t eq = st.find(L'=');
             if (eq != std::wstring::npos)
                 rule.setters.push_back({Trim(st.substr(0, eq)), Expand(Trim(st.substr(eq + 1)), *var)});
         }
-        g_rules.push_back(std::move(rule));
+        set->rules.push_back(std::move(rule));
     }
+    return set;
+}
+
+static void LoadSettings() {
+    g_dumpTree = Wh_GetIntSetting(L"stile.albero") != 0;
+    g_startOgd = Wh_GetIntSetting(L"stile.startOgd") != 0;
+    g_theme = ReadTheme();
+    g_set = BuildRules(g_theme);
+    g_allChains.clear();
+    g_allChains.push_back(ParseChain(kLogoTarget));
+    for (auto& table : kThemeRules)
+        for (size_t i = 0; i < table.count; i++) g_allChains.push_back(ParseChain(table.rules[i].target));
 }
 
 // ---------------- the tree the engine has seen ----------------
@@ -2106,19 +2284,36 @@ static std::vector<double> Numbers(const std::wstring& v) {
     return out;
 }
 
+// #RRGGBB or #AARRGGBB.
+static bool ParseColor(const std::wstring& v, winrt::Windows::UI::Color& c) {
+    if ((v.size() != 7 && v.size() != 9) || v[0] != L'#') return false;
+    unsigned long x = wcstoul(v.c_str() + 1, nullptr, 16);
+    c.A = v.size() == 9 ? (uint8_t)(x >> 24) : 255;
+    c.R = (uint8_t)(x >> 16);
+    c.G = (uint8_t)(x >> 8);
+    c.B = (uint8_t)x;
+    return true;
+}
+
 static wf::IInspectable MakeValue(Kind k, const std::wstring& v) {
     switch (k) {
         case Kind::Brush: {
             winrt::Windows::UI::Color c{0, 0, 0, 0};
-            if (v.size() == 7 || v.size() == 9) {
-                unsigned long x = wcstoul(v.c_str() + 1, nullptr, 16);
-                c.A = v.size() == 9 ? (uint8_t)(x >> 24) : 255;
-                c.R = (uint8_t)(x >> 16);
-                c.G = (uint8_t)(x >> 8);
-                c.B = (uint8_t)x;
-            } else if (v != L"Transparent") {
-                return nullptr;
+            if (v.rfind(L"grad ", 0) == 0) {
+                wux::Media::LinearGradientBrush brush;
+                brush.StartPoint({0, 0});
+                brush.EndPoint({0, 1});
+                for (auto& part : Split(v.substr(5), L" ")) {
+                    size_t at = part.find(L'@');
+                    if (at == std::wstring::npos || !ParseColor(part.substr(0, at), c)) return nullptr;
+                    wux::Media::GradientStop stop;
+                    stop.Color(c);
+                    stop.Offset(_wtof(part.c_str() + at + 1));
+                    brush.GradientStops().Append(stop);
+                }
+                return brush;
             }
+            if (v != L"Transparent" && !ParseColor(v, c)) return nullptr;
             return wux::Media::SolidColorBrush(c);
         }
         case Kind::Corner: {
@@ -2230,9 +2425,9 @@ static void RemoveAdded() {
     }
     for (auto& a : list) {
         if (!a.dispatcher) continue;
-        HANDLE done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        std::shared_ptr<void> done(CreateEventW(nullptr, TRUE, FALSE, nullptr), CloseHandle);
         try {
-            a.dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [&a, done] {
+            a.dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [a, done] {
                 try {
                     if (auto panel = a.panel.get()) {
                         uint32_t i;
@@ -2240,12 +2435,11 @@ static void RemoveAdded() {
                     }
                 } catch (...) {
                 }
-                SetEvent(done);
+                SetEvent(done.get());
             });
-            WaitForSingleObject(done, 5000);
+            WaitForSingleObject(done.get(), 5000);
         } catch (...) {
         }
-        CloseHandle(done);
     }
 }
 
@@ -2385,8 +2579,8 @@ static bool IsStartPanel(InstanceHandle handle, const Node& n) {
     return false;
 }
 
-static void RestoreAll() {
-    UnhookStartButtons();
+// Puts back every value and element of ours (the click on the Start button is not part of the look: it stays).
+static void RestoreLook() {
     RemoveAdded();
     std::vector<Applied> list;
     {
@@ -2396,31 +2590,104 @@ static void RestoreAll() {
     // Each element is restored on its own UI thread; we wait for every thread before the DLL goes away.
     while (!list.empty()) {
         auto dispatcher = list.back().dispatcher;
-        std::vector<Applied> batch, rest;
-        for (auto& a : list) (a.dispatcher == dispatcher ? batch : rest).push_back(std::move(a));
+        // The job owns its list: if the thread is busy and we stop waiting, it still works on valid data.
+        auto batch = std::make_shared<std::vector<Applied>>();
+        std::vector<Applied> rest;
+        for (auto& a : list) (a.dispatcher == dispatcher ? *batch : rest).push_back(std::move(a));
         list.swap(rest);
         if (!dispatcher) continue;
-        HANDLE done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        std::shared_ptr<void> done(CreateEventW(nullptr, TRUE, FALSE, nullptr), CloseHandle);
         try {
-            auto op = dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [&batch, done] {
-                for (size_t i = batch.size(); i-- > 0;) {
+            dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [batch, done] {
+                for (size_t i = batch->size(); i-- > 0;) {
+                    auto& a = (*batch)[i];
                     try {
-                        auto o = batch[i].element.get();
+                        auto o = a.element.get();
                         if (!o) continue;
-                        if (batch[i].previous == wux::DependencyProperty::UnsetValue())
-                            o.ClearValue(batch[i].property);
+                        if (a.previous == wux::DependencyProperty::UnsetValue())
+                            o.ClearValue(a.property);
                         else
-                            o.SetValue(batch[i].property, batch[i].previous);
+                            o.SetValue(a.property, a.previous);
                     } catch (...) {
                     }
                 }
-                SetEvent(done);
+                SetEvent(done.get());
             });
-            if (WaitForSingleObject(done, 5000) != WAIT_OBJECT_0) Wh_Log(L"ripristino: thread dell'interfaccia occupato");
+            if (WaitForSingleObject(done.get(), 5000) != WAIT_OBJECT_0) Wh_Log(L"ripristino: thread dell'interfaccia occupato");
         } catch (...) {
         }
-        CloseHandle(done);
     }
+}
+
+static void RestoreAll() {
+    UnhookStartButtons();
+    RestoreLook();
+}
+
+// ---------------- theme change on the fly ----------------
+
+// The elements that some theme styles, remembered when XAML shows them: a new theme is applied to these.
+struct Known {
+    winrt::weak_ref<wux::DependencyObject> element;
+    winrt::Windows::UI::Core::CoreDispatcher dispatcher{nullptr};
+};
+
+static std::unordered_map<InstanceHandle, Known> g_known;   // under g_treeLock
+
+// Rules and inserts of the theme in use for one element. Called with g_treeLock held.
+static void FindHits(const RuleSet& set, InstanceHandle handle, std::vector<const Rule*>& hits, std::vector<const Insert*>& inserts) {
+    for (auto& r : set.rules)
+        if (RuleMatches(r, handle)) hits.push_back(&r);
+    for (auto& ins : set.inserts)
+        if (ChainMatches(ins.chain, handle)) inserts.push_back(&ins);
+}
+
+// On the theme thread. The new rules go in first: elements born from here on already get them.
+static void OnThemeChanged() {
+    auto set = BuildRules(g_theme);
+    {
+        std::lock_guard<std::mutex> lock(g_treeLock);
+        g_set = set;
+    }
+    RestoreLook();
+    std::vector<std::pair<InstanceHandle, Known>> list;
+    {
+        std::lock_guard<std::mutex> lock(g_treeLock);
+        for (auto& k : g_known) list.push_back(k);
+    }
+    // One job for each UI thread. The job owns all it uses: it is safe even if we stop waiting for it.
+    while (!list.empty()) {
+        auto dispatcher = list.back().second.dispatcher;
+        auto batch = std::make_shared<std::vector<std::pair<InstanceHandle, Known>>>();
+        std::vector<std::pair<InstanceHandle, Known>> rest;
+        for (auto& k : list) (k.second.dispatcher == dispatcher ? *batch : rest).push_back(k);
+        list.swap(rest);
+        if (!dispatcher) continue;
+        std::shared_ptr<void> done(CreateEventW(nullptr, TRUE, FALSE, nullptr), CloseHandle);
+        try {
+            dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [batch, set, done] {
+                for (auto& [handle, known] : *batch) {
+                    try {
+                        auto o = known.element.get();
+                        if (!o) continue;
+                        std::vector<const Rule*> hits;
+                        std::vector<const Insert*> inserts;
+                        {
+                            std::lock_guard<std::mutex> lock(g_treeLock);
+                            FindHits(*set, handle, hits, inserts);
+                        }
+                        for (auto* r : hits) ApplySetters(o, *r);
+                        for (auto* ins : inserts) InsertNextTo(o, *ins);
+                    } catch (...) {
+                    }
+                }
+                SetEvent(done.get());
+            });
+            if (WaitForSingleObject(done.get(), 5000) != WAIT_OBJECT_0) Wh_Log(L"tema: thread dell'interfaccia occupato");
+        } catch (...) {
+        }
+    }
+    Wh_Log(L"tema applicato: %d", (int)g_theme);
 }
 
 // ---------------- diagnosis: the tree, written to a file ----------------
@@ -2502,27 +2769,33 @@ public:
             if (mutation == Remove) {
                 std::lock_guard<std::mutex> lock(g_treeLock);
                 g_tree.erase(element.Handle);
+                g_known.erase(element.Handle);
                 return S_OK;
             }
             Node n{relation.Parent, element.Type ? element.Type : L"", element.Name ? element.Name : L""};
             std::vector<const Rule*> hits;
             std::vector<const Insert*> inserts;
-            bool startPanel = false;
+            bool startPanel = false, known = false;
+            std::shared_ptr<const RuleSet> set;   // keeps hits and inserts valid
             {
                 std::lock_guard<std::mutex> lock(g_treeLock);
                 g_tree[element.Handle] = n;
                 if (g_dumpTree) DumpLine(element.Handle, n);
-                for (auto& r : g_rules)
-                    if (RuleMatches(r, element.Handle)) hits.push_back(&r);
-                for (auto& ins : g_inserts)
-                    if (ChainMatches(ins.chain, element.Handle)) inserts.push_back(&ins);
+                set = g_set;
+                if (set) FindHits(*set, element.Handle, hits, inserts);
+                for (auto& chain : g_allChains)
+                    if (ChainMatches(chain, element.Handle)) { known = true; break; }
                 startPanel = IsStartPanel(element.Handle, n);
             }
-            if ((hits.empty() && inserts.empty() && !startPanel) || !g_diag) return S_OK;
+            if ((hits.empty() && inserts.empty() && !startPanel && !known) || !g_diag) return S_OK;
             winrt::com_ptr<IInspectable> insp;
             if (FAILED(g_diag->GetIInspectableFromHandle(element.Handle, insp.put()))) return S_OK;
             auto o = insp.try_as<wux::DependencyObject>();
             if (!o) return S_OK;
+            if (known) {
+                std::lock_guard<std::mutex> lock(g_treeLock);
+                g_known[element.Handle] = {winrt::make_weak(o), o.Dispatcher()};
+            }
             for (auto* r : hits) ApplySetters(o, *r);
             for (auto* ins : inserts) InsertNextTo(o, *ins);
             if (startPanel) HookStartButton(o);
@@ -2685,10 +2958,12 @@ BOOL Init() {
     LoadSettings();
     g_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_thread = g_stop ? CreateThread(nullptr, 0, ConnectThread, nullptr, 0, nullptr) : nullptr;
+    StartThemeWatch();
     return g_thread != nullptr;
 }
 
 void Uninit() {
+    StopThemeWatch();
     if (g_stop) SetEvent(g_stop);
     if (g_thread) {
         WaitForSingleObject(g_thread, INFINITE);
@@ -2705,6 +2980,8 @@ void Uninit() {
     {
         std::lock_guard<std::mutex> lock(g_treeLock);
         g_tree.clear();
+        g_known.clear();
+        g_set = nullptr;
         CloseDump();
     }
     if (g_stop) CloseHandle(g_stop);
@@ -2712,11 +2989,76 @@ void Uninit() {
 }  // namespace Stile
 
 namespace Menu {
+// ---------------- the theme (same block in ogd-stile and ogd-menu) ----------------
+// The choice lives in HKCU\Software\OGD\RetroShell\Skin, value "Skin": the app and OGD Start write it, the mod
+// listens to it and changes look at once, with no recompile and no administrator rights.
+
+enum Theme { kWin10, kWin8, kWin7, kWinXp };
+
+static constexpr wchar_t kThemeKey[] = L"Software\\OGD\\RetroShell\\Skin";
+static constexpr wchar_t kThemeSetting[] = L"tema";   // in the single file this setting belongs to no group
+
+static Theme ReadTheme() {
+    static const wchar_t* const ids[] = {L"win10", L"win8", L"win7", L"winxp"};
+    PCWSTR set = Wh_GetStringSetting(kThemeSetting);
+    wchar_t id[16] = {};
+    if (set && *set && wcscmp(set, L"app") != 0) {
+        wcsncpy(id, set, 15);
+    } else {
+        DWORD size = sizeof(id);
+        if (RegGetValueW(HKEY_CURRENT_USER, kThemeKey, L"Skin", RRF_RT_REG_SZ, nullptr, id, &size) != ERROR_SUCCESS) id[0] = 0;
+    }
+    Wh_FreeStringSetting(set);
+    for (int i = 0; i < 4; i++)
+        if (_wcsicmp(id, ids[i]) == 0) return (Theme)i;
+    return kWin10;
+}
+
+static Theme g_theme;
+static HANDLE g_themeStop, g_themeThread;
+static void OnThemeChanged();
+
+static DWORD WINAPI ThemeThread(LPVOID) {
+    HKEY key;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kThemeKey, 0, nullptr, 0, KEY_NOTIFY | KEY_QUERY_VALUE, nullptr, &key, nullptr) != ERROR_SUCCESS)
+        return 0;
+    HANDLE changed = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    HANDLE waits[] = {g_themeStop, changed};
+    while (changed && RegNotifyChangeKeyValue(key, FALSE, REG_NOTIFY_CHANGE_LAST_SET, changed, TRUE) == ERROR_SUCCESS) {
+        // Asked for the notification first, then read: a change in between is never lost.
+        Theme now = ReadTheme();
+        if (now != g_theme) {
+            g_theme = now;
+            OnThemeChanged();
+        }
+        if (WaitForMultipleObjects(2, waits, FALSE, INFINITE) != WAIT_OBJECT_0 + 1) break;
+    }
+    if (changed) CloseHandle(changed);
+    RegCloseKey(key);
+    return 0;
+}
+
+static void StartThemeWatch() {
+    g_themeStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_themeThread = g_themeStop ? CreateThread(nullptr, 0, ThemeThread, nullptr, 0, nullptr) : nullptr;
+}
+
+static void StopThemeWatch() {
+    if (g_themeStop) SetEvent(g_themeStop);
+    if (g_themeThread) {
+        WaitForSingleObject(g_themeThread, INFINITE);
+        CloseHandle(g_themeThread);
+    }
+    if (g_themeStop) CloseHandle(g_themeStop);
+    g_themeStop = g_themeThread = nullptr;
+}
+
 // ---------------- settings ----------------
 
 static bool g_flat, g_border, g_instant, g_title, g_everywhere, g_classicMenu, g_ribbon;
 
 static void LoadSettings() {
+    g_theme = ReadTheme();
     g_flat = Wh_GetIntSetting(L"menu.piatte") != 0;
     g_border = Wh_GetIntSetting(L"menu.bordo") != 0;
     g_instant = Wh_GetIntSetting(L"menu.istantanee") != 0;
@@ -2736,7 +3078,7 @@ constexpr DWORD kAttrTextColor = 36;         // DWMWA_TEXT_COLOR
 constexpr DWORD kAttrSystemBackdrop = 38;    // DWMWA_SYSTEMBACKDROP_TYPE
 constexpr DWORD kAttrTransitionsOff = 3;     // DWMWA_TRANSITIONS_FORCEDISABLED
 constexpr DWORD kColorDefault = 0xFFFFFFFF;  // DWMWA_COLOR_DEFAULT
-constexpr int kCornerDefault = 0, kCornerDoNotRound = 1;
+constexpr int kCornerDefault = 0, kCornerDoNotRound = 1, kCornerRound = 2, kCornerRoundSmall = 3;
 constexpr int kBackdropAuto = 0, kBackdropNone = 1;
 
 enum class Kind { Ignore, Frame, Popup };
@@ -2781,6 +3123,20 @@ static DWORD AccentAsColorRef() {
     return RGB((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF);
 }
 
+// How each theme draws the windows (in the order of Theme). kAccent = the user's accent colour, as Windows 10 did.
+constexpr DWORD kAccent = 0xFFFFFFFE;
+struct WindowLook {
+    int corner, popupCorner;
+    DWORD border, caption;
+};
+static const WindowLook kLooks[] = {
+    {kCornerDoNotRound, kCornerDoNotRound, kAccent, kAccent},
+    {kCornerDoNotRound, kCornerDoNotRound, RGB(0x4F, 0xB3, 0xA9), RGB(0x4F, 0xB3, 0xA9)},
+    {kCornerRound, kCornerRoundSmall, RGB(0x7F, 0xA9, 0xCC), RGB(0xA9, 0xCB, 0xE8)},
+    {kCornerRound, kCornerDoNotRound, RGB(0x1C, 0x55, 0xD6), RGB(0x1C, 0x55, 0xD6)},
+};
+static DWORD ThemeColor(DWORD c) { return c == kAccent ? AccentAsColorRef() : c; }
+
 static bool IsDenied(const wchar_t* name) {
     for (const wchar_t* d : kDenyExact)
         if (wcscmp(name, d) == 0) return true;
@@ -2813,7 +3169,7 @@ static bool IsOurTopLevel(HWND w) {
 static void SetTitleColors(HWND w, bool accent) {
     DWORD caption = kColorDefault, text = kColorDefault;
     if (accent) {
-        caption = AccentAsColorRef();
+        caption = ThemeColor(kLooks[g_theme].caption);
         if (caption != kColorDefault) {
             double luma = 0.299 * GetRValue(caption) + 0.587 * GetGValue(caption) + 0.114 * GetBValue(caption);
             text = luma > 150.0 ? RGB(0, 0, 0) : RGB(255, 255, 255);
@@ -2837,13 +3193,13 @@ static void ApplyFlat(HWND w) {
     if (!IsOurTopLevel(w)) return;
     Kind kind = ClassifyWindow(w);
     if (kind == Kind::Ignore) return;
-    int corner = kCornerDoNotRound;
+    int corner = kind == Kind::Popup ? kLooks[g_theme].popupCorner : kLooks[g_theme].corner;
     DwmSetWindowAttribute(w, kAttrCornerPreference, &corner, sizeof(corner));
     if (kind == Kind::Frame) {
         int backdrop = kBackdropNone;
         DwmSetWindowAttribute(w, kAttrSystemBackdrop, &backdrop, sizeof(backdrop));
         if (g_border) {
-            DWORD border = AccentAsColorRef();
+            DWORD border = ThemeColor(kLooks[g_theme].border);
             DwmSetWindowAttribute(w, kAttrBorderColor, &border, sizeof(border));
         }
         if (g_instant) {
@@ -2891,6 +3247,13 @@ static void CALLBACK OnWinEvent(HWINEVENTHOOK, DWORD event, HWND w, LONG obj, LO
     }
 }
 
+static constexpr UINT kMsgTheme = WM_APP + 1;
+
+// On the theme thread: the windows belong to the flat-windows thread, so the work is handed to it.
+static void OnThemeChanged() {
+    if (g_flatThread) PostThreadMessageW(g_flatThreadId, kMsgTheme, 0, 0);
+}
+
 static BOOL CALLBACK OnExistingWindow(HWND w, LPARAM) {
     ApplyFlat(w);
     return TRUE;
@@ -2912,6 +3275,11 @@ static DWORD WINAPI FlatThread(LPVOID) {
     Wh_Log(L"Finestre piatte attive (bordo=%d, istantanee=%d, titolo=%d, ovunque=%d)", g_border, g_instant, g_title, g_everywhere);
     MSG m;
     while (GetMessageW(&m, nullptr, 0, 0) > 0) {
+        if (!m.hwnd && m.message == kMsgTheme) {
+            EnumWindows(OnExistingWindow, 0);
+            OnForeground(GetForegroundWindow());
+            continue;
+        }
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }
@@ -3009,11 +3377,13 @@ BOOL Init() {
     if (g_flat) {
         g_flatThread = CreateThread(nullptr, 0, FlatThread, nullptr, 0, &g_flatThreadId);
         if (!g_flatThread) Wh_Log(L"Finestre piatte: thread non avviato (%lu)", GetLastError());
+        StartThemeWatch();
     }
     return TRUE;
 }
 
 void Uninit() {
+    StopThemeWatch();
     if (g_flatThread) {
         PostThreadMessageW(g_flatThreadId, WM_QUIT, 0, 0);
         WaitForSingleObject(g_flatThread, 5000);

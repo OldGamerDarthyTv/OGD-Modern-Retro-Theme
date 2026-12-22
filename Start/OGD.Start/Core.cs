@@ -38,13 +38,67 @@ namespace OGD.Start
         }
     }
 
-    /// <summary>Light/dark colours. Follows the app theme chosen in the RetroShell launcher, otherwise Windows' app mode.</summary>
+    internal enum Skin { Win10, Win8, Win7, WinXP }
+
+    /// <summary>The chosen theme, shared with the app and the Windhawk mod: HKCU\Software\OGD\RetroShell\Skin, value "Skin".
+    /// The mod listens to this value and changes the taskbar at once.</summary>
+    internal static class SkinChoice
+    {
+        const string Key = @"Software\OGD\RetroShell\Skin";
+        public static readonly (Skin skin, string id, string name)[] All =
+        {
+            (Skin.Win10, "win10", "Windows 10"), (Skin.Win8, "win8", "Windows 8"), (Skin.Win7, "win7", "Windows 7"), (Skin.WinXP, "winxp", "Windows XP"),
+        };
+
+        public static Skin Current
+        {
+            get
+            {
+                try
+                {
+                    using var k = Registry.CurrentUser.OpenSubKey(Key);
+                    string id = k?.GetValue("Skin") as string;
+                    foreach (var x in All) if (string.Equals(x.id, id, StringComparison.OrdinalIgnoreCase)) return x.skin;
+                }
+                catch { }
+                return Skin.Win10;
+            }
+            set
+            {
+                try { using var k = Registry.CurrentUser.CreateSubKey(Key); k.SetValue("Skin", All[(int)value].id, RegistryValueKind.String); }
+                catch (Exception ex) { Log.Write("tema non salvato: " + ex.Message); }
+            }
+        }
+    }
+
+    /// <summary>Colours of the chosen skin. Windows 10 has light and dark: it follows the app theme chosen in the RetroShell launcher, otherwise Windows' app mode.</summary>
     internal sealed class Theme
     {
         public bool Dark;
+        public Skin Skin;
+        /// <summary>Two columns (programs on the left, places on the right), as in Windows 7 and XP.</summary>
+        public bool TwoColumns => Skin == Skin.Win7 || Skin == Skin.WinXP;
+        public double Radius;
+        /// <summary>Bottom bar, right column and (XP) top bar; Panel and TileHover stay plain colours, the menus need them.</summary>
+        public Brush Foot, FootText, Side, SideText, SideHover;
         public Brush Back, Panel, Tile, TileHover, Border, Text, SubText, Accent, AccentText, Input;
 
-        public static Theme Current()
+        public static Theme Current() => For(SkinChoice.Current);
+
+        public static Theme For(Skin skin)
+        {
+            switch (skin)
+            {
+                case Skin.Win8: return MakeWin8();
+                case Skin.Win7: return MakeWin7();
+                case Skin.WinXP: return MakeWinXP();
+            }
+            var t = MakeWin10();
+            t.Foot = t.Side = t.Panel; t.FootText = t.SideText = t.Text; t.SideHover = t.TileHover;
+            return t;
+        }
+
+        static Theme MakeWin10()
         {
             bool dark = false;
             try
@@ -66,6 +120,38 @@ namespace OGD.Start
         }
 
         static SolidColorBrush B(byte r, byte g, byte b) { var x = new SolidColorBrush(Color.FromRgb(r, g, b)); x.Freeze(); return x; }
+
+        static Brush G(params (string color, double at)[] stops)
+        {
+            var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+            foreach (var (c, at) in stops) g.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(c), at));
+            g.Freeze();
+            return g;
+        }
+
+        // Same colours as the taskbar in Windhawk\mods\ogd-stile.wh.cpp.
+        static Theme MakeWin8() => new Theme
+        {
+            Skin = Skin.Win8, Dark = true, Back = B(0x0A, 0x4A, 0x45), Panel = B(0x0F, 0x5C, 0x56), Tile = B(0x2B, 0x86, 0x7D), TileHover = B(0x1C, 0x73, 0x6B),
+            Border = B(0x4F, 0xB3, 0xA9), Text = B(0xFF, 0xFF, 0xFF), SubText = B(0xB9, 0xDD, 0xD9), Accent = B(0xE8, 0xFF, 0xFC), AccentText = B(0x0A, 0x4A, 0x45), Input = B(0x0F, 0x5C, 0x56),
+            Foot = B(0x08, 0x3B, 0x37), FootText = B(0xFF, 0xFF, 0xFF), Side = B(0x08, 0x3B, 0x37), SideText = B(0xFF, 0xFF, 0xFF), SideHover = B(0x1C, 0x73, 0x6B)
+        };
+
+        static Theme MakeWin7() => new Theme
+        {
+            Skin = Skin.Win7, Dark = false, Radius = 3, Back = B(0xFF, 0xFF, 0xFF), Panel = B(0xF4, 0xF8, 0xFC), Tile = B(0xEA, 0xF2, 0xFA), TileHover = B(0xD5, 0xE8, 0xF8),
+            Border = B(0xB9, 0xD6, 0xEE), Text = B(0x1A, 0x1A, 0x1A), SubText = B(0x55, 0x60, 0x6B), Accent = B(0x2C, 0x6E, 0xA6), AccentText = B(0xFF, 0xFF, 0xFF), Input = B(0xFF, 0xFF, 0xFF),
+            Foot = G(("#5B89B0", 0), ("#2F5F86", 0.45), ("#1F4666", 0.5), ("#173650", 1)), FootText = B(0xFF, 0xFF, 0xFF),
+            Side = G(("#4A7DA6", 0), ("#31618A", 0.35), ("#234A6B", 1)), SideText = B(0xFF, 0xFF, 0xFF), SideHover = B(0x5B, 0x8F, 0xBA)
+        };
+
+        static Theme MakeWinXP() => new Theme
+        {
+            Skin = Skin.WinXP, Dark = false, Radius = 2, Back = B(0xFF, 0xFF, 0xFF), Panel = B(0xFF, 0xFF, 0xFF), Tile = B(0xEE, 0xF4, 0xFD), TileHover = B(0xC4, 0xD9, 0xF9),
+            Border = B(0x7F, 0xAA, 0xF7), Text = B(0x1A, 0x1A, 0x1A), SubText = B(0x4A, 0x5A, 0x78), Accent = B(0x1C, 0x55, 0xD6), AccentText = B(0xFF, 0xFF, 0xFF), Input = B(0xFF, 0xFF, 0xFF),
+            Foot = G(("#4A86F0", 0), ("#2F66DA", 0.12), ("#2A5FD4", 0.85), ("#1F50C8", 1)), FootText = B(0xFF, 0xFF, 0xFF),
+            Side = B(0xCF, 0xE0, 0xF7), SideText = B(0x12, 0x2C, 0x66), SideHover = B(0xA9, 0xC6, 0xF1)
+        };
 
         static Theme MakeLight() => new Theme
         {
@@ -213,13 +299,13 @@ namespace OGD.Start
     {
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int value, int size);
         /// <summary>Square corners, no Mica, dark title bar when needed - the RetroShell look.</summary>
-        public static void Flat(Window w, bool dark)
+        public static void Flat(Window w, bool dark, bool round = false)
         {
             try
             {
                 var h = new System.Windows.Interop.WindowInteropHelper(w).Handle;
                 int d = dark ? 1 : 0; DwmSetWindowAttribute(h, 20, ref d, 4);      // immersive dark mode
-                int c = 1; DwmSetWindowAttribute(h, 33, ref c, 4);                  // DWMWCP_DONOTROUND
+                int c = round ? 2 : 1; DwmSetWindowAttribute(h, 33, ref c, 4);      // DWMWCP_ROUND (Windows 7 and XP) or DONOTROUND
                 int b = 1; DwmSetWindowAttribute(h, 38, ref b, 4);                  // DWMSBT_NONE (no Mica)
             }
             catch { }

@@ -25,6 +25,7 @@ Chi ha già OGD RetroShell installa il nuovo setup sopra: le impostazioni e i sa
 Menu, Start, barra delle applicazioni e opzioni restano quelli di Windows 11. Cambia solo l'aspetto e il peso:
 
 - **Aspetto piatto e veloce** (chiaro o scuro): niente trasparenze Mica/Acrylic, ombre e animazioni superflue.
+- **Quattro temi a scelta: Windows 10, 8, 7 e XP** (barra, pulsante Start, finestre e OGD Start), con cambio rapido; icone, sfondo e menu si scelgono a parte. Serve Windhawk (1.7.3 o 2.0), installato solo se lo vuoi. *Four themes: Windows 10, 8, 7 and XP, switched on the fly.*
 - **Temi "Piatto"** con il blu di Windows 10 e sfondi originali #OGD (Onde, Aurora, Orizzonte).
 - **Esplora file più veloce**: viste delle cartelle azzerate (con backup) e cache delle icone ricostruita.
 - **Icone** stile Windows 10 modernizzato, anche in tutto il sistema (tipi di file, Pannello di controllo, unita), stile Moderne o Light.

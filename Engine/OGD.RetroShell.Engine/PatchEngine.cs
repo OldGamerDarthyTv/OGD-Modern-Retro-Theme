@@ -196,6 +196,7 @@ namespace OGD.RetroShell.Engine
             var db = Report("check-drivebars.json");
             data["drivebars"] = new JsonObject { ["installed"] = B(db?["Installed"]), ["running"] = B(db?["Running"]), ["drives"] = new JsonArray(((db?["Drives"] as JsonArray)?.Select(x => (JsonNode)S(x)) ?? Enumerable.Empty<JsonNode>()).ToArray()) };
             var wh = Report("check-windhawk.json");
+            data["skin"] = CurrentSkin();
             data["windhawk"] = new JsonObject
             {
                 ["installed"] = B(wh?["WindhawkInstalled"]), ["applied"] = B(wh?["Applied"]), ["canInstall"] = B(wh?["CanInstallWindhawk"]),
@@ -252,6 +253,27 @@ namespace OGD.RetroShell.Engine
         }
         static void Emit(JsonObject data) => Program.Emit("stato", new JsonObject { ["data"] = data });
 
+        // ------------------------------------------------------------------ theme (Windows 10, 8, 7, XP)
+        // One value of the user, read by OGD Start and listened to by the Windhawk mod: they change on the fly.
+        const string SkinKey = @"Software\OGD\RetroShell\Skin";
+        static readonly Dictionary<string, string> Skins = new() { ["win10"] = "Windows 10", ["win8"] = "Windows 8", ["win7"] = "Windows 7", ["winxp"] = "Windows XP" };
+        static string CurrentSkin()
+        {
+            try { using var k = Registry.CurrentUser.OpenSubKey(SkinKey); return k?.GetValue("Skin") is string s && Skins.ContainsKey(s) ? s : ""; } catch { return ""; }
+        }
+        public static int SetSkin(string id, bool alone)
+        {
+            bool ok = false;
+            if (Skins.TryGetValue(id, out var name))
+            {
+                try { using var k = Registry.CurrentUser.CreateSubKey(SkinKey); k.SetValue("Skin", id, RegistryValueKind.String); ok = CurrentSkin() == id; }
+                catch (Exception ex) { V("tema non scritto: " + ex.Message); }
+            }
+            Log(ok ? "SkinSet" : "Failed", ok ? name : "tema " + id);
+            if (alone) Done(ok);
+            return ok ? 0 : 1;
+        }
+
         // ------------------------------------------------------------------ apply
         public static int Apply(JsonObject o)
         {
@@ -294,6 +316,8 @@ namespace OGD.RetroShell.Engine
                 var icr = Run("Win10Icons.ps1", ia.ToArray());
                 Log(icr.Code == 0 ? "IconsApplied" : "Failed", "Win10Icons.ps1");
             }
+            // Before OGD Start and the mod, so they start with the chosen theme already.
+            if ((O("start") || O("windhawk")) && Skins.ContainsKey(Sx("skin", ""))) SetSkin(Sx("skin", ""), false);
             if (O("menu")) { var mr = Run("ClassicMenu.ps1", "-Action", "Apply", "-ReportPath", RP("menu-apply.json")); Log(mr.Code == 0 ? "MenuApplied" : "Failed", "ClassicMenu.ps1"); }
             if (O("start"))
             {
@@ -440,6 +464,7 @@ namespace OGD.RetroShell.Engine
                 Run("Shell-Patch.ps1", "-Action", "Uninstall", "-ReportPath", RP("old-dll-removal.json"));
                 Log("DllRemoved");
             }
+            try { using var k = Registry.CurrentUser.OpenSubKey(SkinKey, true); k?.DeleteValue("Skin", false); } catch { }
             RestartExplorer("-RestoreViews", "-RebuildIconCache");
             Log("Removed");
             Done(true);

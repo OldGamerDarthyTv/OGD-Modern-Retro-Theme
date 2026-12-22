@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# OGD RetroShell - "Tema OGD Windows 10" through Windhawk (2.0.0.8 ALPHA)
+# OGD Modern Retro Theme - the themes (Windows 10, 8, 7, XP) through Windhawk (2.0.0.8 ALPHA)
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
@@ -14,6 +14,11 @@
 #                     with these off; Windhawk restarted so it reads the new settings.
 #   -Action Rollback  every value put back exactly as it was (name, kind, value); only what we created is deleted.
 #   -Action Inspect   Windhawk present, state of each mod, applied or not.
+# The theme itself is not chosen here: the mod reads it from HKCU\Software\OGD\RetroShell\Skin (written by the engine and
+# by OGD Start) and changes on the fly; Install only makes the mod follow that choice (setting "tema" = app).
+# Windhawk 1.7.3 and 2.0 (beta and stable) are told apart by the files that are there, never by version number: 2.0 has
+# no compiler unless the user adds the development tools, so without it (or if it fails) the ready-made copy
+# Assets\Windhawk\ogd-completo.dll is installed, after checking that it was built from this very source.
 # Windhawk keeps mod settings in HKLM\SOFTWARE\Windhawk\Engine\Mods\<id>\Settings, one value per setting, lists as
 # name[0].field. The [ ] in those names are wildcards for the PowerShell registry cmdlets: values are read, written
 # and deleted only through the .NET registry API, by exact name. Needs administrator rights (HKLM).
@@ -209,7 +214,7 @@ function Send-TraySettings {
 
 function Restart-Windhawk {
     if ($NoRestart) { V 'riavvio di Windhawk saltato (prova)'; return }
-    $exe = Join-Path $env:ProgramFiles 'Windhawk\windhawk.exe'
+    $exe = Join-Path $WindhawkDir 'windhawk.exe'
     if (-not (Test-Path -LiteralPath $exe)) { return }
     if (-not (Get-Process -Name windhawk -ErrorAction SilentlyContinue)) { V 'Windhawk non e in esecuzione: le impostazioni entrano al prossimo avvio'; return }
     Start-Process -FilePath $exe -ArgumentList '-restart', '-tray-only'
@@ -225,25 +230,29 @@ function Test-Admin {
 function Get-WindhawkExe { $e = Join-Path $WindhawkDir 'windhawk.exe'; if (Test-Path -LiteralPath $e) { $e } else { $null } }
 function Test-WindhawkRunning { [bool](Get-Process -Name windhawk -ErrorAction SilentlyContinue) }
 
-# windhawk.lib of the engine in use (EnginePath in windhawk.ini, else the newest engine folder).
-function Get-WindhawkLib {
+# A file of the 64-bit engine in use (EnginePath in windhawk.ini, else the newest engine folder).
+function Get-EngineFile([string]$name) {
     $cands = @()
     $ini = Join-Path $WindhawkDir 'windhawk.ini'
     if (Test-Path -LiteralPath $ini) {
         $m = Select-String -LiteralPath $ini -Pattern '^\s*EnginePath\s*=\s*(.+?)\s*$' | Select-Object -First 1
-        if ($m) { $cands += Join-Path (Join-Path $WindhawkDir $m.Matches[0].Groups[1].Value) '64\windhawk.lib' }
+        if ($m) { $cands += Join-Path (Join-Path $WindhawkDir $m.Matches[0].Groups[1].Value) (Join-Path '64' $name) }
     }
-    $cands += @(Get-ChildItem -LiteralPath (Join-Path $WindhawkDir 'Engine') -Recurse -Filter 'windhawk.lib' -ErrorAction SilentlyContinue |
+    $cands += @(Get-ChildItem -LiteralPath (Join-Path $WindhawkDir 'Engine') -Recurse -Filter $name -ErrorAction SilentlyContinue |
         Where-Object { $_.Directory.Name -eq '64' } | Sort-Object FullName -Descending | ForEach-Object { $_.FullName })
     $cands | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 }
 
-# Installed and working: program, compiler and engine are there, and it runs (started in the tray if it does not).
+function Get-WindhawkLib { Get-EngineFile 'windhawk.lib' }
+function Test-Compiler { (Test-Path -LiteralPath (Join-Path $WindhawkDir 'Compiler\bin\clang++.exe')) -and [bool](Get-WindhawkLib) }
+
+# Installed and working: program and engine are there, and it runs (started in the tray if it does not).
 function Test-WindhawkWorking {
     $exe = Get-WindhawkExe
     if (-not $exe) { return $false }
-    if (-not (Test-Path -LiteralPath (Join-Path $WindhawkDir 'Compiler\bin\clang++.exe'))) { V 'Windhawk e installato senza compilatore: installazione incompleta'; return $false }
-    if (-not (Get-WindhawkLib)) { V 'Windhawk e installato senza motore: installazione incompleta'; return $false }
+    $script:report.WindhawkVersion = [string](Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
+    $script:report.Compiler = Test-Compiler
+    if (-not (Get-EngineFile 'windhawk.dll')) { V 'Windhawk e installato senza motore: installazione incompleta'; return $false }
     if ($NoRestart -or (Test-WindhawkRunning)) { return $true }
     Start-Process -FilePath $exe -ArgumentList '-tray-only'
     for ($i = 0; $i -lt 30 -and -not (Test-WindhawkRunning); $i++) { Start-Sleep -Milliseconds 500 }
@@ -321,7 +330,18 @@ function ConvertTo-Arg([string]$a) {
     '"' + ([regex]::Replace($a, '(\\*)"', { param($m) $m.Groups[1].Value * 2 + '\"' }) -replace '(\\+)$', '$1$1') + '"'
 }
 
-# Compiles OGD Completo the way the Windhawk editor does and registers it as local@ogd-completo. A copy that is
+# The ready-made copy of the mod, only if it was built from this source and is intact. $null otherwise.
+function Get-ReadyDll([string]$src) {
+    $ready = Join-Path $assets 'ogd-completo.dll'
+    if (-not (Test-Path -LiteralPath $ready) -or -not (Test-Path -LiteralPath ($ready + '.json'))) { V 'nel pacchetto manca la copia pronta del mod'; return $null }
+    $info = Get-Content -LiteralPath ($ready + '.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $hash = [BitConverter]::ToString($sha.ComputeHash((New-Object Text.UTF8Encoding($false)).GetBytes($src))).Replace('-', '')
+    if ($info.sourceSha256 -ne $hash -or $info.dllSha256 -ne (Get-FileHash -LiteralPath $ready).Hash) { V 'la copia pronta del mod non corrisponde al sorgente: non usata'; return $null }
+    $ready
+}
+
+# Compiles the mod the way the Windhawk editor does (or takes the ready-made copy) and registers it as local@ogd-completo. A copy that is
 # already the same is left alone. Returns the mod id, or $null.
 function Install-OgdMod {
     $srcFile = Join-Path $assets 'ogd-completo.wh.cpp'
@@ -344,10 +364,12 @@ function Install-OgdMod {
         }
     }
     $cc = Join-Path $WindhawkDir 'Compiler'
-    $whLib = Get-WindhawkLib
     New-Item -ItemType Directory -Force -Path $modsDir, $sourceDir, $StateDir | Out-Null
     $dllName = '{0}_{1}_{2}.dll' -f $LocalId, $version, (Get-Random -Minimum 100000 -Maximum 999999)
     $dll = Join-Path $modsDir $dllName
+    $built = $false
+    if (Test-Compiler) {
+    $whLib = Get-WindhawkLib
     $tmp = Join-Path $StateDir 'ogd-completo-build.wh.cpp'
     [IO.File]::WriteAllText($tmp, $src, (New-Object Text.UTF8Encoding($false)))
     $args = @('-std=c++23', '-O2', '-shared', '-DUNICODE', '-D_UNICODE', '-DWINVER=0x0A00', '-D_WIN32_WINNT=0x0A00', '-D_WIN32_IE=0x0A00',
@@ -362,18 +384,30 @@ function Install-OgdMod {
     $proc = [Diagnostics.Process]::Start($psi)
     $errTask = $proc.StandardError.ReadToEndAsync(); [void]$proc.StandardOutput.ReadToEnd(); $proc.WaitForExit()
     Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue
-    if ($proc.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $dll)) {
+    $built = $proc.ExitCode -eq 0 -and (Test-Path -LiteralPath $dll)
+    if (-not $built) {
         $script:report.CompileErrors = @(($errTask.Result -split "`n") | Where-Object { $_ -match 'error' } | Select-Object -First 5)
-        V 'compilazione di OGD Modern Retro Theme non riuscita'
-        return $null
+        V 'compilazione di OGD Modern Retro Theme non riuscita: provo la copia pronta'
+        Remove-Item -LiteralPath $dll -ErrorAction SilentlyContinue
     }
+    } else { V 'Windhawk senza compilatore (normale nella 2.0): uso la copia pronta del mod' }
+    if (-not $built) {
+        $ready = Get-ReadyDll $src
+        if (-not $ready) { return $null }
+        Copy-Item -LiteralPath $ready -Destination $dll -Force
+        $script:report.Remove('CompileErrors')
+    }
+    $script:report.ModFrom = if ($built) { 'compilatore' } else { 'copia pronta' }
     # The runtime the mods use, copied as the editor does (libc++ and libunwind with a .whl extension).
+    # Only for a mod compiled here: the ready-made copy has it inside. (Windhawk 2.0 also keeps it in ModsRuntime\64.)
     $rt = Join-Path $cc 'x86_64-w64-mingw32\bin'
+    if ($built) {
     foreach ($pair in @(@('libc++.dll', 'libc++.whl'), @('libunwind.dll', 'libunwind.whl'), @('windhawk-mod-shim.dll', 'windhawk-mod-shim.dll'))) {
         $from = Join-Path $rt $pair[0]; $to = Join-Path $modsDir $pair[1]
         if ((Test-Path -LiteralPath $from) -and (-not (Test-Path -LiteralPath $to) -or (Get-Item -LiteralPath $from).Length -ne (Get-Item -LiteralPath $to).Length)) {
             try { Copy-Item -LiteralPath $from -Destination $to -Force } catch { V "non copiato $($pair[1]): $($_.Exception.Message)" }
         }
+    }
     }
     # What was there before, for Rollback (once: a second Install keeps the first record).
     if (-not (Test-Path -LiteralPath $modStateFile)) {
@@ -463,7 +497,7 @@ try {
             if ($ogd) {
                 # CPU and RAM go under the desktop clock; the taskbar part stays off (its text covered the taskbar buttons).
                 # 2.0.0.0: the taskbar style comes from the OGD engine (part "stile"), not from Windows 11 Taskbar Styler.
-                Set-ModSettings $ogd ([ordered]@{ 'barra.attivo' = 0; 'desktop.cpu' = 1; 'desktop.ram' = 1; 'dischi.stile' = 'quadrante'; 'dischi.colore' = 'semaforo'; 'stile.attivo' = 1; 'stile.variante' = $Variante.ToLowerInvariant() }) $null
+                Set-ModSettings $ogd ([ordered]@{ 'tema' = 'app'; 'barra.attivo' = 0; 'desktop.cpu' = 1; 'desktop.ram' = 1; 'dischi.stile' = 'quadrante'; 'dischi.colore' = 'semaforo'; 'stile.attivo' = 1; 'stile.variante' = $Variante.ToLowerInvariant() }) $null
                 Set-ModEnabled $ogd $true; $applied += $ogd
                 # 2.0.0.0: the #OGD logo for the Start button. The mod reads it from the user's folder (no admin rights needed there).
                 try {

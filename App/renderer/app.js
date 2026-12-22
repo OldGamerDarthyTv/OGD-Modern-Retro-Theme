@@ -41,6 +41,7 @@
     fillWalls();
     $('#aboutText').textContent = `OGD Modern Retro Theme ${version} — #OGD Productions. ` + (lang === 'it' ? 'È il nuovo nome di OGD RetroShell: l\'app è cambiata quasi tutta e ora lavora soprattutto con Windhawk, senza file dentro Windows. Interfaccia Electron, motore C# .NET 11, moduli PowerShell provati.' : 'This is the new name of OGD RetroShell: almost everything changed and it now works mostly through Windhawk, with no files inside Windows. Electron interface, C# .NET 11 engine, tested PowerShell modules.');
     document.documentElement.lang = lang;
+    if ($('#btnPresetWin10')) $('#btnPresetWin10').textContent = p('PresetWin10', { win10: 'Windows 10', win8: 'Windows 8', win7: 'Windows 7', winxp: 'Windows XP' }[($('input[name=skin]:checked') || {}).value || 'win10']);
     $('#drawerToggle').textContent = $('#drawer').classList.contains('min') ? t('drawerShow') : t('drawerHide');
     $$('#segLang button').forEach((b) => b.classList.toggle('on', b.dataset.v === lang));
     $$('#segTheme button').forEach((b) => b.classList.toggle('on', b.dataset.v === theme));
@@ -168,9 +169,18 @@
 
   // options: same rules as the old launcher
   const o = (id) => $('#' + id);
+  const skin = () => ($('input[name=skin]:checked') || {}).value || 'win10';
+  // The wallpaper proposed for each theme (only selected in the list: the tick stays the user's).
+  const SKIN_WALL = { win10: 'Onde', win8: 'Pack: Prisma', win7: 'Aurora', winxp: 'Orizzonte' };
+  const SKIN_NAME = { win10: 'Windows 10', win8: 'Windows 8', win7: 'Windows 7', winxp: 'Windows XP' };
+  let skinSynced = false;
   let startSynced = false; let barsSynced = false; let whSynced = false;
   function syncOptions() {
     const s = state;
+    if (!skinSynced && s) { $(`input[name=skin][value=${SKIN_NAME[s.skin] ? s.skin : 'win10'}]`).checked = true; skinSynced = true; }
+    $('#btnPresetWin10').textContent = p('PresetWin10', SKIN_NAME[skin()]);
+    // At once only where there is something that follows the theme already.
+    $('#btnSkinNow').style.display = s && ((s.windhawk && s.windhawk.applied) || (s.start && s.start.installed)) ? '' : 'none';
     $('#flatModes').classList.toggle('disabled', !o('oFlat').checked);
     o('oPack').closest('label').classList.toggle('disabled', !o('oTheme').checked); o('oWall').disabled = !o('oTheme').checked;
     const ic = o('oIcons').checked;
@@ -199,6 +209,7 @@
 
   function options() {
     return {
+      skin: skin(),
       flat: o('oFlat').checked, flatMode: ($('input[name=flatMode]:checked') || {}).value || 'Keep',
       theme: o('oTheme').checked, wall: o('oWall').value, pack: o('oPack').checked,
       icons: o('oIcons').checked, ogdIcons: o('oOgdIcons').checked, iconsAll: o('oIconsAll').checked, iconStyle: o('oIconStyle').value,
@@ -211,6 +222,7 @@
     if (!['flat', 'theme', 'icons', 'fast', 'menu', 'start', 'perf', 'dll', 'ai', 'drivebars', 'windhawk'].some((k) => x[k])) { await notify(p('NothingSelected')); return; }
     if (x.dll && state && (state.sac === 'On' || state.sac === 'Evaluation') && !(await confirm(p('DllConfirmSac', state.sac)))) return;
     const what = [];
+    if (x.windhawk || x.start) what.push(p('SkinWord') + ' ' + SKIN_NAME[x.skin]);
     if (x.flat) what.push(p('OptFlat'));
     if (x.theme) what.push(p('OptTheme') + ' ' + x.wall + (x.pack ? ' + ' + p('OptPack') : ''));
     if (x.icons) what.push(p('OptIcons'));
@@ -218,7 +230,7 @@
     if (x.menu) what.push(p('OptMenu'));
     if (x.start) what.push(p('OptStart'));
     if (x.drivebars) what.push(p('BarsName'));
-    if (x.windhawk) what.push(p('PresetWin10') + ' (Windhawk)' + (x.whInstall ? ' + ' + p('OptWhInstallShort') : ''));
+    if (x.windhawk) what.push(p('WhShort') + (x.whInstall ? ' + ' + p('OptWhInstallShort') : ''));
     if (x.windhawk && !x.whInstall && state && state.windhawk && !state.windhawk.installed) { await notify(p('WhNotInstalledHint')); return; }
     if (x.perf) what.push(p('OptPerf'));
     if (x.ai) what.push(p('OptAI'));
@@ -230,13 +242,23 @@
     await runEngine(['patch-applica', '--opzioni', btoa(bin)]);
     await checkState();
   });
-  // 2.0.0.0: one click selects everything that makes the "Tema OGD Windows 10"; the user still checks and presses Applica.
+  // A theme picked: its two parts (mod and OGD Start) and its wallpaper are selected; nothing happens until Applica.
+  $$('input[name=skin]').forEach((r) => r.addEventListener('change', () => {
+    o('oStart').checked = true;
+    if (state && state.windhawk && state.windhawk.installed) o('oWindhawk').checked = true;
+    o('oWall').value = SKIN_WALL[skin()];
+    syncOptions();
+  }));
+  // The switch: only the theme changes, on the fly.
+  $('#btnSkinNow').addEventListener('click', () => runEngine(['tema', '--imposta', skin()]));
+  // One click selects everything that makes the complete theme; the user still checks and presses Applica.
   $('#btnPresetWin10').addEventListener('click', async () => {
-    ['oFlat', 'oTheme', 'oIcons', 'oOgdIcons', 'oIconsAll', 'oMenu', 'oDriveBars', 'oWindhawk'].forEach((x) => { o(x).checked = true; });
+    ['oFlat', 'oTheme', 'oIcons', 'oOgdIcons', 'oIconsAll', 'oMenu', 'oStart', 'oDriveBars', 'oWindhawk'].forEach((x) => { o(x).checked = true; });
+    o('oWall').value = SKIN_WALL[skin()];
     syncOptions();
     // HF1: without Windhawk the preset leaves its item off: installing it is the user's own choice.
-    if (state && state.windhawk && !state.windhawk.installed) { o('oWindhawk').checked = false; syncOptions(); await notify(p('PresetNoWindhawk')); }
-    else await notify(p('PresetWin10Done'));
+    if (state && state.windhawk && !state.windhawk.installed) { o('oWindhawk').checked = false; syncOptions(); await notify(p('PresetNoWindhawk', SKIN_NAME[skin()])); }
+    else await notify(p('PresetWin10Done', SKIN_NAME[skin()]));
   });
   $('#btnRemove').addEventListener('click', async () => {
     if (!(await confirm(p('ConfirmRemove')))) return;
@@ -450,7 +472,7 @@
   // ================================================================= preview without Electron (sample data)
   function demoState() {
     return { admin: true, missing: [], reports: '', applied: true,
-      flat: { active: true, mode: 'Dark' }, menu: { active: true, byEP: false, backup: true }, start: { installed: true },
+      flat: { active: true, mode: 'Dark' }, menu: { active: true, byEP: false, backup: true }, start: { installed: true }, skin: 'win7',
       perf: { match: 18, total: 22, backup: true }, sac: 'Off', dll: { state: '', canInstall: true, available: true, blockers: [], flatWindows: false },
       look: { theme: 'Piatto scuro - Onde', icons: true, ogdIcons: false, iconStyle: 'Modern', systemWide: true, views: true },
       ai: { widgets: false, recall: 'Disabled' }, ux: { installed: true, version: '4.6.1', thirdParty: false, styleName: '', notLoaded: false } };
