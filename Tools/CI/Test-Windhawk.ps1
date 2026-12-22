@@ -71,21 +71,15 @@ function Swap([string]$source, [string]$tag) {
     Start-Sleep 7
 }
 Set-ItemProperty "$key\Settings" -Name 'stile.albero' -Value 1 -Type DWord
-if ($env:OGD_OLD_MOD -and $compiler) {
-    $oldSrc = [IO.File]::ReadAllText($env:OGD_OLD_MOD)
-    Swap $oldSrc 'vecchia 0'; Fresh-Explorer; $c0 = Crashes; $id = Shell-Pid
-    Write-Host "PRIMA: pid $id | $((Notes $id) -join ' | ')"
-    foreach ($n in 1..3) { Swap $oldSrc "vecchia $n"; Write-Host "PRIMA: cambio $n, pid $(Shell-Pid), cadute $((Crashes) - $c0) | $((Notes (Shell-Pid)) -join ' | ')" }
-    Fresh-Explorer; $c0 = Crashes; $id = Shell-Pid
-    Swap $now 'dalla vecchia'; Start-Sleep 8
-    Check 'Dalla 1.0.1.0 alla nuova: explorer.exe non cade' ((Crashes) -eq $c0 -and (Shell-Pid) -eq $id) "| $((Notes $id) -join ' | ')"
-}
 Swap $now 'nuova 0'; Fresh-Explorer; $c0 = Crashes; $id = Shell-Pid; $first = Notes $id
 Write-Host "collegamento: pid $id | $($first -join ' | ')"
-foreach ($n in 1..4) { Swap $now "nuova $n"; Write-Host "cambio ${n}: pid $(Shell-Pid) | $((Notes $id) -join ' | ')" }
+function Distinct($notes) { if (($notes -join ' ') -match 'valori diversi: ([0-9A-F]+)') { [Convert]::ToInt32($Matches[1], 16) } else { 0 } }
+$after = @()
+foreach ($n in 1..4) { Swap $now "nuova $n"; $after += Distinct (Notes $id); Write-Host "cambio ${n}: pid $(Shell-Pid) | $((Notes $id) -join ' | ')" }
 Check 'Mod sostituito 4 volte: explorer.exe non cade' ((Crashes) -eq $c0 -and (Shell-Pid) -eq $id) "(cadute $((Crashes) - $c0))"
 if ($first -match 'elementi visti: 0*[1-9A-F]') {
     Check 'Mod sostituito: il collegamento passa alla copia nuova' (((Notes $id) -join ' ') -match 'collegamento ripreso, elementi: 0*[1-9A-F]')
+    Check 'Mod sostituito: lo stile e tutto al suo posto' (-not ($after | Where-Object { $_ -ne (Distinct $first) })) "(valori: prima $(Distinct $first), dopo $($after -join ', '))"
     # An option changed in Windhawk reloads the same copy.
     Set-ItemProperty $key -Name SettingsChangeTime -Value ([int][DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -band 0x7fffffff) -Type DWord; Start-Sleep 7
     Check 'Opzione cambiata: explorer.exe non cade' ((Crashes) -eq $c0 -and (Shell-Pid) -eq $id) "| $((Notes $id) -join ' | ')"

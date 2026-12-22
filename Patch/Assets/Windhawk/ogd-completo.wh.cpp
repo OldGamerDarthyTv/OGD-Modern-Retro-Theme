@@ -2909,6 +2909,8 @@ static void __cdecl OnTreeChange(InstanceHandle parent, InstanceHandle handle, P
     }
 }
 
+static unsigned DistinctApplied();
+
 // Takes over the connection of the copy that was here before: the changes from now on, and the elements already there.
 static bool TakeOver(const HostApi* host) {
     struct Item { InstanceHandle handle; Node node; winrt::Windows::UI::Core::CoreDispatcher dispatcher{nullptr}; };
@@ -2952,10 +2954,21 @@ static bool TakeOver(const HostApi* host) {
     }
     std::lock_guard<std::mutex> lock(g_treeLock);
     DumpNote(L"valori impostati", (unsigned)g_appliedCount);
+    DumpNote(L"valori diversi", DistinctApplied());
     return true;
 }
 
 static HANDLE g_stop;   // set when the mod stops
+
+// For the diagnosis file: how many different values are in place now (the plain count also has the repeated ones).
+static unsigned DistinctApplied() {
+    std::lock_guard<std::mutex> lock(g_appliedLock);
+    std::vector<std::pair<void*, void*>> seen;
+    for (auto& a : g_applied)
+        if (auto o = a.element.get()) seen.push_back({winrt::get_abi(o), winrt::get_abi(a.property)});
+    std::sort(seen.begin(), seen.end());
+    return (unsigned)(std::unique(seen.begin(), seen.end()) - seen.begin());
+}
 
 static HMODULE ThisModule() {
     HMODULE m = nullptr;
@@ -2998,6 +3011,7 @@ public:
                 DumpNote(L"AdviseVisualTreeChange", (unsigned)hr);
                 DumpNote(L"elementi visti", (unsigned)g_tree.size());
                 DumpNote(L"valori impostati", (unsigned)g_appliedCount);
+                DumpNote(L"valori diversi", DistinctApplied());
             }
             return 0;
         }, nullptr, 0, nullptr);
