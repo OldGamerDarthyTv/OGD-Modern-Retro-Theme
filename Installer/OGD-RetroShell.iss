@@ -222,15 +222,25 @@ begin
   if MemoTasksInfo <> '' then Result := Result + NewLine + NewLine + MemoTasksInfo;
 end;
 
+// Inno Setup 7 dropped the first parameter of RegisterExtraCloseApplicationsResource (6 is still used on the GitHub server).
+procedure CloseBefore(FileName: String);
+begin
+#if VER >= 0x07000000
+  RegisterExtraCloseApplicationsResource(FileName);
+#else
+  RegisterExtraCloseApplicationsResource(False, FileName);
+#endif
+end;
+
 // The old app must be closed: its folder is about to be renamed.
 procedure RegisterExtraCloseApplicationsResources;
 begin
   FindOld;
   if OldDir = '' then exit;
-  RegisterExtraCloseApplicationsResource(OldDir + '\App\OGD-Modern-Retro-Theme.exe');
-  RegisterExtraCloseApplicationsResource(OldDir + '\App\OGD-RetroShell.exe');
-  RegisterExtraCloseApplicationsResource(OldDir + '\App\resources\engine\OGD-RetroShell-Engine.exe');
-  RegisterExtraCloseApplicationsResource(OldDir + '\Start\OGD-Start.exe');
+  CloseBefore(OldDir + '\App\OGD-Modern-Retro-Theme.exe');
+  CloseBefore(OldDir + '\App\OGD-RetroShell.exe');
+  CloseBefore(OldDir + '\App\resources\engine\OGD-RetroShell-Engine.exe');
+  CloseBefore(OldDir + '\Start\OGD-Start.exe');
 end;
 
 procedure CopyTree(Src, Dst: String);
