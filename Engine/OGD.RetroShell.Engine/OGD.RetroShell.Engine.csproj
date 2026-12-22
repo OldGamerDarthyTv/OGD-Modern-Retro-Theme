@@ -9,9 +9,9 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>OGD-RetroShell-Engine</AssemblyName>
     <RootNamespace>OGD.RetroShell.Engine</RootNamespace>
-    <Version>2.0.1.1</Version>
-    <FileVersion>2.0.1.1</FileVersion>
-    <InformationalVersion>2.0.1.1 DEV</InformationalVersion>
+    <Version>2.0.1.2</Version>
+    <FileVersion>2.0.1.2</FileVersion>
+    <InformationalVersion>2.0.1.2 DEV</InformationalVersion>
     <Company>#OGD Productions</Company>
     <Product>OGD Modern Retro Theme - Engine</Product>
     <Copyright>Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio) - GPL-3.0-or-later</Copyright>

@@ -110,7 +110,7 @@ def main():
 // @id              ogd-completo
 // @name            OGD Modern Retro Theme
 // @description     Il tema #OGD per Windows 11 in un mod solo: quattro temi (Windows 10, 8, 7 e XP) per barra, Start e finestre, menu classico, orologio sul desktop, dischi e volume #OGD
-// @version         2.0.1.1-dev
+// @version         2.0.1.2-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
@@ -367,6 +367,11 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
 void Wh_ModUninit() {
 ''' + uninit + '''}
 '''
+    # 22/12/2026: a version change once turned "#5B89B0@0" into "#5B89B02.0.1.0": every colour of a gradient needs @<0..1>.
+    for grad in __import__('re').findall(r'=grad ([^;"]+)', out):
+        for part in grad.split():
+            if not __import__('re').fullmatch(r'#[0-9A-F]{6}@(0(\.\d+)?|1)', part):
+                raise SystemExit('sfumatura non valida: ' + grad)
     OUT.write_text(out, encoding='utf-8', newline='\n')
     print('scritto %s (%d righe)' % (OUT, out.count('\n')))
     # 2.0.0.0: the app installs OGD Completo in Windhawk by itself (Patch\WindhawkTheme.ps1): the same file goes in the setup.

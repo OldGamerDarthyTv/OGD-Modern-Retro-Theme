@@ -2,7 +2,7 @@
 // @id              ogd-stile
 // @name            OGD Stile
 // @description     Motore di stile #OGD: ridisegna la barra di Windows 11 in stile Windows 10, senza altri mod
-// @version         2.0.1.1-dev
+// @version         2.0.1.2-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
@@ -189,7 +189,7 @@ static void StopThemeWatch() {
 // target: a chain of "Type#Name" joined by " > " (each one the direct parent of the next). A short type
 // ("Grid") matches the full one ("Windows.UI.Xaml.Controls.Grid"). styles: "Property=Value; ...".
 // $fondo and $bordo are the colours of the chosen variant (Windows 10). A brush is one colour or a vertical
-// gradient: "grad #RRGGBB2.0.1.0 #RRGGBB2.0.1.0.5 #RRGGBB2.0.1.1".
+// gradient: "grad #RRGGBB@0 #RRGGBB@0.5 #RRGGBB@1".
 
 struct StyleRule {
     const wchar_t* target;
@@ -229,14 +229,14 @@ static const StyleRule kRulesWin8[] = {
 
 // Windows 7: a glass look drawn with a gradient (light on top, dark in the middle), round Start button.
 static const StyleRule kRulesWin7[] = {
-    {OGD_BAR, L"Fill=grad #5B89B02.0.1.0 #2F5F862.0.1.0.45 #1F46662.0.1.0.5 #1736502.0.1.1"},
+    {OGD_BAR, L"Fill=grad #5B89B0@0 #2F5F86@0.45 #1F4666@0.5 #173650@1"},
     {L"Rectangle#BackgroundStroke", L"Fill=#8FB6D6"},
     {L"MenuFlyoutPresenter", L"CornerRadius=4"},
     {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=3"},
     {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=3; Margin=1,2"},
     {L"Border#BackgroundBorder", L"CornerRadius=3"},
     {OGD_START, L"CornerRadius=20; Width=40; Height=40; HorizontalAlignment=Center; VerticalAlignment=Center; "
-                L"BorderThickness=1; BorderBrush=#B9D6EE; Background=grad #7FB2DC2.0.1.0 #2C6EA62.0.1.0.5 #14507F2.0.1.0.52 #3C8CC82.0.1.1"},
+                L"BorderThickness=1; BorderBrush=#B9D6EE; Background=grad #7FB2DC@0 #2C6EA6@0.5 #14507F@0.52 #3C8CC8@1"},
     {L"Rectangle#RunningIndicator", L"RadiusX=1; RadiusY=1; Height=3; MinWidth=34; VerticalAlignment=Bottom; Fill=#BFE4FF"},
     {L"TextBlock#TimeInnerTextBlock", L"Foreground=#FFFFFF"},
     {L"TextBlock#DateInnerTextBlock", L"Foreground=#FFFFFF"},
@@ -246,14 +246,14 @@ static const StyleRule kRulesWin7[] = {
 
 // Windows XP: blue bar, green Start button rounded on the right, light blue clock area.
 static const StyleRule kRulesWinXp[] = {
-    {OGD_BAR, L"Fill=grad #4A86F02.0.1.0 #2F66DA2.0.1.0.12 #2A5FD42.0.1.0.85 #1F50C82.0.1.1"},
+    {OGD_BAR, L"Fill=grad #4A86F0@0 #2F66DA@0.12 #2A5FD4@0.85 #1F50C8@1"},
     {L"Rectangle#BackgroundStroke", L"Fill=#7FAAF7"},
     {L"MenuFlyoutPresenter", L"CornerRadius=0"},
     {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=0"},
     {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=3; Margin=1,4"},
     {L"Border#BackgroundBorder", L"CornerRadius=3"},
-    {OGD_START, L"CornerRadius=0,14,14,0; Margin=0; Background=grad #6CC26C2.0.1.0 #3C9A3C2.0.1.0.2 #3C9A3C2.0.1.0.8 #2A7A2A2.0.1.1"},
-    {L"#SystemTrayFrameGrid", L"Background=grad #4FB4F22.0.1.0 #1A8FE02.0.1.0.15 #1A8FE02.0.1.0.85 #1278C42.0.1.1"},
+    {OGD_START, L"CornerRadius=0,14,14,0; Margin=0; Background=grad #6CC26C@0 #3C9A3C@0.2 #3C9A3C@0.8 #2A7A2A@1"},
+    {L"#SystemTrayFrameGrid", L"Background=grad #4FB4F2@0 #1A8FE0@0.15 #1A8FE0@0.85 #1278C4@1"},
     {L"Rectangle#RunningIndicator", L"RadiusX=1; RadiusY=1; Height=3; MinWidth=34; VerticalAlignment=Bottom; Fill=#CFE0F7"},
     {L"TextBlock#TimeInnerTextBlock", L"Foreground=#FFFFFF"},
     {L"TextBlock#DateInnerTextBlock", L"Foreground=#FFFFFF"},

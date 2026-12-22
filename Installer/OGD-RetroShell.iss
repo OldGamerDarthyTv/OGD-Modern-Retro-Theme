@@ -7,10 +7,10 @@
 
 #define AppName "OGD Modern Retro Theme"
 #ifndef AppVersion
-  #define AppVersion "2.0.1.1"
+  #define AppVersion "2.0.1.2"
 #endif
 #ifndef AppVerText
-  #define AppVerText "2.0.1.1 DEV"
+  #define AppVerText "2.0.1.2 DEV"
 #endif
 #define Publisher "#OGD Productions"
 #ifndef IncludeMicrosoftAssets
@@ -31,10 +31,12 @@ AppPublisher={#Publisher}
 AppPublisherURL=https://oldgamerdarthytv.github.io/
 AppSupportURL=https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
 AppCopyright=Copyright (C) 2026 {#Publisher} (Luigi Sestili Spurio)
-DefaultDirName={autopf}\OGD PRODUCTIONS\OGD RetroShell
+; 2.0.1.2: the program folder has the new name too. The old folder (OGD RetroShell) is renamed by CurStepChanged below, and
+; Move-Folder.ps1 changes the paths of the wallpaper and of the saved themes. AppId is unchanged: one entry in Installed apps.
+DefaultDirName={autopf}\OGD PRODUCTIONS\OGD Modern Retro Theme
 UsePreviousAppDir=no
-; 2.0.0.8: the app was called OGD RetroShell. The folder in Program Files keeps the old name on purpose: the wallpaper
-; in use points into it. AppId is unchanged, so this setup updates the old app instead of sitting next to it.
+; No "the folder already exists" question: the setup says by itself which version it removes (Ready page).
+DirExistsWarning=no
 UsePreviousGroup=no
 DefaultGroupName=OGD Modern Retro Theme
 DisableProgramGroupPage=yes
@@ -90,6 +92,14 @@ it.InstallingPwsh=Installo PowerShell 7 (winget)...
 en.InstallingPwsh=Installing PowerShell 7 (winget)...
 it.InstallingWindhawk=Installo Windhawk (winget)...
 en.InstallingWindhawk=Installing Windhawk (winget)...
+it.OldFound=Versione precedente, viene tolta prima di installare questa:
+en.OldFound=Previous version, removed before installing this one:
+it.OldKept=Restano le tue impostazioni, gli sfondi e i salvataggi per tornare indietro.
+en.OldKept=Your settings, wallpapers and undo data are kept.
+it.RemovingOld=Tolgo la versione precedente...
+en.RemovingOld=Removing the previous version...
+it.OldLocked=Alcuni file della versione precedente erano in uso e non sono stati tolti. Riavvia il PC, poi cancella questa cartella:
+en.OldLocked=Some files of the previous version were in use and could not be removed. Restart the PC, then delete this folder:
 it.Removing=Annullo le modifiche di OGD Modern Retro Theme (alcuni secondi, Esplora risorse si riavvia)...
 en.Removing=Undoing OGD Modern Retro Theme changes (a few seconds, File Explorer restarts)...
 
@@ -127,7 +137,7 @@ Filename: "{code:WingetPath}"; Parameters: "install --id RamenSoftware.Windhawk 
 Filename: "{app}\App\OGD-Modern-Retro-Theme.exe"; WorkingDir: "{app}\App"; Description: "{cm:RunApp}"; Flags: postinstall nowait skipifsilent shellexec
 
 [InstallDelete]
-; 1.7.0.0: new folder C:\Program Files\OGD PRODUCTIONS\OGD RetroShell - the old one (1.6.x) and the old launcher go away.
+; The folder of 1.6.x and the old launcher go away. The one of 1.7.0.0-2.0.1.2 (OGD PRODUCTIONS\OGD RetroShell) has already been renamed to {app}.
 Type: filesandordirs; Name: "{autopf}\OGD RetroShell"
 ; 2.0.0.8: every setup first deletes the program files of ANY earlier version, so nothing old is left behind.
 ; Kept on purpose: Assets\OGD-Wallpapers, OGD-Wallpapers-4K, OGD-Themes-Pack, OGD-Sfondi-Temi and Win10 (the desktop wallpaper in use
@@ -162,8 +172,135 @@ Type: files; Name: "{app}\AeroLite.ps1"
 Type: filesandordirs; Name: "{app}\Reports"
 Type: filesandordirs; Name: "{app}\App"
 Type: filesandordirs; Name: "{app}\Start"
+; 2.0.1.2: our wallpapers may have been installed by an earlier version, in the folder before it was renamed.
+Type: files; Name: "{app}\Assets\OGD-Wallpapers\OGD-*.jpg"
+Type: files; Name: "{app}\Assets\OGD-Wallpapers-4K\OGD-*.jpg"
+Type: files; Name: "{app}\Assets\OGD-Themes-Pack\OGD-*.jpg"
+Type: files; Name: "{app}\Assets\OGD-Sfondi-Temi\OGD-*.jpg"
+Type: dirifempty; Name: "{app}\Assets\OGD-Wallpapers"
+Type: dirifempty; Name: "{app}\Assets\OGD-Wallpapers-4K"
+Type: dirifempty; Name: "{app}\Assets\OGD-Themes-Pack"
+Type: dirifempty; Name: "{app}\Assets\OGD-Sfondi-Temi"
+Type: dirifempty; Name: "{app}\Assets"
+Type: dirifempty; Name: "{app}"
 
 [Code]
+var
+  OldDir, OldName: String;   // the installed version, when its folder is not the one of this setup
+
+const
+  UninstKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{6F0D6A52-3C1B-4E5A-9B7E-0D6E52A1C7F3}_is1';
+
+function IsOurFolder(Dir: String): Boolean;
+var
+  Name: String;
+begin
+  Name := Lowercase(ExtractFileName(Dir));
+  Result := ((Name = 'ogd retroshell') or (Name = 'ogd modern retro theme')) and
+            FileExists(Dir + '\Remove-All.ps1') and FileExists(Dir + '\unins000.exe');
+end;
+
+procedure FindOld;
+var
+  Dir: String;
+begin
+  OldDir := ''; OldName := '';
+  RegQueryStringValue(HKLM64, UninstKey, 'DisplayName', OldName);
+  if not RegQueryStringValue(HKLM64, UninstKey, 'InstallLocation', Dir) then Dir := '';
+  Dir := RemoveBackslashUnlessRoot(Dir);
+  if not IsOurFolder(Dir) then Dir := ExpandConstant('{autopf}\OGD PRODUCTIONS\OGD RetroShell');
+  if IsOurFolder(Dir) and (CompareText(Dir, RemoveBackslashUnlessRoot(WizardDirValue)) <> 0) then OldDir := Dir;
+end;
+
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
+begin
+  FindOld;
+  Result := '';
+  if OldName <> '' then
+    Result := CustomMessage('OldFound') + NewLine + Space + OldName + NewLine + Space + CustomMessage('OldKept') + NewLine + NewLine;
+  Result := Result + MemoDirInfo;
+  if MemoTasksInfo <> '' then Result := Result + NewLine + NewLine + MemoTasksInfo;
+end;
+
+// The old app must be closed: its folder is about to be renamed.
+procedure RegisterExtraCloseApplicationsResources;
+begin
+  FindOld;
+  if OldDir = '' then exit;
+  RegisterExtraCloseApplicationsResource(OldDir + '\App\OGD-Modern-Retro-Theme.exe');
+  RegisterExtraCloseApplicationsResource(OldDir + '\App\OGD-RetroShell.exe');
+  RegisterExtraCloseApplicationsResource(OldDir + '\App\resources\engine\OGD-RetroShell-Engine.exe');
+  RegisterExtraCloseApplicationsResource(OldDir + '\Start\OGD-Start.exe');
+end;
+
+procedure CopyTree(Src, Dst: String);
+var
+  F: TFindRec;
+begin
+  if not FindFirst(Src + '\*', F) then exit;
+  try
+    ForceDirectories(Dst);
+    repeat
+      if (F.Name <> '.') and (F.Name <> '..') then
+        if F.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then CopyTree(Src + '\' + F.Name, Dst + '\' + F.Name)
+        else if not FileExists(Dst + '\' + F.Name) then
+          if not CopyFile(Src + '\' + F.Name, Dst + '\' + F.Name, True) then Log('Non copiato: ' + Src + '\' + F.Name);
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+end;
+
+procedure MoveOldFolder;
+var
+  NewDir: String;
+  I: Integer;
+begin
+  NewDir := RemoveBackslashUnlessRoot(ExpandConstant('{app}'));
+  FindOld;
+  if OldDir = '' then exit;
+  WizardForm.StatusLabel.Caption := CustomMessage('RemovingOld');
+  // The normal way: the folder gets the new name, then [InstallDelete] deletes the old program files inside it.
+  if not DirExists(NewDir) then
+    for I := 1 to 4 do
+    begin
+      ForceDirectories(ExtractFileDir(NewDir));
+      if RenameFile(OldDir, NewDir) then
+      begin
+        Log('Cartella rinominata: ' + OldDir + ' -> ' + NewDir);
+        exit;
+      end;
+      Sleep(700);
+    end;
+  // Something in it is in use, or both folders exist: what belongs to the user is copied, the old folder is deleted at the end.
+  Log('Cartella non rinominata, copio sfondi e report: ' + OldDir);
+  CopyTree(OldDir + '\Assets\OGD-Wallpapers', NewDir + '\Assets\OGD-Wallpapers');
+  CopyTree(OldDir + '\Assets\OGD-Wallpapers-4K', NewDir + '\Assets\OGD-Wallpapers-4K');
+  CopyTree(OldDir + '\Assets\OGD-Themes-Pack', NewDir + '\Assets\OGD-Themes-Pack');
+  CopyTree(OldDir + '\Assets\OGD-Sfondi-Temi', NewDir + '\Assets\OGD-Sfondi-Temi');
+  CopyTree(OldDir + '\Assets\Win10', NewDir + '\Assets\Win10');
+  CopyTree(OldDir + '\Reports', NewDir + '\Reports');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Code: Integer;
+begin
+  if CurStep = ssInstall then MoveOldFolder;
+  if (CurStep = ssPostInstall) and (OldDir <> '') then
+  begin
+    if not ExecAsOriginalUser(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+      '-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + ExpandConstant('{app}\Move-Folder.ps1') +
+      '" -Old "' + OldDir + '" -New "' + RemoveBackslashUnlessRoot(ExpandConstant('{app}')) + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) then Code := -1;
+    Log('Move-Folder.ps1 uscita: ' + IntToStr(Code));
+    if IsOurFolder(OldDir) and not DelTree(OldDir, True, True, True) then
+    begin
+      Log('Cartella vecchia non tolta del tutto: ' + OldDir);
+      if not WizardSilent then MsgBox(CustomMessage('OldLocked') + #13#10#13#10 + OldDir, mbInformation, MB_OK);
+    end;
+  end;
+end;
+
 // HF1 (22/12/2026): a preview runtime (folder "11.0.0-rc...") does not run apps built for .NET 11: only a final
 // 11.x (no "-" in the folder name) counts, both the desktop runtime and the base runtime the engine uses.
 function HasFinal11(Dir: String): Boolean;

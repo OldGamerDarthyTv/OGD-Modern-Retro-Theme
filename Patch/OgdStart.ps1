@@ -18,7 +18,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.1.1 DEV'
+$version = '2.0.1.2 DEV'
 $root = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Start'
 $bin = Join-Path $root 'bin'
 $exe = Join-Path $bin 'OGD-Start.exe'

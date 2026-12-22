@@ -12,7 +12,7 @@ param([ValidateSet('Inspect', 'Apply', 'Rollback')][string]$Action = 'Inspect', 
 $ErrorActionPreference = 'Stop'
 # 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
-$version = '2.0.1.1 DEV'
+$version = '2.0.1.2 DEV'
 $clsidKey = 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}'
 $inprocKey = Join-Path $clsidKey 'InprocServer32'
 $stateFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\ClassicMenu\original-state.json'

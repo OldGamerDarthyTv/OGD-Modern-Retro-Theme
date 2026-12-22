@@ -1,5 +1,5 @@
 @echo off
-rem OGD Modern Retro Theme 2.0.1.1 DEV - riavvio rapido di Esplora risorse
+rem OGD Modern Retro Theme 2.0.1.2 DEV - riavvio rapido di Esplora risorse
 rem Per quando le icone di cartelle o desktop non rispondono piu a clic e trascinamento.
 rem Non azzera le viste delle cartelle, non chiede UAC, Esplora risorse riparte con i permessi normali.
 rem Prima prova a premere Esc nella finestra: spesso e un trascinamento rimasto bloccato in Windows.

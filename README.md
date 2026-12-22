@@ -7,7 +7,7 @@
 
 Creato da **Luigi Sestili Spurio - #OGD Productions** (OldGamerDarthy) · [oldgamerdarthytv.github.io](https://oldgamerdarthytv.github.io)
 
-> 🚧 **Questa è la DEV (2.0.1.1)**, la versione in lavorazione. Cambia di continuo e può avere errori: **sconsigliata a chi non è esperto**.
+> 🚧 **Questa è la DEV (2.0.1.2)**, la versione in lavorazione. Cambia di continuo e può avere errori: **sconsigliata a chi non è esperto**.
 >
 > ✅ **Vuoi provare l'app? Usa la BETA pubblica**, in [Releases](https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme/releases).
 >
@@ -22,9 +22,9 @@ Creato da **Luigi Sestili Spurio - #OGD Productions** (OldGamerDarthy) · [oldga
 1. **È cambiata quasi tutta.** App unica, OGD Start, barre dei dischi, icone e sfondi #OGD: non è più la piccola patch di partenza.
 2. **Lo sviluppo si è spostato su [Windhawk](https://windhawk.net).** RetroShell lavorava con una DLL dentro la cartella di Windows (una *shell*). Ora finestre, menu e barra li cambia il mod **OGD Modern Retro Theme**, che non mette file dentro Windows e si spegne con un interruttore. La vecchia DLL resta solo come scelta facoltativa.
 
-Chi ha già OGD RetroShell installa il nuovo setup sopra: le impostazioni e i salvataggi per tornare indietro restano. Per questo la cartella del programma e quelle dei dati tengono il vecchio nome.
+Chi ha già OGD RetroShell installa il nuovo setup sopra: le impostazioni e i salvataggi per tornare indietro restano. La cartella del programma prende il nome nuovo; quelle dei dati tengono il vecchio, apposta.
 
-*OGD Modern Retro Theme is the new name of OGD RetroShell (since 2.0.0.8). Same app, same author. The name changed because almost everything in it changed, and because development moved from a DLL inside the Windows folder to a Windhawk mod. Install the new setup over the old app: your settings and undo data are kept, which is why the program and data folders keep the old name.*
+*OGD Modern Retro Theme is the new name of OGD RetroShell (since 2.0.0.8). Same app, same author. The name changed because almost everything in it changed, and because development moved from a DLL inside the Windows folder to a Windhawk mod. Install the new setup over the old app: your settings and undo data are kept, the program folder gets the new name, the data folders keep the old one.*
 
 ## Cosa fa
 
@@ -45,7 +45,7 @@ Tutto è **reversibile**: punto di ripristino verificato prima di ogni modifica,
 
 ## Come si usa
 
-1. Installa con il setup `OGD-Modern-Retro-Theme-Setup-<versione>.exe` (da **Releases**, o creato con `COMPILA-TUTTO.cmd`): va in `C:\Program Files\OGD PRODUCTIONS\OGD RetroShell`.
+1. Installa con il setup `OGD-Modern-Retro-Theme-Setup-<versione>.exe` (da **Releases**, o creato con `COMPILA-TUTTO.cmd`): va in `C:\Program Files\OGD PRODUCTIONS\OGD Modern Retro Theme`. Se trova una versione precedente la toglie prima.
 2. Apri **OGD Modern Retro Theme** dal menu Start: un'unica app (interfaccia Electron, motore C# .NET 11) con Home, Patch, Retro Debloater, Ripristino e Impostazioni.
 3. Accetta il Leggimi, scegli cosa applicare nella pagina **Patch**, premi **Applica**. Per tornare come prima: **Rimuovi tutto**, o disinstalla (chiede se annullare anche le modifiche).
 

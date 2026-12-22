@@ -9,7 +9,8 @@ $fails = 0
 function Check([string]$t, [bool]$ok, [string]$d = '') { if ($ok) { Write-Host "OK      $t $d" } else { Write-Host "::error::$t $d"; $script:fails++ } }
 $setup = Get-ChildItem (Join-Path $root 'Installer\Output') -Filter 'OGD-Modern-Retro-Theme-Setup-*.exe' | Select-Object -First 1
 Check 'Setup creato' ([bool]$setup) "($($setup.Name), $([Math]::Round($setup.Length / 1MB, 1)) MB)"
-$app = Join-Path $env:ProgramFiles 'OGD PRODUCTIONS\OGD RetroShell'
+$app = Join-Path $env:ProgramFiles 'OGD PRODUCTIONS\OGD Modern Retro Theme'
+$oldApp = Join-Path $env:ProgramFiles 'OGD PRODUCTIONS\OGD RetroShell'   # the folder up to 2.0.1.1
 $p = Start-Process $setup.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LANG=it', ('/LOG=' + (Join-Path $out 'setup.log'))) -Wait -PassThru
 Check 'Installazione silenziosa' ($p.ExitCode -eq 0) "(exit $($p.ExitCode))"
 foreach ($f in 'App\OGD-Modern-Retro-Theme.exe', 'LEGGIMI-PRIMA.txt', 'Remove-All.ps1', 'Win10Icons.ps1', 'App\OGD-Modern-Retro-Theme.exe', 'App\resources\engine\OGD-RetroShell-Engine.exe', 'Start\OGD-Start.exe', 'Assets\Win10Modern\Comandi\Start.ico', 'OGD-RetroShell.ico', 'LICENSE') {
@@ -49,6 +50,40 @@ foreach ($f in $oldFiles) { Check "Aggiornamento: tolto $f" (-not (Test-Path (Jo
 Check 'Aggiornamento: tolti i collegamenti col vecchio nome' (-not (Test-Path $oldMenu))
 foreach ($f in $keepFiles) { Check "Aggiornamento: tenuto $f" (Test-Path (Join-Path $app $f)) }
 foreach ($f in 'App\OGD-Modern-Retro-Theme.exe', 'Win10Icons.ps1', 'unins000.exe') { Check "Aggiornamento: presente $f" (Test-Path (Join-Path $app $f)) }
+
+# 2.0.1.2: the program folder changes name. Twice: folder free (renamed) and a file in use (copied, then deleted).
+$unKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{6F0D6A52-3C1B-4E5A-9B7E-0D6E52A1C7F3}_is1'
+$wall = 'Assets\OGD-Wallpapers-4K\' + (Get-ChildItem (Join-Path $app 'Assets\OGD-Wallpapers-4K') -Filter 'OGD-*.jpg' | Select-Object -First 1).Name
+$themes = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Themes\OGD RetroShell'; New-Item -ItemType Directory -Path $themes -Force | Out-Null
+$theme = Join-Path $themes 'prova.theme'; $hist = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers'
+if (-not (Test-Path $hist)) { New-Item $hist -Force | Out-Null }
+$other = 'C:\Windows\Web\Wallpaper\Windows\img0.jpg'
+foreach ($case in 'libera', 'in uso') {
+    Move-Item $app $oldApp
+    Set-ItemProperty $unKey InstallLocation "$oldApp\"; Set-ItemProperty $unKey DisplayName 'OGD Modern Retro Theme 2.0.1.1 DEV'
+    Set-ItemProperty 'HKCU:\Control Panel\Desktop' WallPaper (Join-Path $oldApp $wall)
+    Set-ItemProperty $hist BackgroundHistoryPath0 (Join-Path $oldApp $wall).ToLower(); Set-ItemProperty $hist BackgroundHistoryPath1 $other
+    [IO.File]::WriteAllText($theme, "[Control Panel\Desktop]`r`nWallpaper=$(Join-Path $oldApp $wall)`r`n", [Text.Encoding]::Unicode)
+    foreach ($f in $oldFiles) { New-Item -ItemType File -Path (Join-Path $oldApp $f) -Force | Out-Null }
+    $lock = if ($case -eq 'in uso') { [IO.File]::Open((Join-Path $oldApp $wall), 'Open', 'Read', 'ReadWrite') }
+    $n = "cambio-$($case -replace ' ')"; $before = Get-Date
+    $p = Start-Process $setup.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LANG=it', ('/LOG=' + (Join-Path $out "$n.log"))) -PassThru
+    if ($lock) { while (-not $p.HasExited -and -not (Select-String -Path (Join-Path $out "$n.log") -SimpleMatch 'copio sfondi' -Quiet -ErrorAction SilentlyContinue) -and ((Get-Date) - $before).TotalSeconds -lt 120) { Start-Sleep -Milliseconds 300 }; $lock.Close() }
+    $p.WaitForExit()
+    Get-Content (Join-Path $out "$n.log") | Where-Object { $_ -match 'Cartella|Move-Folder|Non copiato' } | Write-Host
+    Check "Cartella $case`: installazione" ($p.ExitCode -eq 0)
+    Check "Cartella $case`: quella vecchia non c'e piu" (-not (Test-Path $oldApp))
+    foreach ($f in $oldFiles) { Check "Cartella $case`: tolto $f" (-not (Test-Path (Join-Path $app $f))) }
+    foreach ($f in $keepFiles + $wall + 'App\OGD-Modern-Retro-Theme.exe' + 'unins000.exe') { Check "Cartella $case`: presente $f" (Test-Path (Join-Path $app $f)) }
+    Check "Cartella $case`: sfondo in uso aggiornato" ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper -eq (Join-Path $app $wall)) "($((Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper))"
+    $h = Get-ItemProperty $hist
+    $hv = @(0..4 | ForEach-Object { $h."BackgroundHistoryPath$_" })
+    Check "Cartella $case`: sfondi recenti aggiornati, gli altri intatti" (($hv -contains (Join-Path $app $wall)) -and ($hv -contains $other) -and -not ($hv -like "$oldApp*")) "($($hv -join ' | '))"
+    Check "Cartella $case`: tema salvato aggiornato" ([IO.File]::ReadAllText($theme) -eq "[Control Panel\Desktop]`r`nWallpaper=$(Join-Path $app $wall)`r`n")
+    Check "Cartella $case`: una sola voce in App installate, nella cartella nuova" ((Get-ItemProperty $unKey).InstallLocation.TrimEnd('\') -eq $app)
+}
+Get-Content (Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\cambio-cartella.log') | Write-Host
+Remove-Item $theme
 
 # Apply something real with the installed modules, so the uninstall has something to undo.
 $adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
