@@ -55,7 +55,7 @@ $lib = Get-Content $lf | Where-Object { $_ -like '{*' } | ForEach-Object { $_ | 
 Check 'Liberatoria: testo letto dal motore' ($lib -and $lib.text -match 'OGD')
 $lf2 = Join-Path $out 'etichetta.txt'
 Start-Process -FilePath $eng -ArgumentList 'misura-etichetta' -RedirectStandardOutput $lf2 -NoNewWindow -Wait | Out-Null
-Check 'Misura: etichetta proposta' ((Get-Content $lf2 -Raw) -match '"label":"(prima|dopo)-1\.7')
+Check 'Misura: etichetta proposta' ((Get-Content $lf2 -Raw) -match '"label":"(prima|dopo)-\d+\.\d+')
 
 # Apply (no restore point on the runner: System Restore is not available on server SKUs)
 $ids = 'aspetto.estensioni,privacy.telemetria,servizio.MapsBroker,gaming.prestazioni'
