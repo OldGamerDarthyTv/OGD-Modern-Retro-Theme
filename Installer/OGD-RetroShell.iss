@@ -270,6 +270,10 @@ begin
   FindOld;
   if OldDir = '' then exit;
   WizardForm.StatusLabel.Caption := CustomMessage('RemovingOld');
+  // Explorer drops from the recent wallpapers the files it no longer finds: copy the list first, Move-Folder.ps1 puts it back.
+  if not ExecAsOriginalUser(ExpandConstant('{sys}\reg.exe'), 'copy "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers" ' +
+    '"HKCU\Software\OGD\RetroShell\SfondiRecentiPrima" /s /f', '', SW_HIDE, ewWaitUntilTerminated, I) then I := -1;
+  Log('Copia degli sfondi recenti: ' + IntToStr(I));
   // The normal way: the folder gets the new name, then [InstallDelete] deletes the old program files inside it.
   if not DirExists(NewDir) then
     for I := 1 to 4 do
