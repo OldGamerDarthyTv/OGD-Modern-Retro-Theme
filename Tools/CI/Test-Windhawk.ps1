@@ -57,7 +57,9 @@ Remove-ItemProperty $sk -Name Skin
 & $ps -NoProfile -ExecutionPolicy Bypass -File $mod -Action Rollback -ReportPath (Join-Path $out "windhawk-$Tag-rollback.json") | Write-Host
 Check 'Rollback: uscita 0' ($LASTEXITCODE -eq 0)
 Check 'Rollback: mod tolto' (-not (Test-Path $key))
-for ($i = 0; $i -lt 60 -and (Loaded); $i++) { Start-Sleep 1 }
-Check 'Rollback: mod uscito da explorer.exe' (-not (Loaded))
+# The DLL may stay in memory, idle, until explorer.exe restarts: on purpose (see TapFactory in ogd-stile.wh.cpp, crash of
+# 17/12/2026). What matters is that explorer.exe survives the mod being taken away.
+Start-Sleep 15
+Check 'Rollback: explorer.exe ancora vivo' (@($ids | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue }).Count -eq $ids.Count) "(DLL ancora in memoria, ferma: $(Loaded))"
 Write-Host "errori: $fails"
 if ($fails) { exit 1 }
