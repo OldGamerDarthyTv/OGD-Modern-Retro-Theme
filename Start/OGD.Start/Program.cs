@@ -149,7 +149,7 @@ namespace OGD.Start
             w.TypeForTest("a"); Pump(300);
             var inner = (FrameworkElement)w.Content; bool full = Math.Abs(inner.ActualHeight - w.ActualHeight) < 4 && Math.Abs(inner.ActualWidth - w.ActualWidth) < 4;
             string before = ClickWatcher.State;
-            bool moved = SetCursorPos((int)SystemParameters.PrimaryScreenWidth - 40, 40);
+            bool moved = SetCursorPos((int)w.Left + 60, (int)w.Top - 20)   /* above the menu: on the small CI screen it covers nearly everything */;
             mouse_event(2, 0, 0, 0, IntPtr.Zero); mouse_event(4, 0, 0, 0, IntPtr.Zero); Pump(300);
             string after = $"schermo={SystemParameters.PrimaryScreenWidth}x{SystemParameters.PrimaryScreenHeight} finestra={w.Left},{w.Top},{w.Width}x{w.Height} mouse spostato={moved} prima[{before}] dopo[{ClickWatcher.State}]";
             bool closed = !w.IsVisible;
