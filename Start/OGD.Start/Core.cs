@@ -80,12 +80,21 @@ namespace OGD.Start
         public bool TwoColumns => Skin == Skin.Win7 || Skin == Skin.WinXP;
         public double Radius;
         /// <summary>Bottom bar, right column and (XP) top bar; Panel and TileHover stay plain colours, the menus need them.</summary>
-        public Brush Foot, FootText, Side, SideText, SideHover;
+        public Brush Foot, FootText, Side, SideText, SideHover, SideHoverFoot;
+        /// <summary>Outer edge of the window; plate of the tiles and of the icons in the lists.</summary>
+        public Brush Edge, TileBack;
         public Brush Back, Panel, Tile, TileHover, Border, Text, SubText, Accent, AccentText, Input;
 
         public static Theme Current() => For(SkinChoice.Current);
 
         public static Theme For(Skin skin)
+        {
+            var t = Pick(skin);
+            t.Edge ??= t.Border; t.TileBack ??= t.Tile; t.SideHoverFoot ??= t.SideHover;
+            return t;
+        }
+
+        static Theme Pick(Skin skin)
         {
             switch (skin)
             {
@@ -94,6 +103,7 @@ namespace OGD.Start
                 case Skin.WinXP: return MakeWinXP();
             }
             var t = MakeWin10();
+            t.TileBack = t.Accent;
             t.Foot = t.Side = t.Panel; t.FootText = t.SideText = t.Text; t.SideHover = t.TileHover;
             return t;
         }
@@ -142,7 +152,7 @@ namespace OGD.Start
             Skin = Skin.Win7, Dark = false, Radius = 3, Back = B(0xFF, 0xFF, 0xFF), Panel = B(0xF4, 0xF8, 0xFC), Tile = B(0xEA, 0xF2, 0xFA), TileHover = B(0xD5, 0xE8, 0xF8),
             Border = B(0xB9, 0xD6, 0xEE), Text = B(0x1A, 0x1A, 0x1A), SubText = B(0x55, 0x60, 0x6B), Accent = B(0x2C, 0x6E, 0xA6), AccentText = B(0xFF, 0xFF, 0xFF), Input = B(0xFF, 0xFF, 0xFF),
             Foot = G(("#5B89B0", 0), ("#2F5F86", 0.45), ("#1F4666", 0.5), ("#173650", 1)), FootText = B(0xFF, 0xFF, 0xFF),
-            Side = G(("#4A7DA6", 0), ("#31618A", 0.35), ("#234A6B", 1)), SideText = B(0xFF, 0xFF, 0xFF), SideHover = B(0x5B, 0x8F, 0xBA)
+            Side = G(("#4A7DA6", 0), ("#31618A", 0.35), ("#234A6B", 1)), SideText = B(0xFF, 0xFF, 0xFF), SideHover = B(0x5B, 0x8F, 0xBA), Edge = B(0x12, 0x2F, 0x48)
         };
 
         static Theme MakeWinXP() => new Theme
@@ -150,7 +160,7 @@ namespace OGD.Start
             Skin = Skin.WinXP, Dark = false, Radius = 2, Back = B(0xFF, 0xFF, 0xFF), Panel = B(0xFF, 0xFF, 0xFF), Tile = B(0xEE, 0xF4, 0xFD), TileHover = B(0xC4, 0xD9, 0xF9),
             Border = B(0x7F, 0xAA, 0xF7), Text = B(0x1A, 0x1A, 0x1A), SubText = B(0x4A, 0x5A, 0x78), Accent = B(0x1C, 0x55, 0xD6), AccentText = B(0xFF, 0xFF, 0xFF), Input = B(0xFF, 0xFF, 0xFF),
             Foot = G(("#4A86F0", 0), ("#2F66DA", 0.12), ("#2A5FD4", 0.85), ("#1F50C8", 1)), FootText = B(0xFF, 0xFF, 0xFF),
-            Side = B(0xCF, 0xE0, 0xF7), SideText = B(0x12, 0x2C, 0x66), SideHover = B(0xA9, 0xC6, 0xF1)
+            Side = B(0xCF, 0xE0, 0xF7), SideText = B(0x12, 0x2C, 0x66), SideHover = B(0xA9, 0xC6, 0xF1), SideHoverFoot = B(0x4A, 0x86, 0xF0), Edge = B(0x1F, 0x50, 0xC8)
         };
 
         static Theme MakeLight() => new Theme
@@ -287,7 +297,10 @@ namespace OGD.Start
                     for (int y = 0; y < h; y++) Buffer.BlockCopy(buf, y * stride, flipped, (h - 1 - y) * stride, stride);
                     buf = flipped;
                 }
-                var src = BitmapSource.Create(bm.bmWidth, h, 96, 96, PixelFormats.Pbgra32, null, buf, stride);
+                // Some programs give colours already multiplied by the transparency, others do not: read the wrong way the edges are jagged.
+                bool straight = false;
+                for (int i = 0; i + 3 < buf.Length && !straight; i += 4) { byte al = buf[i + 3]; straight = buf[i] > al || buf[i + 1] > al || buf[i + 2] > al; }
+                var src = BitmapSource.Create(bm.bmWidth, h, 96, 96, straight ? PixelFormats.Bgra32 : PixelFormats.Pbgra32, null, buf, stride);
                 src.Freeze();
                 return src;
             }

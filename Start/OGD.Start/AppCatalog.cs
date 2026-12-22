@@ -18,7 +18,12 @@ namespace OGD.Start
         public string Id;          // parsing name inside shell:AppsFolder (AUMID for Store apps, path/KnownFolder path for programs)
         public string Category;
         public ImageSource Icon;
-        public bool IsStoreApp => Id != null && Id.Contains('!');
+        public string Target = "", Arguments = "";   // the program behind the shortcut, when there is one
+        public string Extra = "";                     // other names for the search: file name, English name, category
+        public bool Hidden;                           // uninstallers, manuals, web links: found by the search only
+        public bool IsFile;                           // a shortcut outside the Windows app list (e.g. only on the desktop)
+        public string ShellPath => IsFile ? Id : "shell:AppsFolder\\" + Id;
+        public bool IsStoreApp => !IsFile && Id != null && Id.Contains('!');
         public override string ToString() => Name;
     }
 
@@ -80,7 +85,10 @@ namespace OGD.Start
 
     internal static class AppCatalog
     {
+        /// <summary>The programs shown in the menu.</summary>
         public static List<AppEntry> Apps = new();
+        /// <summary>Everything, hidden entries included: the search looks here.</summary>
+        public static List<AppEntry> All = new();
         static Dictionary<string, string> overrides = new(StringComparer.OrdinalIgnoreCase);
 
         public static void LoadOverrides()
@@ -118,14 +126,54 @@ namespace OGD.Start
             {
                 string name = null, id = null;
                 try { name = (string)item.Name; id = (string)item.Path; } catch { }
-                if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(id) || Categories.IsHidden(name)) continue;
-                list.Add(new AppEntry { Name = name.Trim(), Id = id });
+                if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(id)) continue;
+                list.Add(new AppEntry { Name = name.Trim(), Id = id, Target = Prop(item, "System.Link.TargetParsingPath"), Arguments = Prop(item, "System.Link.Arguments"), Hidden = Categories.IsHidden(name) });
             }
+            AddShortcuts(shell, list);
             return list;
         }
 
+        static string Prop(dynamic item, string name) { try { return (item.ExtendedProperty(name) as string ?? "").Trim(); } catch { return ""; } }
+
+        /// <summary>The Windows list leaves out programs with a shortcut only on the desktop (Battle.net, EA, Epic, Mod
+        /// Organizer...). A shortcut to a program already listed gives it one more name to be found by.</summary>
+        static void AddShortcuts(dynamic shell, List<AppEntry> list)
+        {
+            var opt = new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = true, MaxRecursionDepth = 4 };
+            var flat = new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = true, MaxRecursionDepth = 2 };   // folders of shortcuts on the desktop too
+            var places = new[] { (Environment.SpecialFolder.StartMenu, opt), (Environment.SpecialFolder.CommonStartMenu, opt), (Environment.SpecialFolder.DesktopDirectory, flat), (Environment.SpecialFolder.CommonDesktopDirectory, flat) };
+            foreach (var (place, how) in places)
+            {
+                string dir = Environment.GetFolderPath(place);
+                if (dir.Length == 0 || !Directory.Exists(dir)) continue;
+                foreach (var file in Directory.EnumerateFiles(dir, "*", how))
+                {
+                    try
+                    {
+                        string ext = Path.GetExtension(file).ToLowerInvariant(), plain = Path.GetFileNameWithoutExtension(file);
+                        if (ext is not (".lnk" or ".url" or ".appref-ms")) continue;
+                        if (ext == ".url" && File.ReadLines(file).Any(l => l.StartsWith("URL=http", StringComparison.OrdinalIgnoreCase))) continue;   // web page
+                        dynamic item = shell.NameSpace(Path.GetDirectoryName(file))?.ParseName(Path.GetFileName(file));
+                        if (item == null) continue;
+                        string name = ((string)item.Name).Trim(), target = Prop(item, "System.Link.TargetParsingPath"), args = Prop(item, "System.Link.Arguments");
+                        if (name.EndsWith(ext, StringComparison.OrdinalIgnoreCase)) name = name[..^ext.Length];
+                        if (ext == ".lnk" && Directory.Exists(target)) continue;   // a folder, not a program
+                        if (ext == ".lnk" && Path.IsPathFullyQualified(target) && !File.Exists(target)) continue;   // the program is gone
+                        // A document on the desktop is not a program: the search finds it among the files.
+                        if (ext == ".lnk" && target.Contains('\\') && Path.GetExtension(target).ToLowerInvariant() is not (".exe" or ".bat" or ".cmd" or ".com" or ".msc" or ".cpl" or ".ps1")) continue;
+                        var same = list.FirstOrDefault(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                            ?? (target.Length == 0 ? null : list.FirstOrDefault(a => (a.Target.Equals(target, StringComparison.OrdinalIgnoreCase) && a.Arguments == args)
+                                || (a.Id == "Microsoft.Windows.Explorer" && args.Length == 0 && target.EndsWith("\\explorer.exe", StringComparison.OrdinalIgnoreCase))));
+                        if (same != null) { same.Extra += " " + plain; continue; }
+                        list.Add(new AppEntry { Name = name, Id = file, IsFile = true, Target = target, Arguments = args, Extra = plain, Hidden = Categories.IsHidden(name) });
+                    }
+                    catch (Exception ex) { Log.Write("collegamento non letto " + file + ": " + ex.Message); }
+                }
+            }
+        }
+
         /// <summary>Loads apps and icons on a background STA thread; calls back on completion.</summary>
-        public static void Refresh(Action done, int iconPx = 32)
+        public static void Refresh(Action done, int iconPx = 48)
         {
             var th = new Thread(() =>
             {
@@ -137,11 +185,14 @@ namespace OGD.Start
                 foreach (var a in list)
                 {
                     a.Category = overrides.TryGetValue(a.Id, out var k) && Categories.Keys.Contains(k) ? k : Categories.Guess(a.Name, a.Id);
-                    a.Icon = ShellIcons.Get("shell:AppsFolder\\" + a.Id, iconPx);
+                    a.Extra += " " + Path.GetFileNameWithoutExtension(a.Target) + " " + Categories.Title(a.Category);
+                    a.Icon = ShellIcons.Get(a.ShellPath, iconPx);
                 }
-                // Same name twice (e.g. a shortcut and the Store app): keep one.
-                Apps = list.GroupBy(a => a.Name, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
-                           .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+                // Same name twice: both stay (two servers, two versions), the folder tells them apart.
+                foreach (var g in list.Where(a => !a.Hidden).GroupBy(a => a.Name, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+                    foreach (var a in g) if (a.Target.Contains('\\')) a.Name += "  (" + Path.GetFileName(Path.GetDirectoryName(a.Target)) + ")";
+                All = list.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+                Apps = All.Where(a => !a.Hidden).ToList();
                 Log.Write($"app caricate: {Apps.Count} in {sw.ElapsedMilliseconds} ms");
                 done?.Invoke();
             });
@@ -152,12 +203,16 @@ namespace OGD.Start
 
         public static void Launch(AppEntry a, bool admin = false)
         {
+            Usage.Record(a);
             try
             {
-                if (admin && !a.IsStoreApp)
-                    Process.Start(new ProcessStartInfo("shell:AppsFolder\\" + a.Id) { UseShellExecute = true, Verb = "runas" });
-                else
-                    Process.Start(new ProcessStartInfo("explorer.exe", "\"shell:AppsFolder\\" + a.Id + "\"") { UseShellExecute = true });
+                if (a.IsFile || (admin && !a.IsStoreApp))
+                {
+                    var p = new ProcessStartInfo(a.ShellPath) { UseShellExecute = true };
+                    if (admin) p.Verb = "runas";
+                    Process.Start(p);
+                }
+                else Process.Start(new ProcessStartInfo("explorer.exe", "\"" + a.ShellPath + "\"") { UseShellExecute = true });
             }
             catch (Exception ex) { Log.Write("avvio non riuscito " + a.Name + ": " + ex.Message); }
         }

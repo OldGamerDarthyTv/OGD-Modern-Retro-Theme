@@ -51,7 +51,7 @@ namespace OGD.Start
         const uint KEYEVENTF_KEYUP = 2;
         static readonly IntPtr OurTag = new(0x4F474453);   // "OGDS" in dwExtraInfo: our own synthetic keys
 
-        readonly Action onToggle;
+        readonly Action onToggle, onButton;
         readonly Dispatcher ui;
         readonly LowLevelKeyboardProc proc;
         readonly WinEventProc evProc;
@@ -59,9 +59,9 @@ namespace OGD.Start
         bool winDown, otherKey;
         DateTime suppressNativeUntil = DateTime.MinValue;
 
-        public KeyboardHook(Dispatcher dispatcher, Action toggle)
+        public KeyboardHook(Dispatcher dispatcher, Action toggle, Action button)
         {
-            ui = dispatcher; onToggle = toggle;
+            ui = dispatcher; onToggle = toggle; onButton = button;
             proc = HookProc; evProc = OnForeground;
             using var cur = Process.GetCurrentProcess();
             hook = SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(cur.MainModule?.ModuleName), 0);
@@ -114,7 +114,7 @@ namespace OGD.Start
             suppressNativeUntil = DateTime.Now.AddMilliseconds(600);
             keybd_event(VK_LWIN, 0, 0, OurTag);
             keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, OurTag);
-            ui.BeginInvoke(new Action(() => { System.Threading.Thread.Sleep(80); onToggle(); }));
+            ui.BeginInvoke(new Action(() => { System.Threading.Thread.Sleep(80); onButton(); }));
         }
 
         public void Dispose()
@@ -138,6 +138,9 @@ namespace OGD.Start
         [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr h);
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] static extern short GetKeyState(int vk);
+
+        /// <summary>A key that does nothing: whoever sent the last input may bring its window to the front.</summary>
+        public static void Nudge() { keybd_event(VK_MASK, 0, 0, OurTag); keybd_event(VK_MASK, 0, KEYEVENTF_KEYUP, OurTag); }
 
         // Opens the Windows Start menu (a tagged Win press, which our own hook lets through).
         public static void OpenWindowsStart()

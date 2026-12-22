@@ -15,7 +15,9 @@ Check 'Programma compilato in Patch\Start' (Test-Path $exe)
 
 # 1. Self-test of the program: categories, settings links, real app list from shell:AppsFolder, windows built.
 $st = Join-Path $out 'ogd-start-selftest.json'
+$env:OGD_START_LIVE = '1'   # 22/12/2026: a real click outside the menu must close it (CI only: it moves the mouse)
 $p = Start-Process -FilePath $exe -ArgumentList @('--selftest', ('"' + $st + '"')) -PassThru -Wait
+$env:OGD_START_LIVE = $null
 Check 'Self-test OGD Start' ($p.ExitCode -eq 0) "(exit $($p.ExitCode))"
 if (Test-Path $st) { Get-Content $st -Raw | Write-Host }
 

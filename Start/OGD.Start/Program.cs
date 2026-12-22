@@ -65,12 +65,14 @@ namespace OGD.Start
             var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEvent);
             var exit = new EventWaitHandle(false, EventResetMode.AutoReset, ExitEvent);
 
-            void Toggle()
+            void Toggle() => Prepare().Toggle();
+            void Button() => Prepare().ToggleFromButton();
+            StartWindow Prepare()
             {
                 // A new window when the skin or the light/dark choice changed: simpler and safer than restyling in place.
                 if (win != null && !win.IsCurrent) { win.Close(); win = null; }
                 if (win == null) { win = new StartWindow(); if (AppCatalog.Apps.Count > 0) win.AppsLoaded(); }
-                win.Toggle();
+                return win;
             }
 
             app.Startup += (_, _) =>
@@ -78,7 +80,7 @@ namespace OGD.Start
                 win = new StartWindow();
                 StartWindow.SkinPicked += () => { if (win != null && win.IsVisible) win.Hide(); Toggle(); };
                 AppCatalog.Refresh(() => app.Dispatcher.BeginInvoke(new Action(() => win?.AppsLoaded())));
-                hook = new KeyboardHook(app.Dispatcher, Toggle);
+                hook = new KeyboardHook(app.Dispatcher, Toggle, Button);
                 if (showNow) Toggle();
 
                 // Waits for "--mostra"/second start and "--exit" without polling.
@@ -88,7 +90,7 @@ namespace OGD.Start
                     while (true)
                     {
                         int i = WaitHandle.WaitAny(handles);
-                        if (i == 0) app.Dispatcher.BeginInvoke(new Action(() => { if (win == null || !win.IsVisible) Toggle(); else win.Activate(); }));
+                        if (i == 0) app.Dispatcher.BeginInvoke(new Action(() => { if (win == null || !win.IsVisible) Button(); else win.Activate(); }));
                         else { app.Dispatcher.BeginInvoke(new Action(app.Shutdown)); return; }
                     }
                 }) { IsBackground = true };
@@ -111,12 +113,13 @@ namespace OGD.Start
             {
                 Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu),
+                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
             })
             {
                 try
                 {
                     if (!Directory.Exists(dir)) continue;
-                    var w = new FileSystemWatcher(dir) { IncludeSubdirectories = true, EnableRaisingEvents = true };
+                    var w = new FileSystemWatcher(dir, "*.lnk") { IncludeSubdirectories = true, EnableRaisingEvents = true };
                     FileSystemEventHandler h = (_, _) => { debounce?.Dispose(); debounce = new Timer(_ => changed(), null, 3000, Timeout.Infinite); };
                     w.Created += h; w.Deleted += h; w.Renamed += (s, e) => h(s, e);
                     watchers.Add(w);
@@ -124,6 +127,37 @@ namespace OGD.Start
                 catch (Exception ex) { Log.Write("cartella Start non osservata " + dir + ": " + ex.Message); }
             }
         }
+
+        /// <summary>The menu closes at a click outside, and that same click on the Start button does not bring it back.
+        /// With OGD_START_LIVE=1 (CI only) the click is a real one, on the real desktop.</summary>
+        static bool ClosesOnClick(out string how)
+        {
+            static void Pump(int ms) { var f = new System.Windows.Threading.DispatcherFrame(); var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) }; t.Tick += (_, _) => { t.Stop(); f.Continue = false; }; t.Start(); System.Windows.Threading.Dispatcher.PushFrame(f); }
+            bool live = Environment.GetEnvironmentVariable("OGD_START_LIVE") == "1";
+            if (!live)
+            {
+                ClickWatcher.Begin(System.Windows.Threading.Dispatcher.CurrentDispatcher, () => { });
+                ClickWatcher.Pressed(true); bool inside = ClickWatcher.SameClickAsClose; ClickWatcher.Released();
+                ClickWatcher.Pressed(false); ClickWatcher.Released(); bool same = ClickWatcher.SameClickAsClose;
+                ClickWatcher.Pressed(true); bool next = ClickWatcher.SameClickAsClose; ClickWatcher.Released();
+                ClickWatcher.End(); Pump(1300);
+                how = $"dentro={inside} stesso clic={same} clic dopo={next}";
+                return !inside && same && !next;
+            }
+            var w = new StartWindow(Theme.For(Skin.Win10)); w.AppsLoaded(); w.ShowNear(); Pump(800);
+            bool shown = w.IsVisible;
+            SetCursorPos((int)SystemParameters.PrimaryScreenWidth - 40, 40);
+            mouse_event(2, 0, 0, 0, IntPtr.Zero); mouse_event(4, 0, 0, 0, IntPtr.Zero); Pump(300);
+            bool closed = !w.IsVisible;
+            w.ToggleFromButton(); bool stays = !w.IsVisible;   // the Start button asks to open during the same click
+            Pump(1200); w.ToggleFromButton(); Pump(300); bool again = w.IsVisible;
+            w.ToggleFromButton(); bool closedAgain = !w.IsVisible;
+            how = $"aperto={shown} chiuso dal clic={closed} resta chiuso={stays} si riapre={again} si richiude={closedAgain}";
+            w.Close();
+            return shown && closed && stays && again && closedAgain;
+        }
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
 
         /// <summary>Headless check for CI: catalog, categories, settings links, windows build.</summary>
         static int SelfTest(string outFile)
@@ -139,6 +173,15 @@ namespace OGD.Start
             Check("cat_vscode", Categories.Guess("Visual Studio Code", "Microsoft.VisualStudioCode") == "Sviluppo", Categories.Guess("Visual Studio Code", ""));
             Check("hidden_uninstall", Categories.IsHidden("Uninstall Foo"));
 
+            // Search: every word in any order, no accents, initials, other names, one typing mistake.
+            Check("find_words", Finder.Score("code visual", "Visual Studio Code") > 0);
+            Check("find_initials", Finder.Score("vsc", "Visual Studio Code") > 0);
+            Check("find_accents", Finder.Score("attivita", "Gestione attività") > 0);
+            Check("find_other_name", Finder.Score("regedit", "Editor del Registro di sistema", "Registry Editor regedit") > 0);
+            Check("find_typo", Finder.Near("discrod", "Discord") && !Finder.Near("steam", "Discord"));
+            Check("find_nothing", Finder.Score("zzqx", "Steam") == 0);
+            Check("find_order", Finder.Score("steam", "Steam") > Finder.Score("steam", "Steam Support Center") && Finder.Score("edge", "Microsoft Edge") > Finder.Score("edge", "Knowledge Base"));
+
             // Settings links: all present and well-formed.
             var pages = SettingsCatalog.Pages();
             var entries = pages.SelectMany(p => p.Items).ToList();
@@ -152,6 +195,9 @@ namespace OGD.Start
             bool loaded = done.Wait(TimeSpan.FromSeconds(60));
             Check("apps_loaded", loaded && AppCatalog.Apps.Count > 0, AppCatalog.Apps.Count);
             r["apps_by_category"] = AppCatalog.Apps.GroupBy(a => a.Category).ToDictionary(g => g.Key, g => g.Count());
+            // Every entry of the Windows list must be found by its own name.
+            Check("find_every_app", AppCatalog.All.All(a => Finder.Apps(a.Name).Contains(a)), AppCatalog.All.Where(a => !Finder.Apps(a.Name).Contains(a)).Select(a => a.Name).Take(10).ToArray());
+            r["apps_all"] = AppCatalog.All.Count; r["apps_from_shortcuts"] = AppCatalog.All.Where(a => a.IsFile).Select(a => a.Name).ToArray();
             r["apps_with_icon"] = AppCatalog.Apps.Count(a => a.Icon != null);
 
             // Windows can be built (no show), light and dark.
@@ -175,25 +221,32 @@ namespace OGD.Start
                 {
                     var w = new StartWindow(Theme.For(skin)); w.AppsLoaded(); w.MenuLookForTest();
                     var root = (FrameworkElement)w.Content;
+                    Check("search_" + id, AppCatalog.Apps.Count == 0 || w.SearchForTest(AppCatalog.Apps[0].Name) > 0);
                     root.Measure(new Size(w.Width, w.Height)); root.Arrange(new Rect(0, 0, w.Width, w.Height)); root.UpdateLayout();
                     Check("skin_" + id, root.ActualWidth > 0 && root.ActualHeight > 0);
-                    if (!string.IsNullOrEmpty(shots))
+                    void Shot(string name)
                     {
+                        if (string.IsNullOrEmpty(shots)) return;
+                        root.InvalidateMeasure(); root.Measure(new Size(w.Width, w.Height)); root.Arrange(new Rect(0, 0, w.Width, w.Height)); root.UpdateLayout();
                         var v = new System.Windows.Media.DrawingVisual();
                         using (var dc = v.RenderOpen())
                         {
                             var rc = new Rect(0, 0, w.Width, w.Height);
                             dc.DrawRectangle(w.Background, null, rc);
-                            dc.DrawRectangle(new System.Windows.Media.VisualBrush(root), null, rc);
+                            dc.DrawRectangle(new System.Windows.Media.VisualBrush(root) { ViewboxUnits = System.Windows.Media.BrushMappingMode.Absolute, Viewbox = rc }, null, rc);
                         }
                         var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)w.Width, (int)w.Height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
                         bmp.Render(v);
                         var enc = new System.Windows.Media.Imaging.PngBitmapEncoder(); enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
                         Directory.CreateDirectory(shots);
-                        using var fs = File.Create(Path.Combine(shots, "start-" + id + ".png")); enc.Save(fs);
+                        using var fs = File.Create(Path.Combine(shots, "start-" + id + name + ".png")); enc.Save(fs);
                     }
+                    Shot("");
+                    w.AllForTest(); Shot("-tutte");
+                    w.TypeForTest("mod"); Shot("-cerca");
                     w.Close();
                 }
+                Check("closes", ClosesOnClick(out string how), how);
             }
             catch (Exception ex) { Check("windows_built", false, ex.Message); }
 
