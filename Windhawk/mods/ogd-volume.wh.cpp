@@ -2,7 +2,7 @@
 // @id              ogd-volume
 // @name            OGD Volume
 // @description     Icona #OGD del volume nella barra: quadrante a tacche con i colori a semaforo, rotellina per alzare e abbassare
-// @version         1.0.0.0-beta
+// @version         1.0.0.5-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell

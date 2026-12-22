@@ -1,4 +1,6 @@
-# OGD RetroShell 2.0.0.0 ALPHA (per il pubblico: 1.0.0.0 BETA) - 17/12/2026
+# OGD RetroShell 2.0.0.5 ALPHA (per il pubblico: 1.0.0.5 BETA) - 22/12/2026
+
+Questo file era `CHANGELOG-2.0.0.0.md`: la serie 2.0.0 continua qui. Le voci in basso partono dalla 2.0.0.0 ALPHA del 17/12/2026.
 
 Versione decisa da Luis il 17/12/2026: l'app è cambiata quasi tutta, quindi si passa a **2.0.0.0 ALPHA**. Per il pubblico questa sarà la **1.0.0.0 BETA**.
 Comprende tutto il lavoro nato come 1.7.3.0 ALPHA DEV, descritto in `Docs\CHANGELOG-1.7.3.0.md`.
@@ -32,6 +34,9 @@ Comprende tutto il lavoro nato come 1.7.3.0 ALPHA DEV, descritto in `Docs\CHANGE
 - Correzioni: crash di Esplora risorse alla ricompilazione del mod; il ripristino non ricrea più mod disinstallati dall'utente.
 - La pagina dei mod in Windhawk spiega che il tema completo richiede l'app installata con il setup.
 - **Logo #OGD sul pulsante Start** al posto di quello di Windows (che è un marchio Microsoft e non viene ridisegnato). Il tema copia il logo in `%LOCALAPPDATA%\OGD\RetroShell\Stile`; senza l'app installata il pulsante tiene il suo logo.
+
+## 2.0.0.5 ALPHA (per il pubblico 1.0.0.5 BETA) - 22/12/2026
+Numero deciso da Luis il 22/12/2026 ("aumentiamo di versione alla 2.0.0.5"): raccoglie HF1 e HF2 qui sotto, senza altre modifiche. I mod Windhawk OGD passano a `1.0.0.5-beta`, come la versione pubblica.
 
 ## HF2 - 22/12/2026 (2.0.0.0 ALPHA HF2, per il pubblico 1.0.0.0 BETA HF2)
 - **Windhawk non si installa più da solo.** Sotto la voce Windhawk c'è l'opzione **"Installa Windhawk"**, spenta di default e mai spuntata dall'app (nemmeno dal pulsante "Tema OGD Windows 10"). Solo con quella spunta l'app installa Windhawk con winget. Senza, se Windhawk manca, la parte Windhawk viene saltata e l'app spiega cosa fare.
