@@ -360,6 +360,19 @@ namespace OGD.RetroShell.Engine
                 }
                 else Log("Failed", "Shell-Patch.ps1 Install");
             }
+            // 2.0.0.5 HF1: the old DLL taken away only when the user ticks it (the Windhawk mod, part "Menu ed Esplora
+            // file", does the same things now). Same steps as "Remove all".
+            if (O("dllRemove") && !O("dll"))
+            {
+                string oldPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "dxgi.dll");
+                if (File.Exists(oldPath) && FileVersionInfo.GetVersionInfo(oldPath).ProductName == "OGD RetroShell")
+                {
+                    Run("Shell-Patch.ps1", "-Action", "Configure", "-Profile", "Windows11");
+                    var ur = Run("Shell-Patch.ps1", "-Action", "Uninstall", "-ReportPath", RP("old-dll-removal.json"));
+                    Log(ur.Code == 0 ? "DllRemoved" : "Failed", "Shell-Patch.ps1 Uninstall");
+                }
+                else Log("DllNotThere");
+            }
             var rx = new List<string>();
             if (O("fast")) rx.Add("-ResetViews");
             if (O("icons")) rx.Add("-RebuildIconCache");

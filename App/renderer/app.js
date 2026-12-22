@@ -176,7 +176,10 @@
     const ic = o('oIcons').checked;
     ['oOgdIcons', 'oIconsAll'].forEach((x) => o(x).closest('label').classList.toggle('disabled', !ic));
     o('oIconStyle').disabled = !ic; if (!ic) o('oOgdIcons').checked = false;
-    const dllAvail = !!(s && s.dll && s.dll.available);
+    const dllInstalled = !!(s && s.dll && (s.dll.state === 'Installed' || s.dll.ours));
+    o('oDllRemove').closest('label').classList.toggle('disabled', !dllInstalled); if (!dllInstalled) o('oDllRemove').checked = false;
+    if (o('oDllRemove').checked) o('oDll').checked = false;   // remove and install at once make no sense
+    const dllAvail = !!(s && s.dll && s.dll.available) && !o('oDllRemove').checked;
     o('oDll').closest('label').classList.toggle('disabled', !dllAvail); if (!dllAvail) o('oDll').checked = false;
     const sub = dllAvail && o('oDll').checked; const third = !!(s && s.ux && s.ux.thirdParty);
     ['oInstant', 'oEverywhere'].forEach((x) => o(x).closest('label').classList.toggle('disabled', !sub));
@@ -200,7 +203,7 @@
       theme: o('oTheme').checked, wall: o('oWall').value, pack: o('oPack').checked,
       icons: o('oIcons').checked, ogdIcons: o('oOgdIcons').checked, iconsAll: o('oIconsAll').checked, iconStyle: o('oIconStyle').value,
       fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, drivebars: o('oDriveBars').checked, windhawk: o('oWindhawk').checked, whInstall: o('oWhInstall').checked, perf: o('oPerf').checked, ai: o('oAI').checked,
-      dll: o('oDll').checked, accent: o('oAccent').checked, instant: o('oInstant').checked, title: o('oTitle').checked, everywhere: o('oEverywhere').checked,
+      dll: o('oDll').checked, dllRemove: o('oDllRemove').checked, accent: o('oAccent').checked, instant: o('oInstant').checked, title: o('oTitle').checked, everywhere: o('oEverywhere').checked,
     };
   }
   $('#btnApplyPatch').addEventListener('click', async () => {

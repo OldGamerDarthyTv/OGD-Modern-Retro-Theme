@@ -1,9 +1,9 @@
-"""Builds Windhawk/ogd-completo.wh.cpp: the six #OGD mods in one file ("OGD Modern Retro Theme", id ogd-completo; called "OGD Completo" until 22/12/2026).
+"""Builds Windhawk/ogd-completo.wh.cpp: the seven #OGD mods in one file ("OGD Modern Retro Theme", id ogd-completo; called "OGD Completo" until 22/12/2026).
 
 Each mod's code goes in its own namespace; its settings become a group (finestre.angoli, dischi.stile, ...)
 with an "attivo" switch; a dispatcher runs in each process only the parts that belong there:
   dwm.exe      -> Finestre
-  explorer.exe -> Dischi, Barra, Desktop, Volume, Stile (the clock runs in the taskbar's explorer, not as a tool process)
+  explorer.exe -> Dischi, Barra, Desktop, Volume, Stile, Menu (the clock runs in the taskbar's explorer, not as a tool process)
 Changing any setting reloads the whole mod (Wh_ModSettingsChanged with bReload), so the switches apply at once.
 
 Usage: python Tools/Windhawk/Unisci-Mod.py   (from anywhere; paths are relative to this file)
@@ -23,6 +23,8 @@ PARTS = [
     ('ogd-desktop.wh.cpp', 'Desktop', 'desktop', 'explorer', 'Orologio sul desktop'),
     ('ogd-volume.wh.cpp', 'Volume', 'volume', 'explorer', 'Icona del volume nella barra'),
     ('ogd-stile.wh.cpp', 'Stile', 'stile', 'explorer', 'Stile Windows 10 della barra (motore OGD)'),
+    # 2.0.0.5 HF1: what the old OGD RetroShell DLL (C:\\Windows\\dxgi.dll) did, now without a DLL in Windows.
+    ('ogd-menu.wh.cpp', 'Menu', 'menu', 'explorer', 'Menu ed Esplora file (finestre piatte, menu classico, barra multifunzione)'),
 ]
 
 
@@ -97,7 +99,7 @@ def main():
     out = '''// ==WindhawkMod==
 // @id              ogd-completo
 // @name            OGD Modern Retro Theme
-// @description     Il tema #OGD per Windows 11 in un mod solo: barra e Start in stile Windows 10, finestre squadrate, orologio sul desktop, dischi e volume #OGD
+// @description     Il tema #OGD per Windows 11 in un mod solo: barra e Start in stile Windows 10, finestre e menu squadrati, menu classico, orologio sul desktop, dischi e volume #OGD
 // @version         1.0.0.5-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
@@ -105,7 +107,7 @@ def main():
 // @include         dwm.exe
 // @include         explorer.exe
 // @architecture    x86-64
-// @compilerOptions -lgdi32 -luser32 -lshell32 -lgdiplus -ladvapi32 -lole32 -loleaut32 -lruntimeobject
+// @compilerOptions -lgdi32 -luser32 -lshell32 -lgdiplus -ladvapi32 -lole32 -loleaut32 -lruntimeobject -ldwmapi
 // @license         GPL-3.0-or-later
 // ==/WindhawkMod==
 
@@ -116,7 +118,9 @@ def main():
 Il tema **#OGD** per Windows 11, tutto in **un solo mod**: riporta l'aspetto
 ordinato di **Windows 10** (barra, pulsante Start, finestre squadrate) e ci
 aggiunge gli strumenti #OGD (orologio sul desktop con CPU e RAM, quadrante dei
-dischi, volume a quadrante). Fa parte del progetto **OGD RetroShell** di
+dischi, volume a quadrante). Fa anche quello che prima serviva la DLL di
+OGD RetroShell: menu e finestre di Esplora file piatti, menu contestuale
+classico e barra multifunzione, **senza mettere file dentro Windows**. Fa parte del progetto **OGD RetroShell** di
 #OGD Productions.
 
 Non servono altri mod: tutti gli stili sono scritti da #OGD Productions dentro
@@ -125,7 +129,7 @@ questo file. Ogni parte si accende e si spegne da sola, con il suo interruttore
 ricarica il mod: l'effetto è immediato, e spegnendo una parte (o tutto il mod)
 ogni cosa torna com'era.
 
-## Le sei parti in breve
+## Le sette parti in breve
 
 | Parte | Dove lavora | Cosa fa |
 |---|---|---|
@@ -135,6 +139,7 @@ ogni cosa torna com'era.
 | Orologio sul desktop | explorer.exe, solo il processo della barra | Ora, data in italiano, CPU, RAM e spazio dei dischi |
 | Volume | explorer.exe, solo il processo della barra | Icona del volume a quadrante: rotellina, clic = mixer, clic destro = muto |
 | Stile | explorer.exe, solo il processo della barra | Barra e pulsante Start in stile Windows 10, logo #OGD, Start che apre OGD Start |
+| Menu ed Esplora file | explorer.exe | Finestre, dialoghi e menu piatti; menu contestuale classico; barra multifunzione |
 
 Il mod entra **solo** in `dwm.exe` (per le finestre) e in `explorer.exe`:
 nessun altro programma e nessun gioco viene toccato.
@@ -222,6 +227,31 @@ strumenti per sviluppatori), vede gli elementi della barra man mano che
 compaiono e ne cambia le proprietà; quando la parte si spegne rimette ogni
 proprietà com'era. L'opzione *Salva la struttura della barra* serve solo per le prove.
 
+## 7. Menu ed Esplora file (senza DLL)
+Prende il posto della vecchia DLL di OGD RetroShell (`C:\\Windows\\dxgi.dll`):
+fa le stesse cose da dentro Windhawk, e spegnendo la parte tutto torna com'era.
+- **Finestre piatte** (finestre di explorer.exe): angoli **squadrati** e niente
+  effetto **Mica** per Esplora file, i dialoghi (Proprietà, Esegui, conferme) e
+  la finestra di copia; angoli squadrati anche per **menu**, suggerimenti ed
+  elenchi a discesa. Funziona anche senza l'inserimento nei processi critici,
+  perché lavora dentro explorer.exe e non in dwm.exe.
+- A scelta: bordo di 1 pixel nel **colore principale** (come Windows 10),
+  finestre **senza animazione** di apertura e chiusura, barra del titolo della
+  finestra attiva nel colore principale, e le stesse regole per **tutte** le
+  altre finestre di explorer.exe con barra del titolo.
+- **Menu contestuale classico** (spento di partenza): con il tasto destro si apre
+  subito il menu completo di Windows 10, senza "Mostra altre opzioni".
+- **Barra multifunzione** (spenta di partenza): Esplora file usa la barra
+  multifunzione (ribbon) di Windows 10 al posto della barra dei comandi.
+
+Come funziona: Esplora file usa menu e barra vecchi quando quelli nuovi "non ci
+sono"; la parte risponde *non registrato* solo a quelle richieste, e solo se
+arrivano da shell32.dll o ExplorerFrame.dll. Menu classico e barra
+multifunzione valgono per le finestre aperte **dopo** averli accesi; per il
+desktop riavvia Esplora risorse. Se la vecchia DLL è ancora installata non
+succede niente di male (fanno le stesse cose): l'app OGD RetroShell la può
+togliere con la voce *Togli la vecchia DLL*.
+
 ## Prima di accenderlo
 Spegni i mod che fanno le stesse cose, altrimenti si pestano i piedi:
 *Disk Pie Chart*, *Mond Desktop Clock*, *Taskbar System Info*,
@@ -240,7 +270,7 @@ chiedi tu). Il setup si scarica dalla pagina *Releases* del progetto:
 [github.com/OldGamerDarthyTv/OGD-RetroShell/releases](https://github.com/OldGamerDarthyTv/OGD-RetroShell/releases)
 
 ## Per chi lo modifica
-Generato da `Tools/Windhawk/Unisci-Mod.py` partendo dai sei mod singoli in
+Generato da `Tools/Windhawk/Unisci-Mod.py` partendo dai sette mod singoli in
 `Windhawk/mods/`: correggi quelli e rigenera, non questo file. L'identificativo
 resta `ogd-completo` (il nome di prima era *OGD Completo*), così chi lo ha già
 installato riceve gli aggiornamenti e tiene le sue impostazioni.
@@ -254,7 +284,9 @@ Codice #OGD Productions, GPL-3.0-or-later. Idee e punti di aggancio studiati
 da altri mod di Windhawk: *Disable rounded corners* (ramensoftware, MIT),
 *Window Border Customizer* (Lockframe, MIT), *Disk Pie Chart* (aubymori, MIT),
 *Mond Desktop Clock* (Elmidin Mahmud, MIT), *Taskbar System Info* (GPL-3.0),
-*Micrographics Taskbar Clock* (MIT). Lo schema dei mod "strumento" è il codice
+*Micrographics Taskbar Clock* (MIT). Il comportamento di Esplora file per menu
+classico e barra multifunzione è documentato dal progetto ExplorerPatcher (qui
+scritto da capo). Lo schema dei mod "strumento" è il codice
 ufficiale di Windhawk (Ramen Software).
 */
 // ==/WindhawkModReadme==
