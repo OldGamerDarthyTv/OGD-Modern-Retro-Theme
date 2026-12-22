@@ -5,7 +5,7 @@
 ; Patch\Start (OGD Start) must be built. /DIncludeMicrosoftAssets=1 adds Patch\Assets\Win10 (personal builds
 ; only: those files are Microsoft's and never go into public releases).
 
-#define AppName "OGD RetroShell"
+#define AppName "OGD Modern Retro Theme"
 #ifndef AppVersion
   #define AppVersion "2.0.0.8"
 #endif
@@ -29,11 +29,14 @@ VersionInfoVersion={#AppVersion}
 VersionInfoProductTextVersion={#AppVerText}
 AppPublisher={#Publisher}
 AppPublisherURL=https://oldgamerdarthytv.github.io/
-AppSupportURL=https://github.com/OldGamerDarthyTv/OGD-RetroShell
+AppSupportURL=https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
 AppCopyright=Copyright (C) 2026 {#Publisher} (Luigi Sestili Spurio)
 DefaultDirName={autopf}\OGD PRODUCTIONS\OGD RetroShell
 UsePreviousAppDir=no
-DefaultGroupName=OGD RetroShell
+; 2.0.0.8: the app was called OGD RetroShell. The folder in Program Files keeps the old name on purpose: the wallpaper
+; in use points into it. AppId is unchanged, so this setup updates the old app instead of sitting next to it.
+UsePreviousGroup=no
+DefaultGroupName=OGD Modern Retro Theme
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
@@ -41,9 +44,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.22000
 LicenseFile={#SourceRoot}\LICENSE
 OutputDir=Output
-OutputBaseFilename=OGD-RetroShell-Setup-{#AppVersion}
+OutputBaseFilename=OGD-Modern-Retro-Theme-Setup-{#AppVersion}
 SetupIconFile=setup.ico
-UninstallDisplayIcon={app}\App\OGD-RetroShell.exe,0
+UninstallDisplayIcon={app}\App\OGD-Modern-Retro-Theme.exe,0
 UninstallDisplayName={#AppName} {#AppVerText}
 WizardStyle=modern dark includetitlebar
 WizardImageFile=wizard-100.bmp,wizard-200.bmp
@@ -67,18 +70,18 @@ it.Wall4K=Pacchetto sfondi 4K: 60 sfondi #OGD in 4 collezioni (Originali, Cinema
 en.Wall4K=4K wallpaper pack: 60 #OGD wallpapers in 4 collections (Originals, Cinematic V2, Minimal, High contrast), about 48 MB
 it.DotNet=Installa il .NET 11 Desktop Runtime di Microsoft (serve a OGD Start e al Retro Debloater)
 en.DotNet=Install Microsoft .NET 11 Desktop Runtime (needed by OGD Start and Retro Debloater)
-it.RunApp=Avvia OGD RetroShell
-en.RunApp=Start OGD RetroShell
+it.RunApp=Avvia OGD Modern Retro Theme
+en.RunApp=Start OGD Modern Retro Theme
 it.Restart=Riavvia Esplora risorse
 en.Restart=Restart File Explorer
 it.InstallingDotNet=Installo il .NET 11 Desktop Runtime (winget)...
 en.InstallingDotNet=Installing .NET 11 Desktop Runtime (winget)...
-it.AskRemoveAll=Vuoi annullare anche TUTTE le modifiche fatte da OGD RetroShell a Windows (tema, icone, menu, prestazioni, OGD Start, livello Shell)?%n%nConsigliato: Si. Con No restano attive anche dopo la disinstallazione.
-en.AskRemoveAll=Do you also want to undo ALL the changes OGD RetroShell made to Windows (theme, icons, menu, performance, OGD Start, Shell layer)?%n%nRecommended: Yes. With No they stay active after uninstalling.
+it.AskRemoveAll=Vuoi annullare anche TUTTE le modifiche fatte da OGD Modern Retro Theme a Windows (tema, icone, menu, prestazioni, OGD Start, livello Shell)?%n%nConsigliato: Si. Con No restano attive anche dopo la disinstallazione.
+en.AskRemoveAll=Do you also want to undo ALL the changes OGD Modern Retro Theme made to Windows (theme, icons, menu, performance, OGD Start, Shell layer)?%n%nRecommended: Yes. With No they stay active after uninstalling.
 it.AskDebloater=Vuoi rimettere anche le impostazioni cambiate dal #OGD Retro Debloater (privacy, servizi, gaming)?%n%nLe app tolte non tornano da sole: si reinstallano dal Microsoft Store.
 en.AskDebloater=Do you also want to put back the settings changed by #OGD Retro Debloater (privacy, services, gaming)?%n%nRemoved apps do not come back by themselves: reinstall them from the Microsoft Store.
-it.Removing=Annullo le modifiche di OGD RetroShell (alcuni secondi, Esplora risorse si riavvia)...
-en.Removing=Undoing OGD RetroShell changes (a few seconds, File Explorer restarts)...
+it.Removing=Annullo le modifiche di OGD Modern Retro Theme (alcuni secondi, Esplora risorse si riavvia)...
+en.Removing=Undoing OGD Modern Retro Theme changes (a few seconds, File Explorer restarts)...
 
 [Tasks]
 Name: "desktop"; Description: "{cm:Desktop}"; Flags: unchecked
@@ -99,14 +102,14 @@ Source: "{#SourceRoot}\Docs\CHANGELOG-{#AppVersion}.md"; DestDir: "{app}\Docs"; 
 Source: "setup.ico"; DestDir: "{app}"; DestName: "OGD-RetroShell.ico"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\OGD RetroShell"; Filename: "{app}\App\OGD-RetroShell.exe"; WorkingDir: "{app}\App"; Comment: "OGD RetroShell - Windows 11 in stile Windows 10 e #OGD Retro Debloater"
+Name: "{group}\OGD Modern Retro Theme"; Filename: "{app}\App\OGD-Modern-Retro-Theme.exe"; WorkingDir: "{app}\App"; Comment: "OGD Modern Retro Theme - Windows 11 in stile Windows 10 e #OGD Retro Debloater"
 Name: "{group}\{cm:Restart}"; Filename: "{app}\RIAVVIA-ESPLORA-RISORSE.cmd"; WorkingDir: "{app}"
 Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\OGD RetroShell"; Filename: "{app}\App\OGD-RetroShell.exe"; WorkingDir: "{app}\App"; Tasks: desktop
+Name: "{autodesktop}\OGD Modern Retro Theme"; Filename: "{app}\App\OGD-Modern-Retro-Theme.exe"; WorkingDir: "{app}\App"; Tasks: desktop
 
 [Run]
 Filename: "{code:WingetPath}"; Parameters: "install --id Microsoft.DotNet.DesktopRuntime.11 --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"; StatusMsg: "{cm:InstallingDotNet}"; Tasks: dotnet; Check: HasWinget; Flags: runhidden waituntilterminated
-Filename: "{app}\App\OGD-RetroShell.exe"; WorkingDir: "{app}\App"; Description: "{cm:RunApp}"; Flags: postinstall nowait skipifsilent shellexec
+Filename: "{app}\App\OGD-Modern-Retro-Theme.exe"; WorkingDir: "{app}\App"; Description: "{cm:RunApp}"; Flags: postinstall nowait skipifsilent shellexec
 
 [InstallDelete]
 ; 1.7.0.0: new folder C:\Program Files\OGD PRODUCTIONS\OGD RetroShell - the old one (1.6.x) and the old launcher go away.
@@ -127,6 +130,10 @@ Type: files; Name: "{app}\*.cmd"
 Type: files; Name: "{app}\*.txt"
 Type: files; Name: "{app}\*.md"
 Type: files; Name: "{app}\OGD-RetroShell-Launcher.ps1"
+; 2.0.0.8: shortcuts with the old name (all users: made only by our setup).
+Type: files; Name: "{commonprograms}\OGD RetroShell\*.lnk"
+Type: dirifempty; Name: "{commonprograms}\OGD RetroShell"
+Type: files; Name: "{autodesktop}\OGD RetroShell.lnk"
 Type: files; Name: "{app}\AVVIA.cmd"
 Type: files; Name: "{app}\Startup-UI.ps1"
 Type: files; Name: "{group}\#OGD Retro Debloater.lnk"

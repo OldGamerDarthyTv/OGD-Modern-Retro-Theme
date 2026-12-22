@@ -13,7 +13,7 @@
     <FileVersion>2.0.0.8</FileVersion>
     <InformationalVersion>2.0.0.8 ALPHA</InformationalVersion>
     <Company>#OGD Productions</Company>
-    <Product>OGD RetroShell - Engine</Product>
+    <Product>OGD Modern Retro Theme - Engine</Product>
     <Copyright>Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio) - GPL-3.0-or-later</Copyright>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>

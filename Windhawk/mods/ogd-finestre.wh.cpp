@@ -5,7 +5,7 @@
 // @version         1.0.0.8-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
-// @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
+// @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
 // @include         dwm.exe
 // @architecture    x86-64
 // @license         GPL-3.0-or-later
@@ -15,7 +15,7 @@
 /*
 # OGD Finestre
 
-Parte del pacchetto mod #OGD di **OGD RetroShell**.
+Parte del pacchetto mod #OGD di **OGD Modern Retro Theme**.
 
 Angoli e bordi delle finestre di **tutti** i programmi, cambiati nel punto in cui
 Windows li disegna: **dwm.exe**. Nessun altro processo viene toccato, quindi
@@ -36,7 +36,7 @@ Disattivando il mod tutto torna come prima.
 
 ## Link
 - Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
-- Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
+- Progetto **OGD Modern Retro Theme**: [github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme](https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme)
 
 ## Crediti
 Idea e simboli di DWM studiati dai mod di Windhawk:

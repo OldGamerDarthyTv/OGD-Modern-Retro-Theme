@@ -1,4 +1,4 @@
-# OGD RetroShell 2.0.0.8 ALPHA - indice cartella
+# OGD Modern Retro Theme 2.0.0.8 ALPHA - indice cartella
 
 **Versione: file `VERSIONE`. Per compilare tutto: doppio clic su `COMPILA-TUTTO.cmd`** (strumenti, DLL firmata, OGD Start, motore, interfaccia #OGD, setup e cartella di rilascio in `Rilasci\`). Opzioni: `-SenzaDll`, `-SenzaSetup`, `-SenzaRilascio`, `-Rilasci "cartella"`.
 
@@ -6,7 +6,7 @@
 |---|---|
 | `Patch/` | Moduli PowerShell (comandati dal motore C#), `Remove-All.ps1` (disinstallazione), Leggimi, `Assets/` |
 | `Start/` | **OGD Start** (C# .NET 11 WPF): menu Start a categorie e pannello Impostazioni OGD; si compila con `COMPILA-TUTTO.cmd` in `Patch/Start`, si installa dall'app con "Extra - OGD Start e Impostazioni OGD" (`Patch/OgdStart.ps1`) |
-| `App/` + `Engine/` | **App unica OGD RetroShell** (Electron, 1.7.0.0: tutto il vecchio launcher + **#OGD Retro Debloater**), motore C# .NET 11 e catalogo `Engine/catalogo-debloater.json`; si compila con `COMPILA-TUTTO.cmd` in `Patch/App` |
+| `App/` + `Engine/` | **App unica OGD Modern Retro Theme** (Electron, 1.7.0.0: tutto il vecchio launcher + **#OGD Retro Debloater**), motore C# .NET 11 e catalogo `Engine/catalogo-debloater.json`; si compila con `COMPILA-TUTTO.cmd` in `Patch/App` |
 | `Installer/` | **Setup** Inno Setup 7 (`OGD-RetroShell.iss`, immagini nero/oro); si crea con `COMPILA-TUTTO.cmd`; la disinstallazione usa `Patch/Remove-All.ps1` |
 | `Shell/` | Sorgenti C++ del livello Shell (proxy `dxgi.dll` + finestre piatte, GPL-3.0). la DLL la compila `COMPILA-TUTTO.cmd` (firma se c e un certificato - `Shell\FIRMA-LEGGIMI.txt` - e aggiorna `Patch\Shell`) |
 | `Tools/` | `Build-All.ps1` (il motore di `COMPILA-TUTTO.cmd`), `CI/` (prove automatiche), `Build-Icons.py` |

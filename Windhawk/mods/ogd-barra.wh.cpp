@@ -5,7 +5,7 @@
 // @version         1.0.0.8-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
-// @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
+// @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
 // @include         explorer.exe
 // @architecture    x86-64
 // @compilerOptions -lgdi32 -luser32 -lgdiplus -ladvapi32
@@ -16,7 +16,7 @@
 /*
 # OGD Barra
 
-Parte del pacchetto mod #OGD di **OGD RetroShell**.
+Parte del pacchetto mod #OGD di **OGD Modern Retro Theme**.
 
 Sulla barra delle applicazioni compare un piccolo pannello #OGD con:
 - **CPU** e **RAM** in percentuale, con una barretta sotto;
@@ -32,7 +32,7 @@ Lavora solo dentro **explorer.exe**, e solo nel processo che ha la barra.
 
 ## Link
 - Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
-- Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
+- Progetto **OGD Modern Retro Theme**: [github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme](https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme)
 
 ## Crediti
 Idea dai mod *Taskbar System Info* (GPL-3.0) e *Micrographics Taskbar Clock*

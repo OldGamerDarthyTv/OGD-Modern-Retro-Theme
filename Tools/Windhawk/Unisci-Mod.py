@@ -23,7 +23,7 @@ PARTS = [
     ('ogd-desktop.wh.cpp', 'Desktop', 'desktop', 'explorer', 'Orologio sul desktop'),
     ('ogd-volume.wh.cpp', 'Volume', 'volume', 'explorer', 'Icona del volume nella barra'),
     ('ogd-stile.wh.cpp', 'Stile', 'stile', 'explorer', 'Stile Windows 10 della barra (motore OGD)'),
-    # 2.0.0.8: what the old OGD RetroShell DLL (C:\\Windows\\dxgi.dll) did, now without a DLL in Windows.
+    # 2.0.0.8: what the old OGD Modern Retro Theme DLL (C:\\Windows\\dxgi.dll) did, now without a DLL in Windows.
     ('ogd-menu.wh.cpp', 'Menu', 'menu', 'explorer', 'Menu ed Esplora file (finestre piatte, menu classico, barra multifunzione)'),
 ]
 
@@ -103,7 +103,7 @@ def main():
 // @version         1.0.0.8-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
-// @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
+// @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
 // @include         dwm.exe
 // @include         explorer.exe
 // @architecture    x86-64
@@ -118,10 +118,12 @@ def main():
 Il tema **#OGD** per Windows 11, tutto in **un solo mod**: riporta l'aspetto
 ordinato di **Windows 10** (barra, pulsante Start, finestre squadrate) e ci
 aggiunge gli strumenti #OGD (orologio sul desktop con CPU e RAM, quadrante dei
-dischi, volume a quadrante). Fa anche quello che prima serviva la DLL di
+dischi, volume a quadrante). Fa anche quello per cui prima serviva la DLL di
 OGD RetroShell: menu e finestre di Esplora file piatti, menu contestuale
-classico e barra multifunzione, **senza mettere file dentro Windows**. Fa parte del progetto **OGD RetroShell** di
-#OGD Productions.
+classico e barra multifunzione, **senza mettere file dentro Windows**. È il mod dell'app
+**OGD Modern Retro Theme** di #OGD Productions, che prima si chiamava **OGD RetroShell**: ha
+cambiato nome perché è cambiata quasi tutta e perché lo sviluppo si è spostato
+dalla DLL a Windhawk.
 
 Non servono altri mod: tutti gli stili sono scritti da #OGD Productions dentro
 questo file. Ogni parte si accende e si spegne da sola, con il suo interruttore
@@ -215,9 +217,9 @@ avvicinarla a Windows 10:
   pulsante; menu e suggerimenti con angoli squadrati;
 - la lineetta sotto i programmi aperti **piatta e sottile**, larga come il pulsante;
 - sul pulsante Start il **logo #OGD** al posto di quello di Windows (quando
-  OGD RetroShell ha messo il logo al suo posto; senza, il pulsante resta com'è);
+  OGD Modern Retro Theme ha messo il logo al suo posto; senza, il pulsante resta com'è);
 - **il pulsante Start apre OGD Start** (lo Start #OGD in stile Windows 10 di
-  OGD RetroShell). Il clic destro (menu Win+X) resta di Windows. Con
+  OGD Modern Retro Theme). Il clic destro (menu Win+X) resta di Windows. Con
   l'interruttore in fondo a OGD Start scegli quale Start aprire; **Maiusc+clic**
   apre l'altro, una volta sola. Se OGD Start non è in esecuzione, il pulsante
   funziona come sempre.
@@ -249,7 +251,7 @@ sono"; la parte risponde *non registrato* solo a quelle richieste, e solo se
 arrivano da shell32.dll o ExplorerFrame.dll. Menu classico e barra
 multifunzione valgono per le finestre aperte **dopo** averli accesi; per il
 desktop riavvia Esplora risorse. Se la vecchia DLL è ancora installata non
-succede niente di male (fanno le stesse cose): l'app OGD RetroShell la può
+succede niente di male (fanno le stesse cose): l'app OGD Modern Retro Theme la può
 togliere con la voce *Togli la vecchia DLL*.
 
 ## Prima di accenderlo
@@ -257,17 +259,17 @@ Spegni i mod che fanno le stesse cose, altrimenti si pestano i piedi:
 *Disk Pie Chart*, *Mond Desktop Clock*, *Taskbar System Info*,
 *Invisible Window Borders*, *Win10 Colored Borders* e **Windows 11 Taskbar
 Styler** (cambierebbe le stesse proprietà della parte Stile). L'app
-OGD RetroShell li spegne da sola quando applichi il tema.
+OGD Modern Retro Theme li spegne da sola quando applichi il tema.
 
-## Funziona al meglio con OGD RetroShell installato
+## Funziona al meglio con l'app OGD Modern Retro Theme installata
 Questo mod è una parte del tema #OGD. Da solo cambia finestre, barra, orologio,
 dischi e volume; il tema completo (icone #OGD, sfondi #OGD, tema piatto,
 **OGD Start**, logo #OGD sul pulsante Start, barre dello spazio sulle icone dei
 dischi, Esplora file in stile Windows 10) si ha solo con **tutta l'app
-OGD RetroShell installata**, cioè con il suo **setup**. L'app installa e accende
+OGD Modern Retro Theme installata**, cioè con il suo **setup**. L'app installa e accende
 anche questo mod da sola, se Windhawk c'è (e installa Windhawk solo se glielo
 chiedi tu). Il setup si scarica dalla pagina *Releases* del progetto:
-[github.com/OldGamerDarthyTv/OGD-RetroShell/releases](https://github.com/OldGamerDarthyTv/OGD-RetroShell/releases)
+[github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme/releases](https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme/releases)
 
 ## Per chi lo modifica
 Generato da `Tools/Windhawk/Unisci-Mod.py` partendo dai sette mod singoli in
@@ -277,7 +279,7 @@ installato riceve gli aggiornamenti e tiene le sue impostazioni.
 
 ## Link
 - Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
-- Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
+- Progetto **OGD Modern Retro Theme**: [github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme](https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme)
 
 ## Crediti
 Codice #OGD Productions, GPL-3.0-or-later. Idee e punti di aggancio studiati

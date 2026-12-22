@@ -31,7 +31,7 @@ Check 'Install: programma copiato' (Test-Path (Join-Path $bin 'OGD-Start.exe'))
 Check 'Install: icone copiate' (Test-Path (Join-Path $bin 'icons\Modern\Comandi\Impostazioni.ico'))
 $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'OGD RetroShell - OGD Start'
 Check 'Install: avvio automatico (Run)' ([bool]$run) ([string]$run)
-$lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'OGD RetroShell\Impostazioni OGD.lnk'
+$lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'OGD Modern Retro Theme\Impostazioni OGD.lnk'
 Check 'Install: collegamento Impostazioni OGD' (Test-Path $lnk)
 
 # 3. The installed copy finds its icons (self-test again from the installed folder).

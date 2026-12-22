@@ -1,4 +1,4 @@
-name: Verifica OGD RetroShell
+name: Verifica OGD Modern Retro Theme
 
 on:
   push:
@@ -131,7 +131,7 @@ jobs:
           $d = Get-ChildItem Rilasci -Directory | Select-Object -First 1
           if (-not $d) { throw 'cartella di rilascio non creata' }
           Get-ChildItem $d.FullName | Select-Object Name, Length | Format-Table -AutoSize | Out-String | Write-Host
-          foreach ($p in '*_completo.zip', '*_per-GitHub-Release.zip', 'OGD-RetroShell-Setup-*.exe', 'CHANGELOG-*.md') { if (-not (Get-ChildItem $d.FullName -Filter $p)) { throw "manca $p" } }
+          foreach ($p in '*_completo.zip', '*_per-GitHub-Release.zip', 'OGD-Modern-Retro-Theme-Setup-*.exe', 'CHANGELOG-*.md') { if (-not (Get-ChildItem $d.FullName -Filter $p)) { throw "manca $p" } }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $z = [IO.Compression.ZipFile]::OpenRead((Get-ChildItem $d.FullName -Filter '*_per-GitHub-Release.zip').FullName)
           $bad = @($z.Entries | Where-Object { $_.FullName -match '/(node_modules|dist|bin|obj)/|/Patch/App/|/Assets/Win10/' }); $n = $z.Entries.Count; $z.Dispose()
@@ -152,5 +152,5 @@ jobs:
             Rilasci/*.log
       - uses: actions/upload-artifact@v4
         with:
-          name: OGD-RetroShell-Setup
+          name: OGD-Modern-Retro-Theme-Setup
           path: Installer/Output/*.exe

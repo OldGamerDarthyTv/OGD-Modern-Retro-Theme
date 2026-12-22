@@ -5,7 +5,7 @@
 // @version         1.0.0.8-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
-// @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
+// @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
 // @include         windhawk.exe
 // @architecture    x86-64
 // @compilerOptions -lgdi32 -luser32 -lshell32 -lgdiplus
@@ -16,7 +16,7 @@
 /*
 # OGD Desktop
 
-Parte del pacchetto mod #OGD di **OGD RetroShell**.
+Parte del pacchetto mod #OGD di **OGD Modern Retro Theme**.
 
 Un orologio #OGD sul desktop, sotto tutte le finestre:
 - ora grande (oro #OGD, bianca o scura), con o senza secondi;
@@ -34,7 +34,7 @@ quindi non entra in nessun altro programma e in nessun gioco.
 
 ## Link
 - Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
-- Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
+- Progetto **OGD Modern Retro Theme**: [github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme](https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme)
 
 ## Crediti
 Idea dal mod *Mond Desktop Clock* di Elmidin Mahmud (MIT). Lo schema "mod

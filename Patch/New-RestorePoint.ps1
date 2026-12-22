@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# OGD RetroShell - creates and VERIFIES a System Restore point before installing.
+# OGD Modern Retro Theme - creates and VERIFIES a System Restore point before installing.
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Exit code 0 only if a new restore point is visible afterwards. Asks UAC when needed.
 [CmdletBinding()]
@@ -39,7 +39,7 @@ function New-Point([string]$description) {
 try {
     Enable-ComputerRestore -Drive ($env:SystemDrive + '\') -ErrorAction Stop
     V ('Protezione sistema attiva su ' + $env:SystemDrive)
-    $r.Description = 'OGD RetroShell 2.0.0.8 ALPHA - ' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+    $r.Description = 'OGD Modern Retro Theme 2.0.0.8 ALPHA - ' + (Get-Date -Format 'yyyyMMdd-HHmmss')
     V ("creazione punto '{0}'..." -f $r.Description)
     $new = New-Point $r.Description
     if (-not $new) {

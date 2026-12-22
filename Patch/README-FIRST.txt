@@ -1,9 +1,10 @@
-OGD RetroShell - READ BEFORE USING THE PROGRAM
+OGD Modern Retro Theme - READ BEFORE USING THE PROGRAM
 #OGD Productions - Luigi Sestili Spurio (OldGamerDarthy)
 Disclaimer version: 1
 
 1. WHAT IT IS
-OGD RetroShell makes Windows 11 flat, light and fast like Windows 10 without moving menus, Start,
+OGD Modern Retro Theme is the new name of OGD RetroShell: same app, same author.
+OGD Modern Retro Theme makes Windows 11 flat, light and fast like Windows 10 without moving menus, Start,
 taskbar or settings. This is an ALPHA version: only partly tested.
 
 2. WHAT IT CHANGES ON THE PC
@@ -38,7 +39,7 @@ Back up your important data before using it.
 The program sends no data over the network. Reports stay on your PC (OGD-RetroShell-reports on the Desktop).
 
 7. TRADEMARKS
-Windows, Windows 10 and Windows 11 are trademarks of Microsoft Corporation. OGD RetroShell is an independent
+Windows, Windows 10 and Windows 11 are trademarks of Microsoft Corporation. OGD Modern Retro Theme is an independent
 project, not affiliated with or endorsed by Microsoft.
 
 8. ACCEPTANCE

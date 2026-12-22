@@ -27,7 +27,8 @@ $srcExe = Join-Path $src 'OGD-Start.exe'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $runName = 'OGD RetroShell - OGD Start'
 $programs = [Environment]::GetFolderPath('Programs')
-$lnkDir = Join-Path $programs 'OGD RetroShell'
+$lnkDir = Join-Path $programs 'OGD Modern Retro Theme'
+$oldLnkDir = Join-Path $programs 'OGD RetroShell'   # name used up to 2.0.0.5: removed at Install and Rollback
 $lnkSettings = Join-Path $lnkDir 'Impostazioni OGD.lnk'
 $lnkStart = Join-Path $lnkDir 'OGD Start.lnk'
 $report = [ordered]@{ Version = $version; Action = $Action; Messages = @() }
@@ -117,17 +118,19 @@ switch ($Action) {
         New-ItemProperty -LiteralPath $runKey -Name $runName -Value ('"' + $exe + '"') -PropertyType String -Force | Out-Null
         V 'parte da solo a ogni accesso (chiave Run dell''utente, senza UAC)'
         New-Item -ItemType Directory -Path $lnkDir -Force | Out-Null
+        if (Test-Path -LiteralPath $oldLnkDir) { Remove-Item -LiteralPath $oldLnkDir -Recurse -Force -ErrorAction SilentlyContinue }
         $icoSet = Join-Path $bin 'icons\Modern\Comandi\Impostazioni.ico'
         $icoStart = Join-Path $bin 'icons\Modern\Comandi\Start.ico'
         New-Shortcut $lnkSettings $exe '--impostazioni' $icoSet 'Impostazioni OGD: pannello piatto che apre le pagine di Windows'
         New-Shortcut $lnkStart $exe '--mostra' $icoStart 'OGD Start: menu Start a categorie'
-        V 'collegamenti "Impostazioni OGD" e "OGD Start" aggiunti al menu Start (cartella OGD RetroShell)'
+        V 'collegamenti "Impostazioni OGD" e "OGD Start" aggiunti al menu Start (cartella OGD Modern Retro Theme)'
         if (-not $NoStart) { Start-AsUser $exe ''; V ("avviato con i permessi normali: premi il tasto Windows ({0} processo/i)" -f (Get-Running).Count) }
         $report.Installed = $true
     }
     'Rollback' {
         Stop-OgdStart
         Remove-ItemProperty -LiteralPath $runKey -Name $runName -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $oldLnkDir) { Remove-Item -LiteralPath $oldLnkDir -Recurse -Force -ErrorAction SilentlyContinue }
         if (Test-Path -LiteralPath $lnkDir) { Remove-Item -LiteralPath $lnkDir -Recurse -Force -ErrorAction SilentlyContinue }
         if (Test-Path -LiteralPath $bin) { Remove-Item -LiteralPath $bin -Recurse -Force -ErrorAction SilentlyContinue }
         if ($Purge -and (Test-Path -LiteralPath $root)) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue; V 'tolte anche le tue categorie personalizzate' }

@@ -41,7 +41,7 @@ function Run([string]$exe, [string[]]$a, [string]$what) {
 function Refresh-Path { $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User') }
 
 Write-Host ''
-Write-Host "  OGD RetroShell $verText - compilazione completa" -ForegroundColor Cyan
+Write-Host "  OGD Modern Retro Theme $verText - compilazione completa" -ForegroundColor Cyan
 Write-Host "  #OGD Productions" -ForegroundColor DarkCyan
 
 # ---------------------------------------------------------------- 1. tools
@@ -134,10 +134,10 @@ try {
 $appOut = Join-Path $root 'Patch\App'
 if (Test-Path -LiteralPath $appOut) { Remove-Item -LiteralPath $appOut -Recurse -Force }
 Copy-Item -LiteralPath (Join-Path $root 'App\dist\win-unpacked') -Destination $appOut -Recurse
-foreach ($f in 'OGD-RetroShell.exe', 'resources\engine\OGD-RetroShell-Engine.exe', 'resources\engine\catalogo-debloater.json') {
+foreach ($f in 'OGD-Modern-Retro-Theme.exe', 'resources\engine\OGD-RetroShell-Engine.exe', 'resources\engine\catalogo-debloater.json') {
     if (-not (Test-Path -LiteralPath (Join-Path $appOut $f))) { Fail "manca Patch\App\$f" }
 }
-Ok 'Patch\App\OGD-RetroShell.exe (motore e catalogo inclusi)'
+Ok 'Patch\App\OGD-Modern-Retro-Theme.exe (motore e catalogo inclusi)'
 
 # ---------------------------------------------------------------- 5. setup
 Step 'Setup (Inno Setup)'
@@ -146,7 +146,7 @@ if ($SenzaSetup) { Info 'saltato (-SenzaSetup)' }
 else {
     $msa = if (Test-Path -LiteralPath (Join-Path $root 'Patch\Assets\Win10')) { 1 } else { 0 }
     Run (Find-Iscc) @('/Qp', "/DAppVersion=$ver", "/DAppVerText=$verText", "/DIncludeMicrosoftAssets=$msa", 'Installer\OGD-RetroShell.iss') 'creazione del setup'
-    $setup = Join-Path $root "Installer\Output\OGD-RetroShell-Setup-$ver.exe"
+    $setup = Join-Path $root "Installer\Output\OGD-Modern-Retro-Theme-Setup-$ver.exe"
     if (-not (Test-Path -LiteralPath $setup)) { Fail 'setup non creato' }
     Ok ("{0} ({1:N1} MB)" -f (Split-Path $setup -Leaf), ((Get-Item $setup).Length / 1MB))
     if ($msa) { Warn 'contiene gli asset Microsoft (Patch\Assets\Win10): setup solo per uso personale, non pubblicarlo' }
@@ -156,8 +156,8 @@ else {
 Step 'Cartella di rilascio'
 if ($SenzaSetup -or $SenzaRilascio) { Info 'saltata' }
 else {
-    $name = "OGD RetroShell $verText - " + $started.ToString('yyyy-MM-dd')
-    $zipBase = 'OGD_RetroShell_' + (($verText -replace '^(\S+) ', '$1_') -replace ' ', '-')  # 1.7.3.0: "2.0.0.8 ALPHA" -> 1.7.3.0_ALPHA-DEV
+    $name = "OGD Modern Retro Theme $verText - " + $started.ToString('yyyy-MM-dd')
+    $zipBase = 'OGD_Modern_Retro_Theme_' + (($verText -replace '^(\S+) ', '$1_') -replace ' ', '-')  # 1.7.3.0: "2.0.0.8 ALPHA" -> 1.7.3.0_ALPHA-DEV
     $dest = Join-Path $Rilasci $name
     New-Item -ItemType Directory -Path $dest -Force | Out-Null
     Copy-Item -LiteralPath $setup -Destination $dest -Force

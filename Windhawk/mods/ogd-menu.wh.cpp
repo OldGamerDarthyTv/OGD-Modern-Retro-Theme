@@ -5,7 +5,7 @@
 // @version         1.0.0.8-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
-// @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
+// @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
 // @include         explorer.exe
 // @architecture    x86-64
 // @compilerOptions -ldwmapi -lole32 -luser32
@@ -16,7 +16,7 @@
 /*
 # OGD Menu ed Esplora file
 
-Parte del pacchetto mod #OGD di **OGD RetroShell**. Fa quello che prima faceva
+Parte del pacchetto mod #OGD di **OGD Modern Retro Theme**. Fa quello che prima faceva
 la DLL di OGD RetroShell (`C:\Windows\dxgi.dll`), ma dentro Windhawk: niente
 file messi in Windows, e spegnendo il mod tutto torna com'era.
 
@@ -46,7 +46,7 @@ Entra solo in **explorer.exe**: nessun altro programma e nessun gioco viene tocc
 
 ## Link
 - Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
-- Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
+- Progetto **OGD Modern Retro Theme**: [github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme](https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme)
 
 ## Crediti
 Il comportamento di Esplora file (menu e barra vecchi quando i nuovi non si

@@ -5,7 +5,7 @@
 // @version         1.0.0.8-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
-// @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
+// @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
 // @include         explorer.exe
 // @architecture    x86-64
 // @compilerOptions -lgdi32 -luser32
@@ -16,7 +16,7 @@
 /*
 # OGD Dischi
 
-Parte del pacchetto mod #OGD di **OGD RetroShell**.
+Parte del pacchetto mod #OGD di **OGD Modern Retro Theme**.
 
 Nelle **Proprieta** di un disco (scheda Generale), il cerchio blu di Windows
 diventa un grafico #OGD:
@@ -36,7 +36,7 @@ altro programma e nessun gioco viene toccato.
 
 ## Link
 - Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
-- Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
+- Progetto **OGD Modern Retro Theme**: [github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme](https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme)
 
 ## Crediti
 Punti di aggancio di shell32 (`DrawPie`, `_DrvPrshtDrawItem`) e torta 3D di

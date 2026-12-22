@@ -5,7 +5,7 @@
 // @version         1.0.0.8-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
-// @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell
+// @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
 // @include         explorer.exe
 // @architecture    x86-64
 // @compilerOptions -lole32 -loleaut32 -lruntimeobject -lshell32 -ladvapi32
@@ -16,7 +16,7 @@
 /*
 # OGD Stile
 
-Parte del pacchetto mod #OGD di **OGD RetroShell**.
+Parte del pacchetto mod #OGD di **OGD Modern Retro Theme**.
 
 Il motore di stile #OGD: cambia l'aspetto della barra delle applicazioni di
 Windows 11 (colori, bordi, angoli) per avvicinarla a Windows 10, **senza altri
@@ -30,21 +30,21 @@ compaiono e ne cambia le proprieta. Quando il mod si spegne, rimette ogni
 proprieta com'era.
 
 Non usarlo insieme a **Windows 11 Taskbar Styler**: cambierebbero le stesse
-cose. OGD RetroShell lo spegne da solo quando applichi il tema.
+cose. OGD Modern Retro Theme lo spegne da solo quando applichi il tema.
 
 Entra solo in **explorer.exe**.
 
-## Funziona al meglio con OGD RetroShell installato
+## Funziona al meglio con OGD Modern Retro Theme installato
 Questo mod e una parte del tema #OGD: da solo cambia barra, orologio, dischi e
 volume, ma il tema completo (icone #OGD, sfondi #OGD, tema piatto, Start ed
-Esplora file in stile Windows 10) si ha solo con **tutta l'app OGD RetroShell
+Esplora file in stile Windows 10) si ha solo con **tutta l'app OGD Modern Retro Theme
 installata**, cioe con il suo **setup**. Il setup si scarica dalla pagina
 *Releases* del progetto su GitHub:
-[github.com/OldGamerDarthyTv/OGD-RetroShell/releases](https://github.com/OldGamerDarthyTv/OGD-RetroShell/releases)
+[github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme/releases](https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme/releases)
 
 ## Link
 - Autore: **OldGamerDarthy - #OGD Productions** - [github.com/OldGamerDarthyTv](https://github.com/OldGamerDarthyTv)
-- Progetto **OGD RetroShell**: [github.com/OldGamerDarthyTv/OGD-RetroShell](https://github.com/OldGamerDarthyTv/OGD-RetroShell)
+- Progetto **OGD Modern Retro Theme**: [github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme](https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme)
 
 ## Crediti
 Scritto da #OGD Productions, GPL-3.0-or-later.
@@ -136,7 +136,7 @@ struct InsertRule {
 };
 
 // The Windows logo is a Microsoft trademark and is not drawn by #OGD mods. The Start button gets the #OGD
-// logo instead, when OGD RetroShell has put it in %LOCALAPPDATA%\OGD\RetroShell\Stile\ogd-start-logo.png
+// logo instead, when OGD Modern Retro Theme has put it in %LOCALAPPDATA%\OGD\RetroShell\Stile\ogd-start-logo.png
 // (the theme does it); without the file the button keeps its own logo.
 static const std::vector<InsertRule> kInserts = {};
 

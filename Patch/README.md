@@ -1,11 +1,11 @@
-# OGD RetroShell 2.0.0.8 ALPHA
+# OGD Modern Retro Theme 2.0.0.8 ALPHA
 
 Obiettivo: **tema di Windows 10 su Windows 11, leggero e piatto**, senza spostare niente.
 Menu, Start, taskbar e opzioni di Windows 11 restano dove sono: cambia solo l'aspetto.
 
 ## Avvio
 
-1. Apri **OGD RetroShell** dal menu Start (l'app unica installata dal setup; i moduli di questa cartella li comanda il suo motore C#).
+1. Apri **OGD Modern Retro Theme** dal menu Start (l'app unica installata dal setup; i moduli di questa cartella li comanda il suo motore C#).
    (Se le icone di cartelle o desktop smettono di rispondere a clic e trascinamento: premi Esc nella finestra, oppure `RIAVVIA-ESPLORA-RISORSE.cmd` o il pulsante "Riavvia Explorer" nell'app.)
 2. Premi **Verifica**.
 3. **Aspetto piatto e veloce** (spuntato di default): scegli *Lascia com'e*, *Chiaro* o *Scuro*.

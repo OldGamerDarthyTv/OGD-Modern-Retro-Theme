@@ -1,4 +1,4 @@
-// OGD RetroShell - Electron main process: the one app (patch + #OGD Retro Debloater), engine in C#.
+// OGD Modern Retro Theme - Electron main process: the one app (patch + #OGD Retro Debloater), engine in C#.
 // Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 // SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
@@ -47,7 +47,7 @@ function createWindows() {
   win = new BrowserWindow({
     width: 1280, height: 860, minWidth: 1040, minHeight: 680,
     frame: false, backgroundColor: dark ? '#0b0b0f' : '#f4f1ea', show: false,
-    title: 'OGD RetroShell',
+    title: 'OGD Modern Retro Theme',
     icon: path.join(__dirname, 'renderer', 'assets', 'ogd-logo.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });

@@ -82,7 +82,7 @@ if ($AeroLiteLegacyOnly) {
     exit 0
 }
 
-Write-Step "== OGD RetroShell $version - rimozione di tutte le modifiche (utente: $env:USERNAME)"
+Write-Step "== OGD Modern Retro Theme $version - rimozione di tutte le modifiche (utente: $env:USERNAME)"
 [void](Invoke-Step 'Win10Style.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'style')))
 [void](Invoke-Step 'ExplorerPatcherProfile.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'explorerpatcher')))
 [void](Invoke-Step 'Install-FlatTheme.ps1' @('-Action', 'Remove', '-ReportPath', (Get-ReportFile 'theme')))

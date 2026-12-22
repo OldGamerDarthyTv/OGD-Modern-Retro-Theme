@@ -1,4 +1,4 @@
-# OGD RetroShell 2.0.0.8 ALPHA (per il pubblico: 1.0.0.8 BETA) - 22/12/2026
+# OGD Modern Retro Theme 2.0.0.8 ALPHA (per il pubblico: 1.0.0.8 BETA) - 22/12/2026
 
 Questo file era `CHANGELOG-2.0.0.0.md`, poi `CHANGELOG-2.0.0.5.md`: la serie 2.0.0 continua qui. Le voci in basso partono dalla 2.0.0.0 ALPHA del 17/12/2026.
 
@@ -7,6 +7,10 @@ Comprende tutto il lavoro nato come 1.7.3.0 ALPHA DEV, descritto in `Docs\CHANGE
 
 ## 2.0.0.8 ALPHA (per il pubblico 1.0.0.8 BETA) - 22/12/2026
 Numero deciso da Luis il 22/12/2026 ("questa è la 2.0.0.8"). Durante lo sviluppo si chiamava 2.0.0.5 ALPHA HF1. I mod Windhawk OGD passano a `1.0.0.8-beta`.
+- **L'app cambia nome: da OGD RetroShell a OGD Modern Retro Theme** (deciso da Luis il 22/12/2026). Motivi: è cambiata quasi tutta, e lo sviluppo si è spostato dalla DLL a Windhawk.
+  - Cambiano: nome dell'app, del setup, dei collegamenti nel menu Start e del progetto su GitHub.
+  - Restano col vecchio nome, apposta: cartella del programma, cartelle dei dati, chiavi di registro, attività pianificate e DLL. Così il nuovo setup aggiorna l'app già installata, e impostazioni, sfondo in uso e "Rimuovi tutto" continuano a funzionare.
+  - Il setup toglie i collegamenti col vecchio nome.
 - **Il mod Windhawk si chiama ora OGD Modern Retro Theme** (prima *OGD Completo*; l'identificativo resta `ogd-completo`, così aggiornamenti e impostazioni restano). La sua pagina in Windhawk spiega per bene tutte le parti, le impostazioni, cosa serve e cosa spegnere prima. Nell'app l'opzione ha un nome più chiaro.
 - Nuova parte del mod **Menu ed Esplora file**: finestre, dialoghi e menu piatti, menu contestuale classico e barra multifunzione, come faceva la DLL ma senza file dentro Windows.
 - App: voce **Togli la vecchia DLL** (riquadro Livello DLL, spenta di partenza): toglie `C:\Windows\dxgi.dll` solo se l'utente la spunta.

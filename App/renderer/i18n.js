@@ -1,4 +1,4 @@
-// OGD RetroShell - interface texts (Italiano / English).
+// OGD Modern Retro Theme - interface texts (Italiano / English).
 // Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio) - GPL-3.0-or-later
 'use strict';
 window.OGD_TEXT = {
@@ -35,7 +35,7 @@ window.OGD_TEXT = {
     profNone: 'Profilo {p}: niente da fare, le sue voci sono già tutte applicate ({done}) o non presenti su questo PC ({na}).',
     profUserApps: ' App installate da te: mai toccate dai profili ({u}).',
     aborted: 'Interrotto: il punto di ripristino non è stato creato, nessuna modifica fatta.', reinstallTitle: 'App da reinstallare dallo Store:',
-    engineMissing: 'Il motore dell\'app non parte. Di solito manca il .NET 11 Desktop Runtime definitivo (le versioni di prova "rc" non bastano): rilancia il setup di OGD RetroShell con la voce .NET spuntata, oppure esegui  winget install Microsoft.DotNet.DesktopRuntime.11', nothing: 'Seleziona almeno una voce.',
+    engineMissing: 'Il motore dell\'app non parte. Di solito manca il .NET 11 Desktop Runtime definitivo (le versioni di prova "rc" non bastano): rilancia il setup di OGD Modern Retro Theme con la voce .NET spuntata, oppure esegui  winget install Microsoft.DotNet.DesktopRuntime.11', nothing: 'Seleziona almeno una voce.',
     cardApps: 'App preinstallate', cardPriv: 'Privacy', cardGaming: 'Gaming', cardSvc: 'Servizi', cardSub: '{a} attive su {t}',
     demo: 'Anteprima (dati di esempio)',
   },
@@ -71,7 +71,7 @@ window.OGD_TEXT = {
     profNone: 'Profile {p}: nothing to do, its items are all already applied ({done}) or not present on this PC ({na}).',
     profUserApps: ' Apps you installed: never touched by profiles ({u}).',
     aborted: 'Stopped: the restore point was not created, nothing changed.', reinstallTitle: 'Apps to reinstall from the Store:',
-    engineMissing: 'The app engine does not start. Usually the final .NET 11 Desktop Runtime is missing ("rc" previews are not enough): run the OGD RetroShell setup again with the .NET item ticked, or run  winget install Microsoft.DotNet.DesktopRuntime.11', nothing: 'Select at least one item.',
+    engineMissing: 'The app engine does not start. Usually the final .NET 11 Desktop Runtime is missing ("rc" previews are not enough): run the OGD Modern Retro Theme setup again with the .NET item ticked, or run  winget install Microsoft.DotNet.DesktopRuntime.11', nothing: 'Select at least one item.',
     cardApps: 'Preinstalled apps', cardPriv: 'Privacy', cardGaming: 'Gaming', cardSvc: 'Services', cardSub: '{a} on of {t}',
     demo: 'Preview (sample data)',
   },

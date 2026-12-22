@@ -1,4 +1,4 @@
-// OGD RetroShell - bridge between the page and the main process (no Node in the page).
+// OGD Modern Retro Theme - bridge between the page and the main process (no Node in the page).
 // Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 // SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';

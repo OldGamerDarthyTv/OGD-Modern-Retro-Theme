@@ -1,4 +1,4 @@
-// OGD RetroShell - the one app: patch (old launcher), #OGD Retro Debloater, restore, settings, activity/verbose.
+// OGD Modern Retro Theme - the one app: patch (old launcher), #OGD Retro Debloater, restore, settings, activity/verbose.
 // Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio) - GPL-3.0-or-later
 'use strict';
 (() => {
@@ -39,7 +39,7 @@
     $$('[data-tp]').forEach((e) => { e.placeholder = t(e.dataset.tp); });
     $('#safeList').innerHTML = T.safe.map((s) => `<li>${esc(s)}</li>`).join('');
     fillWalls();
-    $('#aboutText').textContent = `OGD RetroShell ${version} — #OGD Productions. ` + (lang === 'it' ? 'Interfaccia Electron, motore C# .NET 11, moduli PowerShell provati.' : 'Electron interface, C# .NET 11 engine, tested PowerShell modules.');
+    $('#aboutText').textContent = `OGD Modern Retro Theme ${version} — #OGD Productions. ` + (lang === 'it' ? 'È il nuovo nome di OGD RetroShell: l\'app è cambiata quasi tutta e ora lavora soprattutto con Windhawk, senza file dentro Windows. Interfaccia Electron, motore C# .NET 11, moduli PowerShell provati.' : 'This is the new name of OGD RetroShell: almost everything changed and it now works mostly through Windhawk, with no files inside Windows. Electron interface, C# .NET 11 engine, tested PowerShell modules.');
     document.documentElement.lang = lang;
     $('#drawerToggle').textContent = $('#drawer').classList.contains('min') ? t('drawerShow') : t('drawerHide');
     $$('#segLang button').forEach((b) => b.classList.toggle('on', b.dataset.v === lang));
@@ -106,8 +106,8 @@
       }));
     });
   }
-  const confirm = (body, title = 'OGD RetroShell') => ask(title, body, [{ text: t('cancel'), value: false, cls: 'ghost' }, { text: t('ok'), value: true, cls: 'primary' }]);
-  const notify = (body, title = 'OGD RetroShell') => ask(title, body, [{ text: t('ok'), value: true, cls: 'primary' }]);
+  const confirm = (body, title = 'OGD Modern Retro Theme') => ask(title, body, [{ text: t('cancel'), value: false, cls: 'ghost' }, { text: t('ok'), value: true, cls: 'primary' }]);
+  const notify = (body, title = 'OGD Modern Retro Theme') => ask(title, body, [{ text: t('ok'), value: true, cls: 'primary' }]);
 
   // ---------------------------------------------------------------- navigation
   function go(page) {
@@ -412,7 +412,7 @@
   function credits() {
     const it = lang === 'it';
     return [
-      `OGD RetroShell ${version}`,
+      `OGD Modern Retro Theme ${version}`,
       it ? 'Windows 11 piatto e veloce come Windows 10, senza spostare niente.' : 'Windows 11 flat and fast like Windows 10, without moving anything.', '',
       it ? 'IDEATO, DIRETTO E PUBBLICATO DA' : 'CREATED, DIRECTED AND PUBLISHED BY',
       '  Luigi Sestili Spurio  -  #OGD Productions (OldGamerDarthy)', '  https://oldgamerdarthytv.github.io', '',
