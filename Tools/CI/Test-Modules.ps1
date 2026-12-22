@@ -134,6 +134,20 @@ $txtProg = (Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\Curr
 if (-not $txtProg) { $txtProg = (Get-Item -LiteralPath 'Registry::HKEY_CLASSES_ROOT\.txt').GetValue('') }
 $txtIcon = "HKCU:\Software\Classes\$txtProg\DefaultIcon"
 $txtBefore = Reg $txtIcon '(default)'
+# 22/12/2026: the icon sets of the themes. Aurora first, then Light below: this also tests the switch between sets.
+$pcKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\DefaultIcon'
+$guardThemes = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons\Guardiano\Assets\OGD-Icone-Temi'
+foreach ($st in 'Metro', 'Aurora') {
+    $r = Run 'Win10Icons.ps1' @('-Action', 'Apply', '-Scope', 'User', '-SystemWide', '-Style', $st, '-ReportPath', (Rep "icons-apply-$st")); Code "Icone Apply, set $st" $r
+    foreach ($k in @(@{ N = 'Documenti'; K = $docs }, @{ N = 'Home'; K = $homeKey }, @{ N = 'Questo-PC'; K = $pcKey })) {
+        $v = [string](Reg $k.K '(default)')
+        Check "Icone $st`: $($k.N)" (($v -like "*\Icons\$st\$($k.N).ico*") -and (Test-Path ($v -replace ',\-?\d+$', ''))) "($v)"
+    }
+    Check "Icone $st`: scorta del guardiano solo di questo set" ((@(Get-ChildItem -LiteralPath $guardThemes -Directory).Name -join ',') -eq $st)
+}
+Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons\Aurora\Home.ico') -Force
+$p = Start-Process -FilePath $ps -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons\Guardiano\Win10Icons.ps1') + '"'), '-Action', 'Repair') -Wait -PassThru -WindowStyle Hidden
+Check 'Icone Aurora: file sparito rimesso dal guardiano' (($p.ExitCode -eq 0) -and (Test-Path (Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons\Aurora\Home.ico')))
 $r = Run 'Win10Icons.ps1' @('-Action', 'Apply', '-Scope', 'User', '-SystemWide', '-Style', 'Light', '-ReportPath', (Rep 'icons-apply-all-light')); Code 'Icone Apply tutto il sistema, stile Light' $r
 $userDrive = 'HKCU:\Software\Classes\Applications\Explorer.exe\Drives\' + $env:SystemDrive.TrimEnd(':') + '\DefaultIcon'
 Check 'Icone: disco di sistema per utente (2.0.0.5)' (([string](Reg $userDrive '(default)') -like '*Disco-di-sistema.ico*') -or ([string](Reg $userDrive '(default)') -like '*\DriveBars\*')) "($(Reg $userDrive '(default)'))"
@@ -220,6 +234,14 @@ Check 'OGD Themes Pack: 8 temi extra' (@(Get-ChildItem -LiteralPath $themeDir -F
 Check 'OGD Themes Pack: sfondo Prisma copiato' (Test-Path (Join-Path $themeDir 'Pack-OGD-Prisma-scuro.jpg'))
 $r = Run 'UxTheme-Compat.ps1' @('-ReportPath', (Rep 'uxtheme')); Code 'UltraUXThemePatcher: controllo' $r
 Check 'UltraUXThemePatcher: report valido' (JsonOk (Rep 'uxtheme'))
+foreach ($w in 'Prisma', 'Metro', 'Aurora', 'Orizzonte') {
+    $r = Run 'Install-FlatTheme.ps1' @('-Action', 'Install', '-Wallpaper', "Stile$w", '-ReportPath', (Rep "theme-install-$w")); Code "Temi Install, sfondo $w" $r
+    foreach ($m in 'chiaro', 'scuro') {
+        $tf = Join-Path $env:LOCALAPPDATA "Microsoft\Windows\Themes\OGD RetroShell\OGD Stile - $w $m.theme"
+        $wf = if (Test-Path -LiteralPath $tf) { ((Get-Content -LiteralPath $tf) -match '^Wallpaper=')[0] -replace '^Wallpaper=', '' } else { '' }
+        Check "Temi: $w $m con il suo sfondo" ($wf -like "*OGD-Stile-$w-$m.jpg" -and (Test-Path -LiteralPath $wf)) "($wf)"
+    }
+}
 $r = Run 'Install-FlatTheme.ps1' @('-Action', 'Remove', '-ReportPath', (Rep 'theme-remove')) 120; Code 'Temi Remove' $r @(0, 2)
 
 # --- Explorer clean restart: views reset and restored ---------------------------------------

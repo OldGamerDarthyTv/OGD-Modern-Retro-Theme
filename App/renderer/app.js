@@ -19,6 +19,8 @@
   const L = (o) => (o && (o[lang] ?? o.it)) || '';
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // 1.7.3.0: 4K wallpaper pack (Patch\Assets\OGD-Wallpapers-4K, optional in the setup): value 4K-<name> for Install-FlatTheme.ps1
+  // The icon sets and wallpapers of the themes, and the Windows each one goes with.
+  const STYLE_FOR = { Prisma: 'Windows 10', Metro: 'Windows 8', Aurora: 'Windows 7', Orizzonte: 'Windows XP' };
   const WALL4K = [
     ['Originali', '4K-', ['01-Nastro', '02-Vetro', '03-Origami', '04-Marea', '05-Eclisse', '06-Scalini', '07-Orbita', '08-Portali', '09-Dorsali', '10-Plisse']],
     ['Cinematica V2', '4K-V2-', ['01-Orbita', '02-Nastro', '03-Vetro', '04-Origami', '05-Marea', '06-Eclisse', '07-Scalini', '08-Portali', '09-Dorsali', '10-Plisse']],
@@ -29,6 +31,7 @@
     const sel = $('#oWall'); const w = sel.value;
     const have4k = !(state && state.wall4k === false);
     let html = ['Onde', 'Aurora', 'Orizzonte', 'Windows 10', 'Pack: Onde', 'Pack: Aurora', 'Pack: Orizzonte', 'Pack: Prisma'].map((x) => `<option>${x}</option>`).join('');
+    html += `<optgroup label="${esc(lang === 'it' ? 'Sfondi dei temi · 4K' : 'Theme wallpapers · 4K')}">` + ['Prisma', 'Metro', 'Aurora', 'Orizzonte'].map((x) => `<option value="Stile${x}">${x} (${STYLE_FOR[x]})</option>`).join('') + '</optgroup>';
     html += WALL4K.map(([g, pre, names]) => `<optgroup label="${esc((lang === 'it' ? 'Pacchetto 4K · ' + g : '4K pack · ' + ({ Originali: 'Originals', 'Alto contrasto': 'High contrast' }[g] || g)) + (have4k ? '' : (lang === 'it' ? ' (non installato)' : ' (not installed)')))}">` +
       names.map((n) => `<option value="${pre + n}"${have4k ? '' : ' disabled'}>${esc(n.replace(/^\d+-/, '').replace('Plisse', 'Plissé'))}</option>`).join('') + '</optgroup>').join('');
     sel.innerHTML = html;
@@ -150,7 +153,7 @@
     }
     if (s.drivebars) add(s.drivebars.installed && s.drivebars.running, p('BarsName'), s.drivebars.installed ? p('StBarsOn', s.drivebars.drives.join('  ') || '-', s.drivebars.running ? '' : p('BarsStopped')) : p('StBarsOff'));
     add(s.perf.total > 0 && s.perf.match === s.perf.total, lang === 'it' ? 'Prestazioni' : 'Performance', p('StPerf', s.perf.match, s.perf.total));
-    const iconInfo = [s.look.iconStyle === 'Light' ? p('IconLight') : p('IconModern'), s.look.systemWide ? p('OptIconsAll').split(':')[0] : ''].filter(Boolean).join(', ');
+    const iconInfo = [p('Icon' + (s.look.iconStyle === 'Light' || STYLE_FOR[s.look.iconStyle] ? s.look.iconStyle : 'Modern')), s.look.systemWide ? p('OptIconsAll').split(':')[0] : ''].filter(Boolean).join(', ');
     add(s.look.icons || !!s.look.theme, t('grpTheme') + ' / ' + t('grpIcons'),
       p('StLook', s.look.theme || p('StNotOgd'), s.look.icons ? p('StIconsOn', yn(s.look.ogdIcons), iconInfo) : p('StIconsOff'), s.look.views ? p('StViewsOn') : p('StViewsOff')));
     let dll;
@@ -170,14 +173,19 @@
   // options: same rules as the old launcher
   const o = (id) => $('#' + id);
   const skin = () => ($('input[name=skin]:checked') || {}).value || 'win10';
-  // The wallpaper proposed for each theme (only selected in the list: the tick stays the user's).
-  const SKIN_WALL = { win10: 'Onde', win8: 'Pack: Prisma', win7: 'Aurora', winxp: 'Orizzonte' };
+  // The wallpaper and the icon set proposed for each theme (only selected in the list: the tick stays the user's).
+  const SKIN_WALL = { win10: 'Onde', win8: 'StileMetro', win7: 'StileAurora', winxp: 'StileOrizzonte' };
+  // The icon set of each theme. Windows 10 keeps the original one (Luis, 22/12/2026); Prisma stays a free choice.
+  const SKIN_ICONS = { win10: 'Modern', win8: 'Metro', win7: 'Aurora', winxp: 'Orizzonte' };
   const SKIN_NAME = { win10: 'Windows 10', win8: 'Windows 8', win7: 'Windows 7', winxp: 'Windows XP' };
   let skinSynced = false;
+  let iconsSynced = false;
   let startSynced = false; let barsSynced = false; let whSynced = false;
   function syncOptions() {
     const s = state;
     if (!skinSynced && s) { $(`input[name=skin][value=${SKIN_NAME[s.skin] ? s.skin : 'win10'}]`).checked = true; skinSynced = true; }
+    // The icon set in use now, or the one of the current theme.
+    if (!iconsSynced && s) { const st = s.look && s.look.icons && s.look.iconStyle; o('oIconStyle').value = st || SKIN_ICONS[skin()]; iconsSynced = true; }
     $('#btnPresetWin10').textContent = p('PresetWin10', SKIN_NAME[skin()]);
     // At once only where there is something that follows the theme already.
     $('#btnSkinNow').style.display = s && ((s.windhawk && s.windhawk.applied) || (s.start && s.start.installed)) ? '' : 'none';
@@ -246,7 +254,7 @@
   $$('input[name=skin]').forEach((r) => r.addEventListener('change', () => {
     o('oStart').checked = true;
     if (state && state.windhawk && state.windhawk.installed) o('oWindhawk').checked = true;
-    o('oWall').value = SKIN_WALL[skin()];
+    o('oWall').value = SKIN_WALL[skin()]; o('oIconStyle').value = SKIN_ICONS[skin()];
     syncOptions();
   }));
   // The switch: only the theme changes, on the fly.
@@ -254,7 +262,7 @@
   // One click selects everything that makes the complete theme; the user still checks and presses Applica.
   $('#btnPresetWin10').addEventListener('click', async () => {
     ['oFlat', 'oTheme', 'oIcons', 'oOgdIcons', 'oIconsAll', 'oMenu', 'oStart', 'oDriveBars', 'oWindhawk'].forEach((x) => { o(x).checked = true; });
-    o('oWall').value = SKIN_WALL[skin()];
+    o('oWall').value = SKIN_WALL[skin()]; o('oIconStyle').value = SKIN_ICONS[skin()];
     syncOptions();
     // HF1: without Windhawk the preset leaves its item off: installing it is the user's own choice.
     if (state && state.windhawk && !state.windhawk.installed) { o('oWindhawk').checked = false; syncOptions(); await notify(p('PresetNoWindhawk', SKIN_NAME[skin()])); }
@@ -444,7 +452,7 @@
       it ? '  Interfaccia Electron, motore C# .NET 11, moduli PowerShell' : '  Electron interface, C# .NET 11 engine, PowerShell modules', '',
       it ? 'GRAFICA' : 'GRAPHICS',
       it ? '  Logo #OGD, sfondi Onde, Aurora, Orizzonte: originali #OGD Productions' : '  #OGD logo, Onde, Aurora, Orizzonte wallpapers: #OGD Productions originals',
-      it ? '  Icone "Windows 10 modernizzato" e sfondi dell\'OGD Themes Pack: generati con ChatGPT (OpenAI) per #OGD Productions' : '  "Modernized Windows 10" icons and OGD Themes Pack and 4K pack wallpapers: generated with ChatGPT (OpenAI) for #OGD Productions', '',
+      it ? '  Icone "Windows 10 modernizzato" e sfondi dell\'OGD Themes Pack, icone e sfondi dei temi (Prisma, Metro, Aurora, Orizzonte): generati con ChatGPT (OpenAI) per #OGD Productions' : '  "Modernized Windows 10" icons and OGD Themes Pack and 4K pack wallpapers, theme icons and wallpapers (Prisma, Metro, Aurora, Orizzonte): generated with ChatGPT (OpenAI) for #OGD Productions', '',
       it ? 'RIFERIMENTI E RINGRAZIAMENTI' : 'REFERENCES AND THANKS',
       it ? '  ExplorerPatcher di valinet (GPL-2.0) e Win11Debloat di Raphire (MIT): studiati come riferimento, nessun codice copiato' : '  ExplorerPatcher by valinet (GPL-2.0) and Win11Debloat by Raphire (MIT): studied as references, no code copied',
       it ? '  Documentazione ufficiale Microsoft' : '  Official Microsoft documentation',

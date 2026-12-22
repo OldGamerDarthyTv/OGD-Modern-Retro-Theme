@@ -23,7 +23,7 @@ param(
     [switch]$NoGuardian,   # 1.4.5.3: do not install the icon guardian (scheduled task that repairs lost icons)
     [ValidateSet('User', 'Machine', 'Both')][string]$Scope = 'Both',
     [switch]$IncludeOgdBranded,
-    [ValidateSet('Modern', 'Light')][string]$Style = 'Modern',
+    [ValidateSet('Modern', 'Light', 'Prisma', 'Metro', 'Aurora', 'Orizzonte')][string]$Style = 'Modern',
     [switch]$SystemWide,
     [switch]$Elevated,
     [string]$DetailLog,
@@ -33,6 +33,16 @@ $ErrorActionPreference = 'Stop'
 $version = '2.0.0.8 ALPHA'
 $src = Join-Path $PSScriptRoot 'Assets\Win10Modern'
 $srcLight = Join-Path $PSScriptRoot 'Assets\Win10Light'
+# 22/12/2026: the icon sets of the themes (Prisma, Metro, Aurora, Orizzonte), made by Tools\Crea-Icone-Temi.py.
+$srcThemes = Join-Path $PSScriptRoot 'Assets\OGD-Icone-Temi'
+# The folder with the chosen style's own icons ('' for Modern, which is the base of every style).
+function Get-StyleSource { if ($Style -eq 'Light') { $srcLight } elseif ($Style -ne 'Modern') { Join-Path $srcThemes $Style } else { '' } }
+# Packs to keep next to the guardian: source folder -> name under Assets.
+function Get-SparePacks {
+    @{ From = $src; To = 'Win10Modern' }
+    @{ From = $srcLight; To = 'Win10Light' }
+    if ($Style -notin @('Modern', 'Light')) { @{ From = (Join-Path $srcThemes $Style); To = "OGD-Icone-Temi\$Style" } }
+}
 $userDir = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons'
 $machineDir = Join-Path $env:ProgramData 'OGD\RetroShell\Icons'
 $userState = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons\original-state.json'
@@ -249,14 +259,15 @@ function Write-State([string]$file, $items) {
     $json = ConvertTo-Json -InputObject @($items) -Depth 4
     [IO.File]::WriteAllText($file, $json, (New-Object Text.UTF8Encoding($false)))
 }
-# 1.4.3.5: where an icon comes from and where it is copied. Light style: the flat version when it exists
-# (Assets\Win10Light), the modern one otherwise; light copies live in a "Light" sub-folder, so switching
+# 1.4.3.5: where an icon comes from and where it is copied. Light and theme styles: their own version when it
+# exists, the modern one otherwise; their copies live in a sub-folder named like the style, so switching
 # style always rewrites the registry value.
 function Resolve-Icon([string]$rel, [string]$dir) {
     $leaf = Split-Path $rel -Leaf
-    if ($Style -eq 'Light') {
-        $l = Join-Path $srcLight $rel
-        if (Test-Path -LiteralPath $l) { return @{ Src = $l; Dest = (Join-Path (Join-Path $dir 'Light') $leaf) } }
+    $own = Get-StyleSource
+    if ($own) {
+        $l = Join-Path $own $rel
+        if (Test-Path -LiteralPath $l) { return @{ Src = $l; Dest = (Join-Path (Join-Path $dir $Style) $leaf) } }
     }
     @{ Src = (Join-Path $src $rel); Dest = (Join-Path $dir $leaf) }
 }
@@ -286,7 +297,10 @@ function Get-ItemIconRel($i) {
 }
 function Test-Wanted($i) {
     if ($i.Legacy) { return 'legacy' }
-    if (($ogdBranded -contains $i.Icon) -and -not $IncludeOgdBranded) { return 'ogd' }
+    # The theme sets draw some of those places without the mark (This PC, Network, Desktop): no tick needed there.
+    if (($ogdBranded -contains $i.Icon) -and -not $IncludeOgdBranded) {
+        if ($Style -in @('Modern', 'Light') -or -not (Test-Path -LiteralPath (Join-Path (Get-StyleSource) $i.Icon))) { return 'ogd' }
+    }
     if ($i.Ext -and -not $SystemWide) { return 'ext' }
     return ''
 }
@@ -392,9 +406,13 @@ function Install-Guardian {
         # 1.5.0.1: a spare copy of the icon pack next to the guardian (about 11 MB). If an icon file disappears,
         # Repair copies it back from here instead of leaving a blank page or a yellow folder.
         if ((Resolve-Path -LiteralPath $PSScriptRoot).Path -ne (Resolve-Path -LiteralPath $guardDir).Path) {
-            foreach ($a in @($src, $srcLight)) {
+            # Only the theme set in use is kept.
+            $oldThemes = Join-Path $guardDir 'Assets\OGD-Icone-Temi'
+            if (Test-Path -LiteralPath $oldThemes) { Remove-Item -LiteralPath $oldThemes -Recurse -Force }
+            foreach ($pack in @(Get-SparePacks)) {
+                $a = $pack.From
                 if (-not (Test-Path -LiteralPath $a)) { continue }
-                $to = Join-Path $guardDir ('Assets\' + (Split-Path $a -Leaf))
+                $to = Join-Path $guardDir ('Assets\' + $pack.To)
                 New-Item -ItemType Directory -Path $to -Force | Out-Null
                 Copy-Item -Path (Join-Path $a '*') -Destination $to -Recurse -Force
             }
@@ -437,9 +455,10 @@ function Invoke-Repair {
     if ($fromPackage -and (Test-Path -LiteralPath $guardDir)) {
         try {
             Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $guardDir 'Win10Icons.ps1') -Force
-            foreach ($a in @($src, $srcLight)) {
+            foreach ($pack in @(Get-SparePacks)) {
+                $a = $pack.From
                 if (-not (Test-Path -LiteralPath $a)) { continue }
-                $to = Join-Path $guardDir ('Assets\' + (Split-Path $a -Leaf))
+                $to = Join-Path $guardDir ('Assets\' + $pack.To)
                 foreach ($f in Get-ChildItem -LiteralPath $a -Recurse -File) {
                     $t = Join-Path $to $f.FullName.Substring($a.Length).TrimStart('\')
                     if (-not (Test-Path -LiteralPath $t) -or (Get-Item -LiteralPath $t).Length -ne $f.Length) { New-Item -ItemType Directory -Path (Split-Path $t) -Force | Out-Null; Copy-Item -LiteralPath $f.FullName -Destination $t -Force }

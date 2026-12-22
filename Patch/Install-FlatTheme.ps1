@@ -22,7 +22,7 @@ param(
     [ValidateSet('Inspect', 'Install', 'Apply', 'Remove')][string]$Action = 'Inspect',
     [ValidateSet('Light', 'Dark')][string]$Mode = 'Light',
     # 1.7.3.0: also '4K-<name>' = a wallpaper of the 4K pack (Assets\OGD-Wallpapers-4K, e.g. 4K-V2-01-Orbita)
-    [ValidateScript({ $_ -in @('Onde', 'Aurora', 'Orizzonte', 'Windows10', 'PackOnde', 'PackAurora', 'PackOrizzonte', 'PackPrisma') -or $_ -match '^4K-[A-Za-z0-9]+(-[A-Za-z0-9]+)*$' })][string]$Wallpaper = 'Onde',
+    [ValidateScript({ $_ -in @('Onde', 'Aurora', 'Orizzonte', 'Windows10', 'PackOnde', 'PackAurora', 'PackOrizzonte', 'PackPrisma', 'StilePrisma', 'StileMetro', 'StileAurora', 'StileOrizzonte') -or $_ -match '^4K-[A-Za-z0-9]+(-[A-Za-z0-9]+)*$' })][string]$Wallpaper = 'Onde',
     [switch]$ThemesPack,  # 1.4.5.2: also install the "OGD Themes Pack" themes (Assets\OGD-Themes-Pack)
     [ValidateSet('Auto', 'Windows')][string]$VisualStyle = 'Auto',
     [string]$StylePath,   # tests: use this .msstyles as the "current" third-party style
@@ -40,6 +40,9 @@ $designs = @('Onde', 'Aurora', 'Orizzonte', 'Windows10')
 $packDir = Join-Path $PSScriptRoot 'Assets\OGD-Themes-Pack'
 $packDesigns = @('PackOnde', 'PackAurora', 'PackOrizzonte', 'PackPrisma')
 if ($ThemesPack -or $Wallpaper -like 'Pack*') { $designs += $packDesigns }
+# 22/12/2026: the wallpapers of the themes (Assets\OGD-Sfondi-Temi, 4K). Only the chosen one becomes a theme.
+$styleWallDir = Join-Path $PSScriptRoot 'Assets\OGD-Sfondi-Temi'
+if ($Wallpaper -like 'Stile*') { $designs += $Wallpaper }
 # 1.7.3.0: 4K pack (60 wallpapers, optional in the setup). Only the chosen one becomes a theme (light + dark).
 $wall4kDir = Join-Path $PSScriptRoot 'Assets\OGD-Wallpapers-4K'
 function Get-4KFile([string]$w, [string]$m) { Join-Path $wall4kDir ('OGD-RetroShell-' + $w.Substring(3) + '-' + $(if ($m -eq 'Light') { 'light' } else { 'dark' }) + '.jpg') }
@@ -111,6 +114,7 @@ $script:style = $null
 function ThemeName([string]$m, [string]$w) {
     $tone = $(if ($m -eq 'Light') { 'chiaro' } else { 'scuro' })
     if ($w -like 'Pack*') { return 'OGD Themes Pack - ' + $w.Substring(4) + ' ' + $tone }
+    if ($w -like 'Stile*') { return 'OGD Stile - ' + $w.Substring(5) + ' ' + $tone }
     if ($w -like '4K-*') {
         $n = $w.Substring(3); $coll = 'Originali'
         foreach ($c in @(@('V2-', 'Cinematica V2'), @('Minimal-', 'Minimal'), @('Contrasto-', 'Alto contrasto'))) { if ($n.StartsWith($c[0])) { $coll = $c[1]; $n = $n.Substring($c[0].Length) } }
@@ -203,9 +207,9 @@ function Install-Themes {
                 V "wallpaper 4K copiato: $wall"
             }
             elseif ($w -ne 'Windows10') {
-                $isPack = $w -like 'Pack*'
-                $file = 'OGD-' + $(if ($isPack) { $w.Substring(4) } else { $w }) + '-' + $(if ($m -eq 'Light') { 'chiaro' } else { 'scuro' }) + '.jpg'
-                $src = Join-Path $(if ($isPack) { $packDir } else { $ogdWallDir }) $file
+                $isPack = $w -like 'Pack*'; $isStyle = $w -like 'Stile*'
+                $file = 'OGD-' + $(if ($isPack) { $w.Substring(4) } elseif ($isStyle) { 'Stile-' + $w.Substring(5) } else { $w }) + '-' + $(if ($m -eq 'Light') { 'chiaro' } else { 'scuro' }) + '.jpg'
+                $src = Join-Path $(if ($isPack) { $packDir } elseif ($isStyle) { $styleWallDir } else { $ogdWallDir }) $file
                 if (-not (Test-Path -LiteralPath $src)) { V "wallpaper mancante negli Assets: $file (tema $w saltato)"; continue }
                 $wall = Join-Path $themeDir $(if ($isPack) { 'Pack-' + $file } else { $file })
                 Copy-Item -LiteralPath $src -Destination $wall -Force

@@ -233,7 +233,7 @@ namespace OGD.RetroShell.Engine
             data["look"] = new JsonObject
             {
                 ["theme"] = curTheme.Contains(@"\OGD RetroShell\", StringComparison.OrdinalIgnoreCase) ? Path.GetFileNameWithoutExtension(curTheme).Replace("OGD RetroShell - ", "") : "",
-                ["icons"] = iconsOn, ["ogdIcons"] = pcIcon.Contains(@"OGD\RetroShell\Icons", StringComparison.OrdinalIgnoreCase),
+                ["icons"] = iconsOn, ["ogdIcons"] = pcIcon.Contains(@"OGD\RetroShell\Icons\Questo-PC", StringComparison.OrdinalIgnoreCase),
                 ["iconStyle"] = S(ir?["Style"]), ["systemWide"] = B(ir?["SystemWide"]),
                 ["views"] = File.Exists(Path.Combine(OgdData, "FolderViews", "original-state.json")),
             };
@@ -257,6 +257,7 @@ namespace OGD.RetroShell.Engine
         // One value of the user, read by OGD Start and listened to by the Windhawk mod: they change on the fly.
         const string SkinKey = @"Software\OGD\RetroShell\Skin";
         static readonly Dictionary<string, string> Skins = new() { ["win10"] = "Windows 10", ["win8"] = "Windows 8", ["win7"] = "Windows 7", ["winxp"] = "Windows XP" };
+        static readonly string[] IconStyles = { "Modern", "Light", "Prisma", "Metro", "Aurora", "Orizzonte" };
         static string CurrentSkin()
         {
             try { using var k = Registry.CurrentUser.OpenSubKey(SkinKey); return k?.GetValue("Skin") is string s && Skins.ContainsKey(s) ? s : ""; } catch { return ""; }
@@ -307,12 +308,16 @@ namespace OGD.RetroShell.Engine
                 if (O("pack") && tr.Code == 0) Log("PackInstalled");
                 Log(tr.Code == 0 ? "ThemeApplied" : "Failed", "Install-FlatTheme.ps1");
             }
+            // The drive bars hold the drives' icons (theirs is drawn from the original): given back first, so the new
+            // icon style reaches the drives too; the bars are put on again below.
+            bool barsOn = Directory.Exists(Path.Combine(OgdData, "DriveBars", "bin")), barsOff = false;
+            if (O("icons") && barsOn) barsOff = Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0;
             if (O("icons"))
             {
                 var ia = new List<string> { "-Action", "Apply", "-ReportPath", RP("icons-apply.json") };
                 if (O("ogdIcons")) ia.Add("-IncludeOgdBranded");
                 if (O("iconsAll")) ia.Add("-SystemWide");
-                ia.AddRange(new[] { "-Style", Sx("iconStyle", "Modern") == "Light" ? "Light" : "Modern" });
+                ia.AddRange(new[] { "-Style", IconStyles.Contains(Sx("iconStyle", "Modern")) ? Sx("iconStyle", "Modern") : "Modern" });
                 var icr = Run("Win10Icons.ps1", ia.ToArray());
                 Log(icr.Code == 0 ? "IconsApplied" : "Failed", "Win10Icons.ps1");
             }
@@ -333,7 +338,8 @@ namespace OGD.RetroShell.Engine
                 var dr = Run("DriveBars.ps1", "-Action", "Install", "-ReportPath", RP("drivebars-install.json"));
                 Log(S(Report("drivebars-install.json")?["Error"]) == "PackageMissing" ? "StartNotBuilt" : dr.Code == 0 ? "DriveBarsApplied" : "Failed", "DriveBars.ps1");
             }
-            else if (Directory.Exists(Path.Combine(OgdData, "DriveBars", "bin")) && Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0) Log("DriveBarsRemoved");
+            else if (barsOn && barsOff) Log("DriveBarsRemoved");
+            else if (barsOn && Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0) Log("DriveBarsRemoved");
             // 2.0.0.0: "Tema OGD Windows 10" through Windhawk. 22/12/2026 (Luis): OGD Completo is installed and turned on by
             // the module; Windhawk is installed with winget only if the user ticked "Installa Windhawk" (never automatic). Unticked while applied = everything put back.
             if (O("windhawk"))

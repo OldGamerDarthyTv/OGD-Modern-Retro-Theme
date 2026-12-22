@@ -185,7 +185,7 @@ namespace OGD.Start
         public static string T(string it, string en) => En ? en : it;
     }
 
-    /// <summary>The user's icon pack (Patch\Assets\Win10Modern / Win10Light, copied next to the program in "icons").</summary>
+    /// <summary>The user's icon pack (Patch\Assets\Win10Modern / Win10Light, copied next to the program in "icons"; the theme sets are read from the icon guardian's copy).</summary>
     internal static class PackIcons
     {
         static readonly Dictionary<string, ImageSource> Cache = new(StringComparer.OrdinalIgnoreCase);
@@ -200,7 +200,7 @@ namespace OGD.Start
                 if (File.Exists(Paths.IconGuardian))
                 {
                     using var doc = JsonDocument.Parse(File.ReadAllText(Paths.IconGuardian));
-                    if (doc.RootElement.TryGetProperty("Style", out var s) && string.Equals(s.GetString(), "Light", StringComparison.OrdinalIgnoreCase)) style = "Light";
+                    if (doc.RootElement.TryGetProperty("Style", out var s) && s.GetString() is "Light" or "Prisma" or "Metro" or "Aurora" or "Orizzonte") style = s.GetString();
                 }
             }
             catch { }
@@ -216,6 +216,7 @@ namespace OGD.Start
             ImageSource img = null;
             var candidates = new List<string>();
             if (Style() == "Light") candidates.Add(Path.Combine(Paths.ExeDir, "icons", "Light", rel));
+            else if (Style() != "Modern") candidates.Add(Path.Combine(Paths.Root, "Icons", "Guardiano", "Assets", "OGD-Icone-Temi", Style(), rel));
             candidates.Add(Path.Combine(Paths.ExeDir, "icons", "Modern", rel));
             // Development layout: the program next to the repository's Patch\Assets.
             candidates.Add(Path.Combine(Paths.ExeDir, "..", "Assets", "Win10Modern", rel));
