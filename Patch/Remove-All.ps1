@@ -13,6 +13,17 @@
 [CmdletBinding()]
 param([switch]$IncludeDebloater, [switch]$AeroLiteLegacyOnly, [string]$LogPath)
 $ErrorActionPreference = 'Continue'
+# 22/12/2026: the uninstaller is a 32-bit program: its PowerShell saw the 32-bit registry and SysWOW64, so icons, the
+# Windhawk mod and the old DLL were not undone. Start again as 64-bit and give back the same exit code.
+if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+    $again = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
+    if ($IncludeDebloater) { $again += '-IncludeDebloater' }
+    if ($AeroLiteLegacyOnly) { $again += '-AeroLiteLegacyOnly' }
+    if ($LogPath) { $again += @('-LogPath', $LogPath) }
+    & (Join-Path $env:WINDIR 'Sysnative\WindowsPowerShell\v1.0\powershell.exe') @again
+    exit $LASTEXITCODE
+}
+$script:failed = @()
 $version = '2.0.0.8 ALPHA'
 $here = $PSScriptRoot
 if (-not $LogPath) { $LogPath = Join-Path $env:ProgramData 'OGD\RetroShell\disinstallazione.log' }
@@ -29,6 +40,7 @@ function Invoke-Step([string]$script, [string[]]$a) {
     foreach ($o in $out) { if ($o -and $o -notmatch '^\s*[\{\}\[\]"]') { Add-Content -LiteralPath $LogPath -Value ('    ' + $o) -Encoding UTF8 } }
     $shown = ($a | Where-Object { $_ -notmatch '[\\:]' }) -join ' '
     Write-Step ("{0} {1}: uscita {2}" -f $script, $shown, $code)
+    if ($code -ne 0) { $script:failed += $script }
     return $code
 }
 function Get-ReportFile([string]$n) { Join-Path $reports ($n + '.json') }
@@ -110,13 +122,20 @@ if ($IncludeDebloater) {
         foreach ($b in (Get-ChildItem -LiteralPath $dir -Filter 'backup-*.json' | Sort-Object Name -Descending)) {
             $o = & $eng.FullName ripristina --file $b.FullName 2>&1 | Out-String
             Add-Content -LiteralPath $LogPath -Value $o -Encoding UTF8
-            Write-Step ("Retro Debloater: ripristinato {0} (uscita {1})" -f $b.Name, $LASTEXITCODE)
+            $debloatCode = $LASTEXITCODE
+            Write-Step ("Retro Debloater: ripristinato {0} (uscita {1})" -f $b.Name, $debloatCode)
+            if ($debloatCode -ne 0) { $script:failed += 'Retro Debloater' }
         }
     } else { Write-Step 'Retro Debloater: nessun backup o motore non trovato' }
 }
 
+# The chosen theme (HKCU\Software\OGD\RetroShell\Skin), as the app button does.
+Remove-Item -LiteralPath 'HKCU:\Software\OGD\RetroShell\Skin' -Recurse -Force -ErrorAction SilentlyContinue
+
 # Never leave the user without a desktop: folder views and icon cache back, File Explorer restarted.
 [void](Invoke-Step 'Explorer-Restart.ps1' @('-Action', 'Restart', '-RestoreViews', '-RebuildIconCache', '-ReportPath', (Get-ReportFile 'explorer')))
 if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
-Write-Step '== fine'
+# Exit 3: something did not go back. The backups are still there and the uninstaller tells the user.
+if ($script:failed.Count) { Write-Step ('== fine: NON completo: ' + (($script:failed | Select-Object -Unique) -join ', ')); exit 3 }
+Write-Step '== fine: tutto ripristinato'
 exit 0

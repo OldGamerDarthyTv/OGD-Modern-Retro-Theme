@@ -76,16 +76,29 @@ it.Restart=Riavvia Esplora risorse
 en.Restart=Restart File Explorer
 it.InstallingDotNet=Installo il .NET 11 Desktop Runtime (winget)...
 en.InstallingDotNet=Installing .NET 11 Desktop Runtime (winget)...
-it.AskRemoveAll=Vuoi annullare anche TUTTE le modifiche fatte da OGD Modern Retro Theme a Windows (tema, icone, menu, prestazioni, OGD Start, livello Shell)?%n%nConsigliato: Si. Con No restano attive anche dopo la disinstallazione.
-en.AskRemoveAll=Do you also want to undo ALL the changes OGD Modern Retro Theme made to Windows (theme, icons, menu, performance, OGD Start, Shell layer)?%n%nRecommended: Yes. With No they stay active after uninstalling.
-it.AskDebloater=Vuoi rimettere anche le impostazioni cambiate dal #OGD Retro Debloater (privacy, servizi, gaming)?%n%nLe app tolte non tornano da sole: si reinstallano dal Microsoft Store.
-en.AskDebloater=Do you also want to put back the settings changed by #OGD Retro Debloater (privacy, services, gaming)?%n%nRemoved apps do not come back by themselves: reinstall them from the Microsoft Store.
+it.AskRemoveAll=RIPRISTINO COMPLETO%n%nVuoi riportare Windows com'era PRIMA di installare l'app? Tornano gli originali di tema, icone, menu, prestazioni, OGD Start e mod Windhawk.%n%nConsigliato: Si. Con No le modifiche restano attive anche dopo la disinstallazione.
+en.AskRemoveAll=FULL RESTORE%n%nDo you want Windows back as it was BEFORE installing the app? The originals of theme, icons, menu, performance, OGD Start and the Windhawk mod come back.%n%nRecommended: Yes. With No the changes stay active after uninstalling.
+it.AskDebloater=Fanno parte del ripristino completo anche le impostazioni cambiate dal #OGD Retro Debloater (privacy, servizi, gaming). Le rimetto com'erano?%n%nLe app tolte non tornano da sole: si reinstallano dal Microsoft Store.
+en.AskDebloater=The full restore also covers the settings changed by #OGD Retro Debloater (privacy, services, gaming). Put them back?%n%nRemoved apps do not come back by themselves: reinstall them from the Microsoft Store.
+it.RemoveFailed=Il ripristino non e completo: alcune voci non sono tornate com'erano. I backup sono rimasti al loro posto: reinstalla l'app e usa Ripristino, oppure guarda il registro:
+en.RemoveFailed=The restore is not complete: some items did not go back. The backups are still in place: install the app again and use Restore, or read the log:
+it.Pwsh=Installa PowerShell 7 di Microsoft (requisito: l'app lo usa per applicare e ripristinare)
+en.Pwsh=Install Microsoft PowerShell 7 (required: the app uses it to apply and restore)
+it.Windhawk=Installa Windhawk, programma gratuito di terze parti (requisito per barra, pulsante Start e finestre nel tema scelto)
+en.Windhawk=Install Windhawk, a free third-party program (required for taskbar, Start button and windows in the chosen theme)
+it.InstallingPwsh=Installo PowerShell 7 (winget)...
+en.InstallingPwsh=Installing PowerShell 7 (winget)...
+it.InstallingWindhawk=Installo Windhawk (winget)...
+en.InstallingWindhawk=Installing Windhawk (winget)...
 it.Removing=Annullo le modifiche di OGD Modern Retro Theme (alcuni secondi, Esplora risorse si riavvia)...
 en.Removing=Undoing OGD Modern Retro Theme changes (a few seconds, File Explorer restarts)...
 
 [Tasks]
 Name: "desktop"; Description: "{cm:Desktop}"; Flags: unchecked
 Name: "dotnet"; Description: "{cm:DotNet}"; Check: NeedsDotNet
+; 22/12/2026 (Luis): PowerShell 7 and Windhawk are requirements too. Ticked, shown only when missing; whoever does not want them can untick.
+Name: "pwsh"; Description: "{cm:Pwsh}"; Check: NeedsPwsh
+Name: "windhawk"; Description: "{cm:Windhawk}"; Check: NeedsWindhawk
 ; 1.7.3.0: the 60 4K wallpapers (about 48 MB) are copied only with this task.
 Name: "wall4k"; Description: "{cm:Wall4K}"
 
@@ -109,6 +122,8 @@ Name: "{autodesktop}\OGD Modern Retro Theme"; Filename: "{app}\App\OGD-Modern-Re
 
 [Run]
 Filename: "{code:WingetPath}"; Parameters: "install --id Microsoft.DotNet.DesktopRuntime.11 --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"; StatusMsg: "{cm:InstallingDotNet}"; Tasks: dotnet; Check: HasWinget; Flags: runhidden waituntilterminated
+Filename: "{code:WingetPath}"; Parameters: "install --id Microsoft.PowerShell --source winget --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"; StatusMsg: "{cm:InstallingPwsh}"; Tasks: pwsh; Check: HasWinget; Flags: runhidden waituntilterminated
+Filename: "{code:WingetPath}"; Parameters: "install --id RamenSoftware.Windhawk --source winget --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity"; StatusMsg: "{cm:InstallingWindhawk}"; Tasks: windhawk; Check: HasWinget; Flags: runhidden waituntilterminated
 Filename: "{app}\App\OGD-Modern-Retro-Theme.exe"; WorkingDir: "{app}\App"; Description: "{cm:RunApp}"; Flags: postinstall nowait skipifsilent shellexec
 
 [InstallDelete]
@@ -171,6 +186,17 @@ begin
   Result := not (HasFinal11('Microsoft.WindowsDesktop.App') and HasFinal11('Microsoft.NETCore.App'));
 end;
 
+function NeedsPwsh: Boolean;
+begin
+  Result := not (FileExists(ExpandConstant('{commonpf64}\PowerShell\7\pwsh.exe')) or
+                 FileExists(ExpandConstant('{localappdata}\Microsoft\WindowsApps\pwsh.exe')));
+end;
+
+function NeedsWindhawk: Boolean;
+begin
+  Result := not FileExists(ExpandConstant('{commonpf64}\Windhawk\windhawk.exe'));
+end;
+
 function WingetPath(Param: String): String;
 begin
   Result := ExpandConstant('{localappdata}\Microsoft\WindowsApps\winget.exe');
@@ -183,7 +209,7 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  Args: String;
+  Args, Ps: String;
   Code: Integer;
   Undo, Debloat: Boolean;
 begin
@@ -198,12 +224,18 @@ begin
   begin
     Undo := MsgBox(CustomMessage('AskRemoveAll'), mbConfirmation, MB_YESNO or MB_DEFBUTTON1) = IDYES;
     Debloat := Undo and DirExists(ExpandConstant('{commonappdata}\OGD\RetroShell\Debloater')) and
-               (MsgBox(CustomMessage('AskDebloater'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES);
+               (MsgBox(CustomMessage('AskDebloater'), mbConfirmation, MB_YESNO or MB_DEFBUTTON1) = IDYES);
   end;
   if not Undo then exit;
   Args := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + ExpandConstant('{app}\Remove-All.ps1') + '"';
   if Debloat then Args := Args + ' -IncludeDebloater';
   UninstallProgressForm.StatusLabel.Caption := CustomMessage('Removing');
-  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Args, ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code);
+  // The uninstaller may be a 32-bit process: {sys} would then start the 32-bit PowerShell, which sees another registry.
+  // Sysnative exists only for 32-bit processes; Remove-All.ps1 also checks by itself.
+  Ps := ExpandConstant('{win}\Sysnative\WindowsPowerShell\v1.0\powershell.exe');
+  if not FileExists(Ps) then Ps := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+  if not Exec(Ps, Args, ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) then Code := -1;
   Log('Remove-All.ps1 uscita: ' + IntToStr(Code));
+  if (Code <> 0) and not UninstallSilent then
+    MsgBox(CustomMessage('RemoveFailed') + #13#10#13#10 + ExpandConstant('{commonappdata}\OGD\RetroShell\disinstallazione.log'), mbError, MB_OK);
 end;

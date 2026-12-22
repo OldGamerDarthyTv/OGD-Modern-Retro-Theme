@@ -126,6 +126,33 @@ Check 'Icone: freccia collegamenti NON cambiata senza "tutto il sistema"' (-not 
 $r = Run 'Win10Icons.ps1' @('-Action', 'Rollback', '-Scope', 'Machine', '-ReportPath', (Rep 'icons-rollback-machine')); Code 'Icone Rollback macchina' $r
 Check 'Icone: Shell Icons ripristinate' (-not (Reg $shellIcons '3'))
 
+# --- Icons 22/12/2026: a half-done restore (backup archived, our icons still there) is recovered -----------
+foreach ($c in @(@{ S = 'User'; F = $st; K = $docs; N = '(default)' }, @{ S = 'Machine'; F = (Join-Path $env:ProgramData 'OGD\RetroShell\Icons\original-state-machine.json'); K = $shellIcons; N = '3' })) {
+    foreach ($next in 'Rollback', 'Apply') {
+        $r = Run 'Win10Icons.ps1' @('-Action', 'Apply', '-Scope', $c.S, '-NoGuardian', '-ReportPath', (Rep 'icons-half-apply')); Code "Icone a meta ($($c.S), $next): Apply" $r
+        Move-Item -LiteralPath $c.F -Destination (Join-Path (Split-Path $c.F) 'original-state.restored-29991231-235959.json') -Force
+        $r = Run 'Win10Icons.ps1' @('-Action', $next, '-Scope', $c.S, '-NoGuardian', '-ReportPath', (Rep "icons-half-$($c.S)-$next")); Code "Icone a meta ($($c.S)): $next" $r
+        if ($next -eq 'Apply') {
+            Check "Icone a meta ($($c.S)): le icone OGD non diventano gli originali" ((Test-Path $c.F) -and (Get-Content $c.F -Raw) -notmatch 'RetroShell')
+            $r = Run 'Win10Icons.ps1' @('-Action', 'Rollback', '-Scope', $c.S, '-ReportPath', (Rep 'icons-half-back')); Code "Icone a meta ($($c.S)): Rollback finale" $r
+        }
+        Check "Icone a meta ($($c.S), $next): originale tornato" (-not (Reg $c.K $c.N)) "($(Reg $c.K $c.N))"
+        Remove-Item -LiteralPath (Join-Path (Split-Path $c.F) 'original-state.restored-29991231-235959.json') -Force -ErrorAction SilentlyContinue
+    }
+}
+# The Apply of an older version after such a restore: our icon saved as the original. Rollback must not trust it.
+$r = Run 'Win10Icons.ps1' @('-Action', 'Apply', '-Scope', 'User', '-NoGuardian', '-ReportPath', (Rep 'icons-dirty-apply')); Code 'Icone, backup sporco: Apply' $r
+$dirty = @(Get-Content $st -Raw | ConvertFrom-Json | ForEach-Object { $_ }); foreach ($o in $dirty) { if ($o.Path -eq $docs) { $o.Exists = $true; $o.Kind = 'String'; $o.Value = [string](Reg $docs '(default)') } }
+[IO.File]::WriteAllText($st, (ConvertTo-Json -InputObject $dirty -Depth 4))
+$r = Run 'Win10Icons.ps1' @('-Action', 'Rollback', '-Scope', 'User', '-ReportPath', (Rep 'icons-dirty-rollback')); Code 'Icone, backup sporco: Rollback' $r
+Check 'Icone, backup sporco: Documenti tornata predefinita' (-not (Reg $docs '(default)')) "($(Reg $docs '(default)'))"
+# --- A 32-bit PowerShell must refuse instead of pretending ----------------------------------
+$ps32 = Join-Path $env:WINDIR 'SysWOW64\WindowsPowerShell\v1.0\powershell.exe'
+foreach ($m in 'Win10Icons', 'ClassicMenu', 'WindhawkTheme', 'Performance-Patch', 'Shell-Patch') {
+    $p = Start-Process $ps32 -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $patch "$m.ps1") + '"'), '-Action', 'Inspect') -Wait -PassThru -NoNewWindow -RedirectStandardError (Join-Path $out "$m-32.err") -RedirectStandardOutput (Join-Path $out "$m-32.log")
+    Check "$m a 32 bit: si rifiuta" ($p.ExitCode -ne 0) "(exit $($p.ExitCode))"
+}
+
 # --- Icons 1.4.3.5: whole system + light style, then back -------------------------------------
 $homeKey = 'HKCU:\Software\Classes\CLSID\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}\DefaultIcon'
 $sysPanel = 'HKCU:\Software\Classes\CLSID\{BB06C0E4-D293-4f75-8A90-CB05B6477EEE}\DefaultIcon'

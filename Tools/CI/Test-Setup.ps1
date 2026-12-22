@@ -17,6 +17,12 @@ foreach ($f in 'App\OGD-Modern-Retro-Theme.exe', 'LEGGIMI-PRIMA.txt', 'Remove-Al
 }
 Check 'Nessun asset Microsoft nel setup pubblico' (-not (Test-Path (Join-Path $app 'Assets\Win10')))
 $menu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\OGD Modern Retro Theme'
+# 22/12/2026: PowerShell 7 and Windhawk are requirements installed by the setup (winget), like .NET.
+$whExe = Join-Path $env:ProgramFiles 'Windhawk\windhawk.exe'
+$hasWinget = Test-Path (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe')
+Write-Host "winget sul runner: $hasWinget; Windhawk: $(Test-Path $whExe)"
+if ($hasWinget) { Check 'Requisiti: Windhawk installato dal setup' (Test-Path $whExe) }
+Check 'Requisiti: PowerShell 7 presente' ((Test-Path (Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe')) -or (Test-Path (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\pwsh.exe')))
 Check 'Collegamento nel menu Start' (Test-Path (Join-Path $menu 'OGD Modern Retro Theme.lnk'))
 $lnkTarget = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'OGD Modern Retro Theme.lnk')).TargetPath
 Check 'Il collegamento apre l app unica' ($lnkTarget -like '*\App\OGD-Modern-Retro-Theme.exe') "($lnkTarget)"
@@ -46,9 +52,20 @@ foreach ($f in 'App\OGD-Modern-Retro-Theme.exe', 'Win10Icons.ps1', 'unins000.exe
 
 # Apply something real with the installed modules, so the uninstall has something to undo.
 $adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
-& (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $app 'Win10Icons.ps1') -Action Apply -Scope User -SystemWide -NoGuardian -ReportPath (Join-Path $out 'setup-icons.json') | Out-Null
+& (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $app 'Win10Icons.ps1') -Action Apply -Scope Both -SystemWide -NoGuardian -ReportPath (Join-Path $out 'setup-icons.json') | Out-Null
 $homeKey = 'HKCU:\Software\Classes\CLSID\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}\DefaultIcon'
 Check 'Icone applicate dalla copia installata' ([string](Get-ItemProperty $homeKey -ErrorAction SilentlyContinue).'(default)' -like '*OGD\RetroShell\Icons*')
+
+$shellIcons = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons'
+Check 'Icone di sistema applicate' ([string](Get-ItemProperty $shellIcons -ErrorAction SilentlyContinue).'3' -like '*OGD\RetroShell\Icons*')
+$ps51 = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+& $ps51 -NoProfile -ExecutionPolicy Bypass -File (Join-Path $app 'ClassicMenu.ps1') -Action Apply -ReportPath (Join-Path $out 'setup-menu.json') | Out-Null
+$modKey = 'HKLM:\SOFTWARE\Windhawk\Engine\Mods\local@ogd-completo'
+$withMod = Test-Path $whExe
+if ($withMod) {
+    & $ps51 -NoProfile -ExecutionPolicy Bypass -File (Join-Path $app 'WindhawkTheme.ps1') -Action Install -ReportPath (Join-Path $out 'setup-windhawk.json') | Write-Host
+    Check 'Mod installato in Windhawk' (Test-Path $modKey)
+}
 
 # Silent uninstall: runs Remove-All.ps1 (RetroShell changes undone), removes files and shortcuts.
 $unexe = ((Get-ItemProperty $un.PSPath).UninstallString).Trim('"')
@@ -56,8 +73,15 @@ $p = Start-Process $unexe -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/
 Start-Sleep -Seconds 5
 Check 'Disinstallazione silenziosa' ($p.ExitCode -eq 0) "(exit $($p.ExitCode))"
 Check 'Disinstallazione: modifiche annullate (icona Home originale)' (-not ([string](Get-ItemProperty $homeKey -ErrorAction SilentlyContinue).'(default)' -like '*OGD\RetroShell\Icons*'))
+$left = @(Get-ChildItem 'HKCU:\Software\Classes\CLSID' -ErrorAction SilentlyContinue | Where-Object { [string](Get-ItemProperty (Join-Path $_.PSPath 'DefaultIcon') -ErrorAction SilentlyContinue).'(default)' -like '*OGD\RetroShell*' })
+Check 'Ripristino completo: nessuna icona OGD rimasta (utente)' ($left.Count -eq 0) "($($left.Count))"
+$si = Get-Item $shellIcons -ErrorAction SilentlyContinue
+Check 'Ripristino completo: nessuna icona OGD rimasta (sistema)' (-not $si -or -not ($si.GetValueNames() | Where-Object { [string]$si.GetValue($_) -like '*OGD\RetroShell*' }))
+Check 'Ripristino completo: menu di Windows 11 tornato' (-not (Test-Path 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}'))
+if ($withMod) { Check 'Ripristino completo: mod tolto da Windhawk' (-not (Test-Path $modKey)) }
 $log = Join-Path $env:ProgramData 'OGD\RetroShell\disinstallazione.log'
 Check 'Disinstallazione: registro di Remove-All' (Test-Path $log)
+Check 'Ripristino completo: nessun passo fallito' ((Test-Path $log) -and ((Get-Content $log -Raw) -match '== fine: tutto ripristinato'))
 Check 'Disinstallazione: Remove-All ha eseguito i ripristini' ((Test-Path $log) -and ((Get-Content $log -Raw) -match 'Win10Icons\.ps1 -Action Rollback[^:]*: uscita 0') -and ((Get-Content $log -Raw) -match 'FlatLook\.ps1 -Action Rollback[^:]*: uscita'))
 if (Test-Path $log) { Get-Content $log -Tail 25 | Write-Host; Copy-Item $log $out }
 Check 'Disinstallazione: cartella del programma tolta' (-not (Test-Path (Join-Path $app 'Win10Icons.ps1')) -and -not (Test-Path (Join-Path $app 'App\OGD-Modern-Retro-Theme.exe')))

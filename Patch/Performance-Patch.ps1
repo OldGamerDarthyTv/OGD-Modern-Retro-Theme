@@ -17,6 +17,8 @@ param(
     [string]$DetailLog   # used by the elevated child: its verbose lines go here for the caller to show
 )
 $ErrorActionPreference = 'Stop'
+# 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
+if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
 $script:itemErrors = @()
 $script:skipped = @()
 $script:finalExit = 0
@@ -343,7 +345,8 @@ switch ($Action) {
                     Enable-WindowsOptionalFeature -Online -FeatureName 'Recall' -NoRestart -ErrorAction Stop | Out-Null
                     V 'Recall reinstallato (completamento al riavvio)'
                 }
-                Rename-Item -LiteralPath $machineStateFile -NewName ('original-state-machine.restored-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.json')
+                if (-not $script:itemErrors.Count) { Rename-Item -LiteralPath $machineStateFile -NewName ('original-state-machine.restored-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.json') }
+                else { V 'alcuni valori non sono tornati: il backup resta, si puo riprovare' }
             }
         }
     }

@@ -10,6 +10,8 @@
 [CmdletBinding()]
 param([ValidateSet('Inspect', 'Apply', 'Rollback')][string]$Action = 'Inspect', [string]$ReportPath)
 $ErrorActionPreference = 'Stop'
+# 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
+if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
 $version = '2.0.0.8 ALPHA'
 $clsidKey = 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}'
 $inprocKey = Join-Path $clsidKey 'InprocServer32'
@@ -59,7 +61,7 @@ switch ($Action) {
             $s = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
             if (-not $s.ClsidExisted) { if (Test-Path -LiteralPath $clsidKey) { Remove-Item -LiteralPath $clsidKey -Recurse -Force }; V ("chiave rimossa (non esisteva prima): {0}" -f $clsidKey) }
             elseif (-not $s.InprocExisted) { if (Test-Path -LiteralPath $inprocKey) { Remove-Item -LiteralPath $inprocKey -Recurse -Force }; V ("sottochiave rimossa (non esisteva prima): {0}" -f $inprocKey) }
-            elseif ($s.InprocDefaultExisted) { Set-Item -LiteralPath $inprocKey -Value ([string]$s.InprocDefault); V ("valore originale rimesso: '{0}'" -f $s.InprocDefault) }
+            elseif ($s.InprocDefaultExisted) { if (-not (Test-Path -LiteralPath $inprocKey)) { New-Item -Path $inprocKey -Force | Out-Null }; Set-Item -LiteralPath $inprocKey -Value ([string]$s.InprocDefault); V ("valore originale rimesso: '{0}'" -f $s.InprocDefault) }
             else { Remove-ItemProperty -LiteralPath $inprocKey -Name '(default)' -ErrorAction SilentlyContinue; V 'valore predefinito rimosso (non esisteva prima)' }
             Rename-Item -LiteralPath $stateFile -NewName ('original-state.restored-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.json')
             $report.Messages += 'Menu originale ripristinato: riavviare Esplora risorse'

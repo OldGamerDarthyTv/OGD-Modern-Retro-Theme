@@ -30,6 +30,8 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
+# 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
+if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
 $version = '2.0.0.8 ALPHA'
 $src = Join-Path $PSScriptRoot 'Assets\Win10Modern'
 $srcLight = Join-Path $PSScriptRoot 'Assets\Win10Light'
@@ -304,7 +306,45 @@ function Test-Wanted($i) {
     if ($i.Ext -and -not $SystemWide) { return 'ext' }
     return ''
 }
+# 22/12/2026: is this value one of our own icons? Never to be saved as "the original".
+function Test-OurIcon($value) {
+    foreach ($d in $userDir, $machineDir) { if ($value -and ([string]$value).StartsWith($d + '\', [StringComparison]::OrdinalIgnoreCase)) { return $true } }
+    return $false
+}
+# 22/12/2026: up to 2.0.0.8 the uninstaller ran as a 32-bit process: it put nothing back in the real registry, yet
+# archived the backup as "restored"; the next Apply then saved our own icons as "the originals". Both are mended here
+# from the archived backups (newest first): originals missing while our icon is in place, and originals that are ours
+# (Windows default when no archive knows better). Used before every Apply and Rollback; a clean state is not touched.
+function Restore-LostState($stateFile) {
+    $archive = [ordered]@{}
+    foreach ($f in @(Get-ChildItem -LiteralPath (Split-Path $stateFile) -Filter 'original-state.restored-*.json' -ErrorAction SilentlyContinue | Sort-Object Name -Descending)) {
+        foreach ($o in @(Read-State $f.FullName)) {
+            $key = ([string]$o.Path + '|' + [string]$o.Name).ToLowerInvariant()
+            if (-not $archive.Contains($key) -and -not (Test-OurIcon $o.Value)) { $archive[$key] = $o }
+        }
+    }
+    $fixed = 0; $known = @{}; $state = @()
+    foreach ($o in @(Read-State $stateFile)) {
+        $key = ([string]$o.Path + '|' + [string]$o.Name).ToLowerInvariant(); $known[$key] = $true
+        if (Test-OurIcon $o.Value) {
+            $fixed++
+            if ($archive.Contains($key)) { $o = $archive[$key] } else { $o.Exists = $false; $o.Value = $null; $o.Kind = $null }
+        }
+        $state += $o
+    }
+    foreach ($key in @($archive.Keys)) {
+        if ($known.ContainsKey($key)) { continue }
+        $o = $archive[$key]
+        if (Test-OurIcon (Get-RegValue $o.Path $o.Name).Value) { $state += $o; $fixed++ }
+    }
+    if ($fixed) {
+        Write-State $stateFile $state
+        V ("un ripristino precedente era rimasto a meta: recuperati {0} valori originali" -f $fixed)
+        $report.Recovered = [int]$report.Recovered + $fixed
+    }
+}
 function Apply-Items($items, $dir, $stateFile) {
+    Restore-LostState $stateFile
     Copy-Icons @($items | Where-Object { -not (Test-Wanted $_) }) $dir
     # Original values are saved once, only for places this run really changes; items added by a newer version
     # are appended to the existing backup (taken before this script touches them), so the real originals survive.
@@ -316,6 +356,7 @@ function Apply-Items($items, $dir, $stateFile) {
         if ($i.DriveBars -and (Test-DriveBarsValue $i.Path $i.Name)) { continue }
         if ($state | Where-Object { $_.Path -eq $i.Path -and $_.Name -eq $i.Name }) { continue }
         $o = Get-RegValue $i.Path $i.Name
+        if (Test-OurIcon $o.Value) { $o.Exists = $false; $o.Value = $null; $o.Kind = $null }   # ours, original unknown: Windows default
         $state += [pscustomobject][ordered]@{ Path = $i.Path; Name = $i.Name; KeyExisted = $o.KeyExisted; Exists = $o.Exists; Value = $o.Value; Kind = $o.Kind }
         $added++
     }
@@ -354,7 +395,9 @@ function Apply-Items($items, $dir, $stateFile) {
     }
 }
 function Rollback-Items($stateFile) {
+    Restore-LostState $stateFile
     if (-not (Test-Path -LiteralPath $stateFile)) { V 'nessun backup: niente da ripristinare'; return }
+    $failed = 0
     $state = @(Read-State $stateFile)
     V ("backup letto: {0} valori originali" -f $state.Count)
     foreach ($o in $state) {
@@ -372,9 +415,17 @@ function Rollback-Items($stateFile) {
                 }
                 V ("ripristino {0}\{1} = (predefinita di Windows)" -f $o.Path, $o.Name)
             }
-        } catch { $script:itemErrors += "$($o.Path)\$($o.Name): $($_.Exception.Message)"; V ("NON ripristinato {0}\{1}: {2}" -f $o.Path, $o.Name, $_.Exception.Message) }
+            # Read back: the backup is archived only when every original is really in place.
+            if (Test-OurIcon (Get-RegValue $o.Path $o.Name).Value) { throw 'Windows non ha accettato il valore originale' }
+        } catch { $failed++; $script:itemErrors += "$($o.Path)\$($o.Name): $($_.Exception.Message)"; V ("NON ripristinato {0}\{1}: {2}" -f $o.Path, $o.Name, $_.Exception.Message) }
     }
+    if ($failed) { V ("{0} valori non ripristinati: il backup resta, si puo riprovare" -f $failed); return }
     Rename-Item -LiteralPath $stateFile -NewName ('original-state.restored-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.json')
+}
+# Read only: machine icons of ours still in place without a backup (no UAC prompt otherwise).
+function Test-LostMachine {
+    foreach ($i in $machineItems + $extMachineItems) { if (Test-OurIcon (Get-RegValue $i.Path $i.Name).Value) { return $true } }
+    return $false
 }
 function Refresh-Icons {
     [OGDIcons.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)   # SHCNE_ASSOCCHANGED
@@ -547,7 +598,7 @@ try {
         'Rollback' {
             if ($doUser) { Remove-Guardian; Rollback-Items $userState }
             # No UAC prompt when the machine part was never applied.
-            if ($doMachine -and (Test-Path -LiteralPath $machineState)) { if (-not (Invoke-ElevatedMachine 'Rollback')) { Rollback-Items $machineState } }
+            if ($doMachine -and ((Test-Path -LiteralPath $machineState) -or (Test-LostMachine))) { if (-not (Invoke-ElevatedMachine 'Rollback')) { Rollback-Items $machineState } }
             if (-not $Elevated) { Refresh-Icons }
         }
     }
