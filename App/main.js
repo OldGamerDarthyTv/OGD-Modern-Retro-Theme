@@ -77,6 +77,9 @@ function runEngine(args, forward) {
     p.stderr.on('data', (d) => { err += d; });
     p.on('error', (e) => resolve({ code: -1, out, err: String(e) }));
     p.on('close', (code) => resolve({ code, out, err }));
+    // 22/12/2026: 'close' waits for everyone who holds the output pipe, children left running included. The engine has
+    // finished when it exits: two seconds are plenty for its last lines.
+    p.on('exit', (code) => setTimeout(() => resolve({ code, out, err }), 2000));
   });
 }
 const lastEvent = (out, type) => out.split(/\r?\n/).filter((l) => l.startsWith('{')).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((e) => e && e.type === type).pop();

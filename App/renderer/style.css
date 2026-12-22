@@ -55,7 +55,7 @@ button { font: inherit; color: inherit; }
 
 /* main */
 main { flex: 1; position: relative; overflow: hidden; }
-.page { display: none; position: absolute; inset: 0; overflow-y: auto; padding: 28px 32px 110px; }
+.page { display: none; position: absolute; inset: 0; overflow-y: auto; padding: 28px max(32px, (100% - 1840px) / 2) 110px; }
 #page-debloat { padding-bottom: 0; }
 .page.active { display: block; animation: fade .18s ease-out; }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -181,8 +181,8 @@ main { flex: 1; }
 .opt-card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--gold); margin-bottom: 10px; }
 .opt-card h3.mt { margin-top: 16px; }
 /* the four themes, each with a small drawing: menu above, taskbar below */
-.skins-card { margin-bottom: 12px; }
-.skins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.skins-card { margin-bottom: 12px; container-type: inline-size; }
+.skins { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .skin { display: flex; flex-direction: column; gap: 3px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
 .skin input { position: absolute; opacity: 0; pointer-events: none; }
 .skin:hover { border-color: var(--muted); }
@@ -190,14 +190,22 @@ main { flex: 1; }
 .skin:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
 .skin .nm { font-weight: 600; margin-top: 4px; }
 .skin small { color: var(--muted); }
-.pv { position: relative; display: block; height: 76px; overflow: hidden; background: #6b7f92; }
-.pv i { position: absolute; left: 4px; bottom: 15px; width: 52%; height: 50px; }
-.pv b { position: absolute; left: 0; right: 0; bottom: 0; height: 13px; }
-.pv b::before { content: ''; position: absolute; left: 0; top: 0; width: 15px; height: 100%; }
+/* The preview is a small 16:9 screen, drawn in percentages: same proportions at every window width. */
+.pv { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: #6b7f92; }
+.pv i { position: absolute; left: 2%; bottom: 14%; width: 54%; height: 66%; }
+.pv b { position: absolute; left: 0; right: 0; bottom: 0; height: 12%; }
+.pv b::before { content: ''; position: absolute; left: 0; top: 0; width: 7%; height: 100%; }
 .pv10 i { background: #202020; border: 1px solid #444; } .pv10 b { background: #121218; } .pv10 b::before { background: #0078d7; }
 .pv8 i { background: conic-gradient(#1f6fb2 25%, #b5482a 0 50%, #3c8a3c 0 75%, #7a3e9d 0); border: 2px solid #0a4a45; } .pv8 b { background: #2b867d; } .pv8 b::before { background: #0a4a45; }
-.pv7 i { background: linear-gradient(90deg, #fff 62%, #31618a 0); border: 1px solid #b9d6ee; border-radius: 4px; } .pv7 b { background: linear-gradient(#5b89b0, #2f5f86 45%, #1f4666 50%, #173650); } .pv7 b::before { background: radial-gradient(#7fb2dc, #14507f); border-radius: 50%; width: 13px; left: 1px; }
-.pvxp i { background: linear-gradient(90deg, #fff 60%, #cfe0f7 0); border-top: 9px solid #1c55d6; border-radius: 5px 5px 0 0; } .pvxp b { background: linear-gradient(#4a86f0, #1f50c8); } .pvxp b::before { background: #3c9a3c; width: 24px; border-radius: 0 7px 7px 0; }
+.pv7 i { background: linear-gradient(90deg, #fff 62%, #31618a 0); border: 1px solid #b9d6ee; border-radius: 4px; } .pv7 b { background: linear-gradient(#5b89b0, #2f5f86 45%, #1f4666 50%, #173650); } .pv7 b::before { background: radial-gradient(#7fb2dc, #14507f); border-radius: 50%; width: auto; aspect-ratio: 1; left: 1%; }
+.pvxp i { background: linear-gradient(90deg, #fff 60%, #cfe0f7 0); border-top: 9px solid #1c55d6; border-radius: 5px 5px 0 0; } .pvxp b { background: linear-gradient(#4a86f0, #1f50c8); } .pvxp b::before { background: #3c9a3c; width: 13%; border-radius: 0 7px 7px 0; }
+/* Wide windows (16:9 full screen, 21:9, 32:9): preview on the left, name on the right. Narrow ones: two by two. */
+@container (min-width: 1150px) {
+  .skin { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); column-gap: 14px; align-content: center; }
+  .skin .pv { grid-row: 1 / span 2; }
+  .skin .nm { align-self: end; margin-top: 0; font-size: 16px; }
+}
+@container (max-width: 620px) { .skins { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .skin-row { display: flex; gap: 14px; align-items: center; justify-content: space-between; margin-top: 10px; }
 .skin-row .btn { flex: none; }
 .chk { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; cursor: pointer; }

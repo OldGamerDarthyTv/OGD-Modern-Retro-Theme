@@ -44,6 +44,14 @@ struct ClassRule {
     Kind kind;
 };
 
+// The theme chosen in the app or in OGD Start (HKCU, Software/OGD/RetroShell/Skin): read each time, it changes live.
+bool ThemeHasRoundCorners() {
+    wchar_t id[16] = {};
+    DWORD size = sizeof(id);
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\OGD\\RetroShell\\Skin", L"Skin", RRF_RT_REG_SZ, nullptr, id, &size) != ERROR_SUCCESS) return false;
+    return _wcsicmp(id, L"win7") == 0 || _wcsicmp(id, L"winxp") == 0;
+}
+
 // Frame: File Explorer windows and dialogs (corners + no Mica + optional border).
 // Popup: menus and tooltips (corners only: they have no backdrop of their own).
 constexpr ClassRule kRules[] = {
@@ -170,8 +178,11 @@ void ApplyFlat(HWND window) {
     if (kind == Kind::Ignore) {
         return;
     }
-    const int corner = kCornerDoNotRound;
-    DwmSetWindowAttribute(window, kAttrCornerPreference, &corner, sizeof(corner));
+    // The theme (Windhawk mod) decides the corners: Windows 7 and XP keep them rounded.
+    if (!ThemeHasRoundCorners()) {
+        const int corner = kCornerDoNotRound;
+        DwmSetWindowAttribute(window, kAttrCornerPreference, &corner, sizeof(corner));
+    }
     if (kind == Kind::Frame) {
         const int backdrop = kBackdropNone;
         DwmSetWindowAttribute(window, kAttrSystemBackdrop, &backdrop, sizeof(backdrop));

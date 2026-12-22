@@ -3,8 +3,8 @@
     "Version":  "2.0.0.8 ALPHA",
     "License":  "GPL-3.0-or-later",
     "SourceFolder":  "Shell",
-    "BuildUtc":  "2026-12-22T09:20:07.2386882Z",
-    "DllSHA256":  "99BA4BE79E487A939FD9516E0991EF29D858D409E9158C6612259E2135711A29",
+    "BuildUtc":  "2026-12-22T11:06:56.2429168Z",
+    "DllSHA256":  "3DBB43C720703A3766EE0187A84C56D6246E940B45EF9C16A61922CBB10EA941",
     "ReferenceHostDxgiSHA256":  "A094CBAD0F30802EFF05FCA7299E704D7DC7B54B1696EB0A504B9312598A1CD3",
     "ExpectedDxgiExports":  [
                                 "ApplyCompatResolutionQuirking",

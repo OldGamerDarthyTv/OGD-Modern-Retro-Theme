@@ -536,7 +536,9 @@ namespace OGD.RetroShell.Engine
             if (r.Code != 0) return r.Code;
             string script = Path.Combine(ModulesDir, "Set-PowerShellPolicy.ps1").Replace("'", "''");
             string guard = $"try {{ Wait-Process -Id {pid} -ErrorAction SilentlyContinue }} catch {{ }}; Start-Sleep -Seconds 2; & '{script}' -Action Rollback -Quiet";
-            var psi = new ProcessStartInfo(Ps51) { UseShellExecute = false, CreateNoWindow = true };
+            // 22/12/2026: through the shell, so the guardian does NOT inherit our output pipe. It lives as long as the app: with
+            // the pipe in its hands the app waited forever for this command and never made its first check of the PC.
+            var psi = new ProcessStartInfo(Ps51) { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden };
             foreach (var a in new[] { "-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-Command", guard }) psi.ArgumentList.Add(a);
             try { Process.Start(psi); V("== Guardiano attivo: i limiti di PowerShell tornano come prima anche se l'app viene chiusa a forza."); }
             catch (Exception ex) { V("guardiano non avviato: " + ex.Message); }
