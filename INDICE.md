@@ -1,4 +1,4 @@
-# OGD Modern Retro Theme 2.0.1.0 ALPHA - indice cartella
+# OGD Modern Retro Theme 2.0.1.0 BETA - indice cartella
 
 **Versione: file `VERSIONE`. Per compilare tutto: doppio clic su `COMPILA-TUTTO.cmd`** (strumenti, DLL firmata, OGD Start, motore, interfaccia #OGD, setup e cartella di rilascio in `Rilasci\`). Opzioni: `-SenzaDll`, `-SenzaSetup`, `-SenzaRilascio`, `-Rilasci "cartella"`.
 

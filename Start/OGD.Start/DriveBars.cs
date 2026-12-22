@@ -1,4 +1,4 @@
-// OGD RetroShell - OGD Start: space bar on the drive icons (2.0.1.0 ALPHA).
+// OGD RetroShell - OGD Start: space bar on the drive icons (2.0.1.0 BETA).
 // Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 // SPDX-License-Identifier: GPL-3.0-or-later
 //

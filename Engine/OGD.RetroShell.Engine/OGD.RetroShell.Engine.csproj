@@ -11,7 +11,7 @@
     <RootNamespace>OGD.RetroShell.Engine</RootNamespace>
     <Version>2.0.1.0</Version>
     <FileVersion>2.0.1.0</FileVersion>
-    <InformationalVersion>2.0.1.0 ALPHA</InformationalVersion>
+    <InformationalVersion>2.0.1.0 BETA</InformationalVersion>
     <Company>#OGD Productions</Company>
     <Product>OGD Modern Retro Theme - Engine</Product>
     <Copyright>Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio) - GPL-3.0-or-later</Copyright>

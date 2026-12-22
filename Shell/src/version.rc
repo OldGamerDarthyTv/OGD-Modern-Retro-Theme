@@ -20,7 +20,7 @@ BEGIN
             VALUE "LegalCopyright", "Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio). GPL-3.0-or-later."
             VALUE "OriginalFilename", "dxgi.dll"
             VALUE "ProductName", "OGD RetroShell"
-            VALUE "ProductVersion", "2.0.1.0 ALPHA"
+            VALUE "ProductVersion", "2.0.1.0 BETA"
         END
     END
     BLOCK "VarFileInfo"

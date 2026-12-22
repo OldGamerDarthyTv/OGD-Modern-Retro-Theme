@@ -10,7 +10,7 @@
   #define AppVersion "2.0.1.0"
 #endif
 #ifndef AppVerText
-  #define AppVerText "2.0.1.0 ALPHA"
+  #define AppVerText "2.0.1.0 BETA"
 #endif
 #define Publisher "#OGD Productions"
 #ifndef IncludeMicrosoftAssets
