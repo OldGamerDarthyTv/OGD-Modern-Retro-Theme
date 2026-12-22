@@ -105,14 +105,15 @@ namespace OGD.Start
             public bool Red => Free * 10 < Total;
             // 2.0.0.5: free and total space, written inside the bar of the large frames (Windows writes it only in
             // the Tiles view). Free first, like File Explorer ("221 GB available of 462 GB"): "221/462 GB".
-            public string Text => SpaceText(Free, Total);
+            public string Text => SpaceText(Free, Total, true);
         }
 
-        internal static string SpaceText(long free, long total)
+        // precise = one decimal everywhere ("221,4/462,0 GB"); otherwise the short form ("221/462 GB").
+        internal static string SpaceText(long free, long total, bool precise = false)
         {
             var it = System.Globalization.CultureInfo.GetCultureInfo("it-IT");
             static (double v, string u) Unit(double gb) => gb >= 1000 ? (gb / 1024, "TB") : (gb, "GB");
-            static string Num(double v, System.Globalization.CultureInfo c) => v.ToString(v < 10 ? "0.0" : "0", c);
+            string Num(double v, System.Globalization.CultureInfo c) => v.ToString(precise || v < 10 ? "0.0" : "0", c);
             var (fv, fu) = Unit(free / 1073741824.0);
             var (tv, tu) = Unit(total / 1073741824.0);
             // Same unit: "221/462 GB"; different units: "229 GB/3,6 TB".
@@ -282,6 +283,13 @@ namespace OGD.Start
 
         static readonly Color Track = Color.FromRgb(0xE6, 0xE6, 0xE6), Edge = Color.FromRgb(0x8C, 0x8C, 0x8C);
         static readonly Color Normal = Color.FromRgb(0x26, 0xA0, 0xDA), Full = Color.FromRgb(0xDA, 0x26, 0x26);
+        // 2.0.0.5 HF1: the traffic-light colours of the OGD drive gauge (Windhawk/mods/ogd-dischi.wh.cpp, UsedColor),
+        // same thresholds on the used share: under 30% green, 30-50% blue, 50-65% yellow, 65-80% dark yellow,
+        // 80-90% orange red, red when less than 10% is free.
+        static readonly Color Green = Color.FromRgb(0x3B, 0xAA, 0x4A), Yellow = Color.FromRgb(0xF0, 0xC4, 0x1B),
+            DarkYellow = Color.FromRgb(0xD9, 0x96, 0x00), OrangeRed = Color.FromRgb(0xE8, 0x5A, 0x24);
+        static Color UsedColor(int pct, bool red) =>
+            red ? Full : pct < 30 ? Green : pct < 50 ? Normal : pct < 65 ? Yellow : pct < 80 ? DarkYellow : OrangeRed;
 
         internal static byte[] BuildIcon(BitmapSource baseIcon, int pct, bool red, string text = null)
         {
@@ -326,7 +334,7 @@ namespace OGD.Start
                 dc.DrawRectangle(new SolidColorBrush(Track), null, inner);
                 double fill = Math.Round(inner.Width * pct / 100.0);
                 if (pct > 0 && fill < 1) fill = 1;
-                if (fill > 0) dc.DrawRectangle(new SolidColorBrush(red ? Full : Normal), null, new Rect(inner.X, inner.Y, fill, inner.Height));
+                if (fill > 0) dc.DrawRectangle(new SolidColorBrush(UsedColor(pct, red)), null, new Rect(inner.X, inner.Y, fill, inner.Height));
                 if (withText) DrawBarText(dc, text, inner);
             }
             var rtb = new RenderTargetBitmap(s, s, 96, 96, PixelFormats.Pbgra32);
@@ -339,19 +347,31 @@ namespace OGD.Start
         // The font shrinks until the text fits the bar.
         static void DrawBarText(DrawingContext dc, string text, Rect bar)
         {
-            double size = bar.Height * 0.8;
-            FormattedText ft;
-            while (true)
-            {
-                ft = new FormattedText(text, System.Globalization.CultureInfo.GetCultureInfo("it-IT"), FlowDirection.LeftToRight, TextFace, size, Brushes.Black, 1.0);
-                if (ft.Width <= bar.Width - 4 || size <= 5) break;
-                size -= 0.5;
-            }
+            // The precise text ("221,4/462,0 GB") when it fits at a readable size, else without decimals.
+            var ft = FitText(text, bar, bar.Height * 0.62);
+            if (ft == null) ft = FitText(Shorten(text), bar, 5);
+            double size = ft.Height / 1.33;
             var origin = new Point(bar.X + (bar.Width - ft.Width) / 2, bar.Y + (bar.Height - ft.Height) / 2);
             var geo = ft.BuildGeometry(origin);
             dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)), Math.Max(1.5, size / 6)) { LineJoin = PenLineJoin.Round }, geo);
             dc.DrawGeometry(new SolidColorBrush(Color.FromRgb(0x14, 0x14, 0x14)), null, geo);
         }
+
+        // Largest font (from 80% of the bar height down to min) at which the text fits the bar; null if it never does
+        // (with min = 5 the smallest one is returned anyway).
+        static FormattedText FitText(string text, Rect bar, double min)
+        {
+            FormattedText ft = null;
+            for (double size = bar.Height * 0.8; size >= min; size -= 0.5)
+            {
+                ft = new FormattedText(text, System.Globalization.CultureInfo.GetCultureInfo("it-IT"), FlowDirection.LeftToRight, TextFace, size, Brushes.Black, 1.0);
+                if (ft.Width <= bar.Width - 4) return ft;
+            }
+            return min <= 5 ? ft : null;
+        }
+
+        // "221,4/462,0 GB" -> "221/462 GB": decimals kept only under 10, like the short form.
+        static string Shorten(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"(\d{2,}),\d", "$1");
 
         static byte[] Png(BitmapSource b)
         {

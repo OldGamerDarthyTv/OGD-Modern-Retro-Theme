@@ -8,6 +8,7 @@ Comprende tutto il lavoro nato come 1.7.3.0 ALPHA DEV, descritto in `Docs\CHANGE
 ## 2.0.0.5 ALPHA HF1 (1.0.0.5 BETA HF1) - 22/12/2026
 - **Disco di sistema (C:) con la barra.** L'icona del disco di sistema era impostata per tutto il PC e questa scelta di Windows vince su quella per utente: le barre dei dischi non potevano disegnarla, così C: appariva più grande e senza barra. Ora l'icona del disco di sistema è impostata per utente; una impostazione per tutto il PC messa da una versione precedente viene tolta e rimessa com'era.
 - **Spazio scritto nella barra.** Nelle icone grandi (da 64 pixel in su) la barra è un po' più alta e dentro c'è lo spazio **libero / totale**, per esempio 221/462 GB o 216 GB/3,6 TB. L'icona si aggiorna anche quando cambia il numero dei GB, non solo la percentuale.
+- **Barra a semaforo, come il quadrante dei dischi:** verde sotto il 30% usato, blu fino al 50%, giallo fino al 65%, giallo scuro fino all'80%, arancio-rosso fino al 90%, rosso quando resta meno del 10% libero. Nella barra la cifra esatta con un decimale (`220,4/461,8 GB`); dove non c'è posto, senza decimali.
 ## Cosa c'è
 - **Via Aero Lite**, numeri presi dal file `VERSIONE`, **pacchetto sfondi 4K (60)**: vedi `Docs\CHANGELOG-1.7.3.0.md`.
 - **Barre dello spazio sulle icone dei dischi**, a ogni grandezza delle icone. Sono rosse sotto il 10% di spazio libero.
