@@ -21,7 +21,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Prova del mod
         shell: pwsh
-        run: ./Tools/CI/Test-Windhawk.ps1 -Tag ${{ matrix.tag }}
+        run: |
+          Invoke-WebRequest https://raw.githubusercontent.com/${{ github.repository }}/8dae04a/Patch/Assets/Windhawk/ogd-completo.wh.cpp -OutFile "$env:RUNNER_TEMP\vecchio.wh.cpp"
+          $env:OGD_OLD_MOD = "$env:RUNNER_TEMP\vecchio.wh.cpp"
+          ./Tools/CI/Test-Windhawk.ps1 -Tag ${{ matrix.tag }}
 
   script:
     name: Sintassi e analisi degli script

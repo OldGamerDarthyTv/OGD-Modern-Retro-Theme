@@ -32,7 +32,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
-$version = '2.0.1.0 ALPHA'
+$version = '2.0.1.1 DEV'
 $src = Join-Path $PSScriptRoot 'Assets\Win10Modern'
 $srcLight = Join-Path $PSScriptRoot 'Assets\Win10Light'
 # 22/12/2026: the icon sets of the themes (Prisma, Metro, Aurora, Orizzonte), made by Tools\Crea-Icone-Temi.py.

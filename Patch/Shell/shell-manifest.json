@@ -1,10 +1,10 @@
 {
     "Product":  "OGD RetroShell Shell",
-    "Version":  "2.0.1.0 ALPHA",
+    "Version":  "2.0.1.1 ALPHA",
     "License":  "GPL-3.0-or-later",
     "SourceFolder":  "Shell",
-    "BuildUtc":  "2026-12-22T11:19:43.1491608Z",
-    "DllSHA256":  "98F262FFB60B75127D7012EC41C7D15471E52221947F0AEA5A03FFBF69D3A3AC",
+    "BuildUtc":  "2026-12-22T11:48:59.1686773Z",
+    "DllSHA256":  "EE617FB2108F6FA8816CAB7F571907A5E0AACBF9D4F55FC7786D0FE3DF3B4E3B",
     "ReferenceHostDxgiSHA256":  "A094CBAD0F30802EFF05FCA7299E704D7DC7B54B1696EB0A504B9312598A1CD3",
     "ExpectedDxgiExports":  [
                                 "ApplyCompatResolutionQuirking",

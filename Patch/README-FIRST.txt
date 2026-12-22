@@ -5,7 +5,7 @@ Disclaimer version: 1
 1. WHAT IT IS
 OGD Modern Retro Theme is the new name of OGD RetroShell: same app, same author.
 OGD Modern Retro Theme makes Windows 11 flat, light and fast like Windows 10 without moving menus, Start,
-taskbar or settings. This is an ALPHA version: only partly tested.
+taskbar or settings. This is a DEV version, work in progress: NOT recommended for beginners. Only partly tested.
 
 2. WHAT IT CHANGES ON THE PC
 Only when you choose it in the main window, the program can:

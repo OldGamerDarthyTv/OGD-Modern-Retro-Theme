@@ -54,6 +54,45 @@ foreach ($t in 'win8', 'win7', 'winxp', 'win10', 'winxp') { Set-ItemProperty $sk
 Check 'Cambio tema: explorer.exe ancora vivo' (@($ids | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue }).Count -eq $ids.Count)
 Remove-ItemProperty $sk -Name Skin
 
+# The mod replaced while File Explorer runs (22/12/2026: at the updates explorer.exe crashed in Windows.UI.Xaml.dll).
+$wh = Join-Path $assets 'ogd-completo.wh.cpp'; $js = Join-Path $assets 'ogd-completo.dll.json'
+$now = [IO.File]::ReadAllText($wh); $nowJson = [IO.File]::ReadAllText($js)
+function Crashes { @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000 } -ErrorAction SilentlyContinue | Where-Object { $_.Properties[0].Value -match '^explorer' }).Count }
+function Notes([int]$id) { $f = Join-Path $env:LOCALAPPDATA "OGD\RetroShell\Stile\albero-explorer-$id.txt"; if (Test-Path $f) { @(Get-Content $f | Where-Object { $_ -like '#*' }) } }
+function Shell-Pid { @(Get-CimInstance Win32_Process -Filter "Name='explorer.exe'" | Where-Object { $_.CommandLine -notmatch 'factory' } | ForEach-Object ProcessId)[0] }
+function Fresh-Explorer { Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force; for ($i = 0; $i -lt 20 -and -not (Shell-Pid); $i++) { Start-Sleep 1 }; if (-not (Shell-Pid)) { Start-Process explorer.exe; Start-Sleep 3 }; Start-Sleep 12 }
+function Swap([string]$source, [string]$tag) {
+    # A comment makes it a different mod: new DLL, same behaviour.
+    $t = $source + "`n// $tag`n"; [IO.File]::WriteAllText($wh, $t, (New-Object Text.UTF8Encoding($false)))
+    $h = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash((New-Object Text.UTF8Encoding($false)).GetBytes(($t -replace "`r`n", "`n")))).Replace('-', '')
+    $o = $nowJson | ConvertFrom-Json; $o.sourceSha256 = $h; [IO.File]::WriteAllText($js, ($o | ConvertTo-Json))
+    & $ps -NoProfile -ExecutionPolicy Bypass -File $mod -Action Install -ReportPath (Join-Path $out 'swap.json') | Out-Null
+    if (-not (Test-Path "$key\Settings")) { New-Item "$key\Settings" -Force | Out-Null }
+    Start-Sleep 7
+}
+Set-ItemProperty "$key\Settings" -Name 'stile.albero' -Value 1 -Type DWord
+if ($env:OGD_OLD_MOD -and $compiler) {
+    $oldSrc = [IO.File]::ReadAllText($env:OGD_OLD_MOD)
+    Swap $oldSrc 'vecchia 0'; Fresh-Explorer; $c0 = Crashes; $id = Shell-Pid
+    Write-Host "PRIMA: pid $id | $((Notes $id) -join ' | ')"
+    foreach ($n in 1..3) { Swap $oldSrc "vecchia $n"; Write-Host "PRIMA: cambio $n, pid $(Shell-Pid), cadute $((Crashes) - $c0) | $((Notes (Shell-Pid)) -join ' | ')" }
+    Fresh-Explorer; $c0 = Crashes; $id = Shell-Pid
+    Swap $now 'dalla vecchia'; Start-Sleep 8
+    Check 'Dalla 1.0.1.0 alla nuova: explorer.exe non cade' ((Crashes) -eq $c0 -and (Shell-Pid) -eq $id) "| $((Notes $id) -join ' | ')"
+}
+Swap $now 'nuova 0'; Fresh-Explorer; $c0 = Crashes; $id = Shell-Pid; $first = Notes $id
+Write-Host "collegamento: pid $id | $($first -join ' | ')"
+foreach ($n in 1..4) { Swap $now "nuova $n"; Write-Host "cambio ${n}: pid $(Shell-Pid) | $((Notes $id) -join ' | ')" }
+Check 'Mod sostituito 4 volte: explorer.exe non cade' ((Crashes) -eq $c0 -and (Shell-Pid) -eq $id) "(cadute $((Crashes) - $c0))"
+if ($first -match 'elementi visti: 0*[1-9A-F]') {
+    Check 'Mod sostituito: il collegamento passa alla copia nuova' (((Notes $id) -join ' ') -match 'collegamento ripreso, elementi: 0*[1-9A-F]')
+    # An option changed in Windhawk reloads the same copy.
+    Set-ItemProperty $key -Name SettingsChangeTime -Value ([int][DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -band 0x7fffffff) -Type DWord; Start-Sleep 7
+    Check 'Opzione cambiata: explorer.exe non cade' ((Crashes) -eq $c0 -and (Shell-Pid) -eq $id) "| $((Notes $id) -join ' | ')"
+} else { Write-Host '::warning::su questo runner la barra non si collega: passaggio del collegamento non provato' }
+[IO.File]::WriteAllText($wh, $now, (New-Object Text.UTF8Encoding($false))); [IO.File]::WriteAllText($js, $nowJson)
+$ids = @(Shell-Pid)
+
 & $ps -NoProfile -ExecutionPolicy Bypass -File $mod -Action Rollback -ReportPath (Join-Path $out "windhawk-$Tag-rollback.json") | Write-Host
 Check 'Rollback: uscita 0' ($LASTEXITCODE -eq 0)
 Check 'Rollback: mod tolto' (-not (Test-Path $key))

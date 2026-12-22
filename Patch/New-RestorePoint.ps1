@@ -39,7 +39,7 @@ function New-Point([string]$description) {
 try {
     Enable-ComputerRestore -Drive ($env:SystemDrive + '\') -ErrorAction Stop
     V ('Protezione sistema attiva su ' + $env:SystemDrive)
-    $r.Description = 'OGD Modern Retro Theme 2.0.1.0 ALPHA - ' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+    $r.Description = 'OGD Modern Retro Theme 2.0.1.1 DEV - ' + (Get-Date -Format 'yyyyMMdd-HHmmss')
     V ("creazione punto '{0}'..." -f $r.Description)
     $new = New-Point $r.Description
     if (-not $new) {

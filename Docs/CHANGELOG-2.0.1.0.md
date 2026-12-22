@@ -1,6 +1,6 @@
-# OGD Modern Retro Theme 2.0.1.0 ALPHA (per il pubblico: 1.0.1.0 BETA) - 22/12/2026
+# OGD Modern Retro Theme 2.0.1.0 BETA - 22/12/2026
 
-Numero deciso da Luis il 22/12/2026 ("andiamo alla 2.0.1.0 con queste ultime modifiche"). I mod Windhawk OGD passano a `1.0.1.0-beta`.
+Numero deciso da Luis il 22/12/2026 ("andiamo alla 2.0.1.0 con queste ultime modifiche"). Da questa versione DEV e BETA hanno lo stesso numero: DEV è il ramo di sviluppo, BETA la versione pubblica da provare (deciso da Luis il 22/12/2026). I mod Windhawk OGD passano a `2.0.1.0-beta`.
 
 - **Ripristino completo quando si disinstalla (corretto).** Il programma di disinstallazione è a 32 bit e avviava un PowerShell a 32 bit, che vede un altro registro: restavano le icone OGD e il mod in Windhawk, e la vecchia DLL dava errore. Ora il ripristino gira sempre a 64 bit, controlla che ogni originale sia tornato, archivia il backup solo se è riuscito e avvisa se qualcosa non torna. La domanda sul Retro Debloater ora propone Sì.
 - **Recupero dei ripristini rimasti a metà**: al prossimo Applica o Ripristino gli originali delle icone si riprendono dai backup archiviati, anche se una versione precedente aveva salvato le icone OGD come originali.

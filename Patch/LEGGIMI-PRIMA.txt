@@ -5,7 +5,7 @@ Versione della liberatoria: 1
 1. COS'E
 OGD Modern Retro Theme e il nuovo nome di OGD RetroShell: stessa app, stesso autore.
 OGD Modern Retro Theme rende Windows 11 piatto, leggero e veloce come Windows 10 senza spostare menu, Start,
-barra delle applicazioni e opzioni. E una versione ALPHA: provata solo in parte.
+barra delle applicazioni e opzioni. E una versione DEV, in lavorazione: SCONSIGLIATA a chi non e esperto. Provata solo in parte.
 
 2. COSA MODIFICA SUL PC
 Solo se lo scegli tu nella finestra principale, il programma puo:

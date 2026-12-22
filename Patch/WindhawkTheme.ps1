@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# OGD Modern Retro Theme - the themes (Windows 10, 8, 7, XP) through Windhawk (2.0.1.0 ALPHA)
+# OGD Modern Retro Theme - the themes (Windows 10, 8, 7, XP) through Windhawk (2.0.1.1 DEV)
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
@@ -41,7 +41,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
-$version = '2.0.1.0 ALPHA'
+$version = '2.0.1.1 DEV'
 $assets = Join-Path $PSScriptRoot 'Assets\Windhawk'
 $backupFile = Join-Path $StateDir 'backup.json'
 $report = [ordered]@{ Version = $version; Action = $Action; Messages = @() }

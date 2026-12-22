@@ -2,7 +2,7 @@
 // @id              ogd-completo
 // @name            OGD Modern Retro Theme
 // @description     Il tema #OGD per Windows 11 in un mod solo: quattro temi (Windows 10, 8, 7 e XP) per barra, Start e finestre, menu classico, orologio sul desktop, dischi e volume #OGD
-// @version         1.0.1.0-beta
+// @version         2.0.1.1-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
@@ -393,6 +393,7 @@ ufficiale di Windhawk (Ramen Software).
 #include <mutex>
 #include <objbase.h>
 #include <ocidl.h>
+#include <psapi.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <string>
@@ -1866,6 +1867,7 @@ namespace Stile {
 
 
 
+
 // ---------------- the theme (same block in ogd-stile and ogd-menu) ----------------
 // The choice lives in HKCU\Software\OGD\RetroShell\Skin, value "Skin": the app and OGD Start write it, the mod
 // listens to it and changes look at once, with no recompile and no administrator rights.
@@ -1934,7 +1936,7 @@ static void StopThemeWatch() {
 // target: a chain of "Type#Name" joined by " > " (each one the direct parent of the next). A short type
 // ("Grid") matches the full one ("Windows.UI.Xaml.Controls.Grid"). styles: "Property=Value; ...".
 // $fondo and $bordo are the colours of the chosen variant (Windows 10). A brush is one colour or a vertical
-// gradient: "grad #RRGGBB@0 #RRGGBB@0.5 #RRGGBB@1".
+// gradient: "grad #RRGGBB2.0.1.0 #RRGGBB2.0.1.0.5 #RRGGBB2.0.1.1".
 
 struct StyleRule {
     const wchar_t* target;
@@ -1974,14 +1976,14 @@ static const StyleRule kRulesWin8[] = {
 
 // Windows 7: a glass look drawn with a gradient (light on top, dark in the middle), round Start button.
 static const StyleRule kRulesWin7[] = {
-    {OGD_BAR, L"Fill=grad #5B89B0@0 #2F5F86@0.45 #1F4666@0.5 #173650@1"},
+    {OGD_BAR, L"Fill=grad #5B89B02.0.1.0 #2F5F862.0.1.0.45 #1F46662.0.1.0.5 #1736502.0.1.1"},
     {L"Rectangle#BackgroundStroke", L"Fill=#8FB6D6"},
     {L"MenuFlyoutPresenter", L"CornerRadius=4"},
     {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=3"},
     {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=3; Margin=1,2"},
     {L"Border#BackgroundBorder", L"CornerRadius=3"},
     {OGD_START, L"CornerRadius=20; Width=40; Height=40; HorizontalAlignment=Center; VerticalAlignment=Center; "
-                L"BorderThickness=1; BorderBrush=#B9D6EE; Background=grad #7FB2DC@0 #2C6EA6@0.5 #14507F@0.52 #3C8CC8@1"},
+                L"BorderThickness=1; BorderBrush=#B9D6EE; Background=grad #7FB2DC2.0.1.0 #2C6EA62.0.1.0.5 #14507F2.0.1.0.52 #3C8CC82.0.1.1"},
     {L"Rectangle#RunningIndicator", L"RadiusX=1; RadiusY=1; Height=3; MinWidth=34; VerticalAlignment=Bottom; Fill=#BFE4FF"},
     {L"TextBlock#TimeInnerTextBlock", L"Foreground=#FFFFFF"},
     {L"TextBlock#DateInnerTextBlock", L"Foreground=#FFFFFF"},
@@ -1991,14 +1993,14 @@ static const StyleRule kRulesWin7[] = {
 
 // Windows XP: blue bar, green Start button rounded on the right, light blue clock area.
 static const StyleRule kRulesWinXp[] = {
-    {OGD_BAR, L"Fill=grad #4A86F0@0 #2F66DA@0.12 #2A5FD4@0.85 #1F50C8@1"},
+    {OGD_BAR, L"Fill=grad #4A86F02.0.1.0 #2F66DA2.0.1.0.12 #2A5FD42.0.1.0.85 #1F50C82.0.1.1"},
     {L"Rectangle#BackgroundStroke", L"Fill=#7FAAF7"},
     {L"MenuFlyoutPresenter", L"CornerRadius=0"},
     {L"ToolTip > ContentPresenter#LayoutRoot", L"CornerRadius=0"},
     {L"Grid#IconPanel > Border#BackgroundElement", L"CornerRadius=3; Margin=1,4"},
     {L"Border#BackgroundBorder", L"CornerRadius=3"},
-    {OGD_START, L"CornerRadius=0,14,14,0; Margin=0; Background=grad #6CC26C@0 #3C9A3C@0.2 #3C9A3C@0.8 #2A7A2A@1"},
-    {L"#SystemTrayFrameGrid", L"Background=grad #4FB4F2@0 #1A8FE0@0.15 #1A8FE0@0.85 #1278C4@1"},
+    {OGD_START, L"CornerRadius=0,14,14,0; Margin=0; Background=grad #6CC26C2.0.1.0 #3C9A3C2.0.1.0.2 #3C9A3C2.0.1.0.8 #2A7A2A2.0.1.1"},
+    {L"#SystemTrayFrameGrid", L"Background=grad #4FB4F22.0.1.0 #1A8FE02.0.1.0.15 #1A8FE02.0.1.0.85 #1278C42.0.1.1"},
     {L"Rectangle#RunningIndicator", L"RadiusX=1; RadiusY=1; Height=3; MinWidth=34; VerticalAlignment=Bottom; Fill=#CFE0F7"},
     {L"TextBlock#TimeInnerTextBlock", L"Foreground=#FFFFFF"},
     {L"TextBlock#DateInnerTextBlock", L"Foreground=#FFFFFF"},
@@ -2747,7 +2749,56 @@ static void DumpLine(InstanceHandle handle, const Node& n) {
 
 // ---------------- XAML diagnostics ----------------
 
-static winrt::com_ptr<IXamlDiagnostics> g_diag;
+// One connection to XAML for each explorer.exe, shared by every copy of the mod loaded in it (22/12/2026).
+// Asking XAML a second time to describe the tree it already has (AdviseVisualTreeChange) can end explorer.exe: XAML
+// stops the process on purpose (0xc000027b, E_INVALIDARG) when one of its roots is no longer valid. It happened at the
+// updates of the mod. So the first copy that connects is the HOST: its DLL stays in memory, it keeps receiving the
+// changes and keeps the list of the elements. A copy that comes later (update, options changed) takes that connection
+// over instead of opening another one.
+// The host part runs even after its own mod was stopped: it must never call a Wh_* function.
+
+struct HostNode {
+    InstanceHandle parent;
+    std::wstring type, name;
+    DWORD thread;
+};
+
+// The client: where the changes go. Plain types only, two different builds of the mod talk through this.
+using HostClient = void(__cdecl*)(InstanceHandle parent, InstanceHandle handle, PCWSTR type, PCWSTR name, int removed);
+using HostVisit = void(__cdecl*)(void* ctx, InstanceHandle parent, InstanceHandle handle, PCWSTR type, PCWSTR name, void* dispatcherAbi);
+
+struct HostApi {
+    DWORD size;
+    DWORD version;   // 1: change it when a field or a signature changes
+    IXamlDiagnostics* diag;
+    BOOL(__cdecl* setClient)(HostClient client);
+    void(__cdecl* visit)(HostVisit visit, void* ctx);
+};
+
+static winrt::com_ptr<IXamlDiagnostics> g_hostDiag;
+static std::mutex g_hostLock;
+static std::unordered_map<InstanceHandle, HostNode> g_hostNodes;                              // under g_hostLock
+static std::unordered_map<DWORD, winrt::Windows::UI::Core::CoreDispatcher> g_hostDispatchers;   // under g_hostLock
+static std::atomic<HostClient> g_hostClient{nullptr};
+static std::atomic<int> g_hostCalls{0};
+
+// Returns once no call to the previous client is running any more (FALSE: still running after 5 seconds).
+static BOOL __cdecl HostSetClient(HostClient client) {
+    g_hostClient = client;
+    if (client) return TRUE;
+    for (int i = 0; i < 500 && g_hostCalls; i++) Sleep(10);
+    return g_hostCalls == 0;
+}
+
+static void __cdecl HostVisitAll(HostVisit visit, void* ctx) {
+    std::lock_guard<std::mutex> lock(g_hostLock);
+    for (auto& [handle, n] : g_hostNodes) {
+        auto d = g_hostDispatchers.find(n.thread);
+        visit(ctx, n.parent, handle, n.type.c_str(), n.name.c_str(), d == g_hostDispatchers.end() ? nullptr : winrt::get_abi(d->second));
+    }
+}
+
+static HostApi g_hostApi;
 
 class TreeWatcher final : public IVisualTreeServiceCallback2 {
 public:
@@ -2765,42 +2816,37 @@ public:
 
     HRESULT STDMETHODCALLTYPE OnVisualTreeChange(ParentChildRelation relation, VisualElement element,
                                                  VisualMutationType mutation) override {
+        PCWSTR type = element.Type ? element.Type : L"", name = element.Name ? element.Name : L"";
         try {
-            if (mutation == Remove) {
-                std::lock_guard<std::mutex> lock(g_treeLock);
-                g_tree.erase(element.Handle);
-                g_known.erase(element.Handle);
-                return S_OK;
-            }
-            Node n{relation.Parent, element.Type ? element.Type : L"", element.Name ? element.Name : L""};
-            std::vector<const Rule*> hits;
-            std::vector<const Insert*> inserts;
-            bool startPanel = false, known = false;
-            std::shared_ptr<const RuleSet> set;   // keeps hits and inserts valid
+            DWORD thread = GetCurrentThreadId();
+            bool newThread = false;
             {
-                std::lock_guard<std::mutex> lock(g_treeLock);
-                g_tree[element.Handle] = n;
-                if (g_dumpTree) DumpLine(element.Handle, n);
-                set = g_set;
-                if (set) FindHits(*set, element.Handle, hits, inserts);
-                for (auto& chain : g_allChains)
-                    if (ChainMatches(chain, element.Handle)) { known = true; break; }
-                startPanel = IsStartPanel(element.Handle, n);
+                std::lock_guard<std::mutex> lock(g_hostLock);
+                if (mutation == Remove) {
+                    g_hostNodes.erase(element.Handle);
+                } else {
+                    g_hostNodes[element.Handle] = {relation.Parent, type, name, thread};
+                    newThread = !g_hostDispatchers.count(thread);
+                }
             }
-            if ((hits.empty() && inserts.empty() && !startPanel && !known) || !g_diag) return S_OK;
-            winrt::com_ptr<IInspectable> insp;
-            if (FAILED(g_diag->GetIInspectableFromHandle(element.Handle, insp.put()))) return S_OK;
-            auto o = insp.try_as<wux::DependencyObject>();
-            if (!o) return S_OK;
-            if (known) {
-                std::lock_guard<std::mutex> lock(g_treeLock);
-                g_known[element.Handle] = {winrt::make_weak(o), o.Dispatcher()};
+            if (newThread && g_hostDiag) {
+                winrt::com_ptr<IInspectable> insp;
+                if (SUCCEEDED(g_hostDiag->GetIInspectableFromHandle(element.Handle, insp.put()))) {
+                    if (auto o = insp.try_as<wux::DependencyObject>()) {
+                        auto d = o.Dispatcher();
+                        std::lock_guard<std::mutex> lock(g_hostLock);
+                        if (d) g_hostDispatchers.insert_or_assign(thread, d);
+                    }
+                }
             }
-            for (auto* r : hits) ApplySetters(o, *r);
-            for (auto* ins : inserts) InsertNextTo(o, *ins);
-            if (startPanel) HookStartButton(o);
         } catch (...) {
         }
+        g_hostCalls++;   // before reading the client: HostSetClient(nullptr) waits for this to go back to zero
+        try {
+            if (HostClient client = g_hostClient) client(relation.Parent, element.Handle, type, name, mutation == Remove);
+        } catch (...) {
+        }
+        g_hostCalls--;
         return S_OK;
     }
 
@@ -2810,7 +2856,106 @@ public:
 };
 
 static TreeWatcher g_watcher;
-static bool g_advised;
+
+// The client side: this copy of the mod, whoever holds the connection.
+static winrt::com_ptr<IXamlDiagnostics> g_diag;
+static const HostApi* g_host;
+
+// Runs on the UI thread of the element.
+static void Process(InstanceHandle handle, const Node& n) {
+    std::vector<const Rule*> hits;
+    std::vector<const Insert*> inserts;
+    bool startPanel = false, known = false;
+    std::shared_ptr<const RuleSet> set;   // keeps hits and inserts valid
+    {
+        std::lock_guard<std::mutex> lock(g_treeLock);
+        set = g_set;
+        if (set) FindHits(*set, handle, hits, inserts);
+        for (auto& chain : g_allChains)
+            if (ChainMatches(chain, handle)) { known = true; break; }
+        startPanel = IsStartPanel(handle, n);
+    }
+    auto diag = g_diag;
+    if ((hits.empty() && inserts.empty() && !startPanel && !known) || !diag) return;
+    winrt::com_ptr<IInspectable> insp;
+    if (FAILED(diag->GetIInspectableFromHandle(handle, insp.put()))) return;
+    auto o = insp.try_as<wux::DependencyObject>();
+    if (!o) return;
+    if (known) {
+        std::lock_guard<std::mutex> lock(g_treeLock);
+        g_known[handle] = {winrt::make_weak(o), o.Dispatcher()};
+    }
+    for (auto* r : hits) ApplySetters(o, *r);
+    for (auto* ins : inserts) InsertNextTo(o, *ins);
+    if (startPanel) HookStartButton(o);
+}
+
+static void __cdecl OnTreeChange(InstanceHandle parent, InstanceHandle handle, PCWSTR type, PCWSTR name, int removed) {
+    try {
+        if (removed) {
+            std::lock_guard<std::mutex> lock(g_treeLock);
+            g_tree.erase(handle);
+            g_known.erase(handle);
+            return;
+        }
+        Node n{parent, type, name};
+        {
+            std::lock_guard<std::mutex> lock(g_treeLock);
+            g_tree[handle] = n;
+            if (g_dumpTree) DumpLine(handle, n);
+        }
+        Process(handle, n);
+    } catch (...) {
+    }
+}
+
+// Takes over the connection of the copy that was here before: the changes from now on, and the elements already there.
+static bool TakeOver(const HostApi* host) {
+    struct Item { InstanceHandle handle; Node node; winrt::Windows::UI::Core::CoreDispatcher dispatcher{nullptr}; };
+    std::vector<Item> items;
+    g_host = host;
+    g_diag.copy_from(host->diag);
+    host->setClient(OnTreeChange);
+    host->visit([](void* ctx, InstanceHandle parent, InstanceHandle handle, PCWSTR type, PCWSTR name, void* dispatcher) {
+        Item it{handle, {parent, type, name}};
+        if (dispatcher) winrt::copy_from_abi(it.dispatcher, dispatcher);
+        static_cast<std::vector<Item>*>(ctx)->push_back(std::move(it));
+    }, &items);
+    {
+        // All in place before the first rule: a rule looks at the parents too.
+        std::lock_guard<std::mutex> lock(g_treeLock);
+        for (auto& it : items) g_tree.emplace(it.handle, it.node);
+        DumpNote(L"collegamento ripreso, elementi", (unsigned)items.size());
+        if (g_dumpTree) for (auto& it : items) DumpLine(it.handle, it.node);
+    }
+    while (!items.empty()) {
+        auto dispatcher = items.back().dispatcher;
+        auto batch = std::make_shared<std::vector<Item>>();
+        std::vector<Item> rest;
+        for (auto& it : items) (it.dispatcher == dispatcher ? *batch : rest).push_back(std::move(it));
+        items.swap(rest);
+        if (!dispatcher) continue;
+        std::shared_ptr<void> done(CreateEventW(nullptr, TRUE, FALSE, nullptr), CloseHandle);
+        try {
+            dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [batch, done] {
+                for (auto& it : *batch) {
+                    try {
+                        Process(it.handle, it.node);
+                    } catch (...) {
+                    }
+                }
+                SetEvent(done.get());
+            });
+            if (WaitForSingleObject(done.get(), 5000) != WAIT_OBJECT_0) Wh_Log(L"thread dell'interfaccia occupato");
+        } catch (...) {
+        }
+    }
+    std::lock_guard<std::mutex> lock(g_treeLock);
+    DumpNote(L"valori impostati", (unsigned)g_appliedCount);
+    return true;
+}
+
+static HANDLE g_stop;   // set when the mod stops
 
 static HMODULE ThisModule() {
     HMODULE m = nullptr;
@@ -2833,28 +2978,23 @@ public:
         return E_NOINTERFACE;
     }
     HRESULT STDMETHODCALLTYPE SetSite(IUnknown* site) override {
-        // A new connection (the mod reloaded in the same explorer): the old advise goes first.
-        if (g_diag && g_advised) {
-            winrt::com_ptr<IVisualTreeService3> old;
-            if (SUCCEEDED(g_diag->QueryInterface(__uuidof(IVisualTreeService3), old.put_void())))
-                old->UnadviseVisualTreeChange(&g_watcher);
-            g_advised = false;
-        }
-        g_diag = nullptr;
         if (!site) return S_OK;
+        if (g_hostDiag) return S_OK;   // one connection only
         // Loading the TAP took a reference on this DLL and it is kept on purpose: XAML holds on to our objects
-        // after the mod stops, and calling them in an unloaded DLL crashed explorer (17/12/2026, 0xc000027b in
-        // Windows.UI.Xaml.dll at a recompile). The old copy stays in memory, idle, until explorer restarts.
-        if (FAILED(site->QueryInterface(__uuidof(IXamlDiagnostics), g_diag.put_void()))) return S_OK;
+        // after the mod stops, and calling them in an unloaded DLL crashed explorer (17/12/2026). The first copy
+        // stays in memory, as the host, until explorer restarts.
+        if (FAILED(site->QueryInterface(__uuidof(IXamlDiagnostics), g_hostDiag.put_void()))) return S_OK;
+        g_hostApi = {sizeof(HostApi), 1, g_hostDiag.get(), HostSetClient, HostVisitAll};
+        g_diag = g_hostDiag;
+        g_host = &g_hostApi;
         // Advising from this thread can hang the UI thread: it is done from a thread of its own.
         HANDLE t = CreateThread(nullptr, 0, [](LPVOID) -> DWORD {
             winrt::com_ptr<IVisualTreeService3> svc;
-            if (g_diag && SUCCEEDED(g_diag->QueryInterface(__uuidof(IVisualTreeService3), svc.put_void()))) {
+            if (SUCCEEDED(g_hostDiag->QueryInterface(__uuidof(IVisualTreeService3), svc.put_void()))) {
                 HRESULT hr = svc->AdviseVisualTreeChange(&g_watcher);
-                g_advised = SUCCEEDED(hr);
-                Wh_Log(L"AdviseVisualTreeChange: %08X", (unsigned)hr);
                 // The existing tree has been sent by now: write down how it went.
                 std::lock_guard<std::mutex> lock(g_treeLock);
+                if (g_hostClient != OnTreeChange) return 0;   // the mod was stopped in the meantime
                 DumpNote(L"AdviseVisualTreeChange", (unsigned)hr);
                 DumpNote(L"elementi visti", (unsigned)g_tree.size());
                 DumpNote(L"valori impostati", (unsigned)g_appliedCount);
@@ -2865,8 +3005,8 @@ public:
         return S_OK;
     }
     HRESULT STDMETHODCALLTYPE GetSite(REFIID riid, void** out) override {
-        if (!g_diag) { *out = nullptr; return E_FAIL; }
-        return g_diag->QueryInterface(riid, out);
+        if (!g_hostDiag) { *out = nullptr; return E_FAIL; }
+        return g_hostDiag->QueryInterface(riid, out);
     }
 };
 
@@ -2907,11 +3047,55 @@ __declspec(dllexport) STDAPI DllGetClassObject(REFCLSID clsid, REFIID riid, LPVO
 __declspec(dllexport) STDAPI DllCanUnloadNow() {
     return S_FALSE;   // Windhawk unloads the mod, not COM
 }
+
+// The connection this DLL holds, or nullptr. Looked up by name by the copies of the mod that come later.
+extern "C" __declspec(dllexport) const void* __cdecl OgdXamlHost() {
+    return g_hostDiag && g_hostApi.diag ? &g_hostApi : nullptr;
+}
 #pragma clang diagnostic pop
 
 using InitXamlDiagEx = HRESULT(WINAPI*)(LPCWSTR, DWORD, LPCWSTR, LPCWSTR, CLSID, LPCWSTR);
 
+// The other copies of the mod in this process. *old: one from before the shared connection (up to 1.0.1.0), still in
+// memory because it was connected.
+static const HostApi* FindHost(bool* old) {
+    *old = false;
+    HMODULE mods[2048];
+    DWORD bytes = 0;
+    if (!K32EnumProcessModules(GetCurrentProcess(), mods, sizeof(mods), &bytes)) return nullptr;
+    const HostApi* found = nullptr;
+    for (DWORD i = 0; i < bytes / sizeof(HMODULE) && i < 2048; i++) {
+        WCHAR path[MAX_PATH];
+        DWORD n = GetModuleFileNameW(mods[i], path, MAX_PATH);
+        PCWSTR file = n && n < MAX_PATH ? wcsrchr(path, L'\\') : nullptr;
+        if (!file || _wcsnicmp(file + 1, L"local@ogd-", 10) != 0) continue;
+        if (auto get = (const void*(__cdecl*)())GetProcAddress(mods[i], "OgdXamlHost")) {
+            auto api = static_cast<const HostApi*>(get());
+            if (api && api->version == 1 && api->size >= sizeof(HostApi)) found = api;
+            else if (api) *old = true;   // a connection we cannot talk to
+        } else if (mods[i] != ThisModule() && GetProcAddress(mods[i], "DllGetClassObject")) {
+            *old = true;
+        }
+    }
+    return found;
+}
+
 static bool Connect() {
+    // Whatever happens next, this DLL has given XAML code of its own (handlers, jobs): it stays in memory.
+    HMODULE pin;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCWSTR)&ThisModule, &pin);
+    bool old = false;
+    for (int i = 0; i < 20; i++) {
+        if (auto host = FindHost(&old)) return TakeOver(host);
+        if (!old || WaitForSingleObject(g_stop, 500) == WAIT_OBJECT_0) break;   // an old copy that is just leaving goes away
+    }
+    if (old) {
+        Wh_Log(L"una versione precedente e ancora collegata: lo stile torna al prossimo avvio di Esplora risorse");
+        std::lock_guard<std::mutex> lock(g_treeLock);
+        DumpNote(L"versione precedente ancora collegata", 0);
+        return false;
+    }
+    HostSetClient(OnTreeChange);
     HMODULE wux = GetModuleHandleW(L"Windows.UI.Xaml.dll");
     if (!wux) return false;
     auto init = (InitXamlDiagEx)GetProcAddress(wux, "InitializeXamlDiagnosticsEx");
@@ -2936,7 +3120,6 @@ static bool Connect() {
 
 // ---------------- mod callbacks ----------------
 
-static HANDLE g_stop;
 static HANDLE g_thread;
 
 // The taskbar's XAML may not be loaded yet when explorer starts: wait for it (up to two minutes).
@@ -2955,6 +3138,7 @@ static DWORD WINAPI ConnectThread(LPVOID) {
 }
 
 BOOL Init() {
+    g_appliedCount = 0;
     LoadSettings();
     g_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_thread = g_stop ? CreateThread(nullptr, 0, ConnectThread, nullptr, 0, nullptr) : nullptr;
@@ -2969,13 +3153,10 @@ void Uninit() {
         WaitForSingleObject(g_thread, INFINITE);
         CloseHandle(g_thread);
     }
-    if (g_diag && g_advised) {
-        winrt::com_ptr<IVisualTreeService3> svc;
-        if (SUCCEEDED(g_diag->QueryInterface(__uuidof(IVisualTreeService3), svc.put_void())))
-            svc->UnadviseVisualTreeChange(&g_watcher);
-        g_advised = false;
-    }
+    // The connection stays open for the copy that comes next: we only stop listening.
+    (g_host ? g_host->setClient : HostSetClient)(nullptr);
     RestoreAll();
+    g_host = nullptr;
     g_diag = nullptr;
     {
         std::lock_guard<std::mutex> lock(g_treeLock);

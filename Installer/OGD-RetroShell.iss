@@ -7,10 +7,10 @@
 
 #define AppName "OGD Modern Retro Theme"
 #ifndef AppVersion
-  #define AppVersion "2.0.1.0"
+  #define AppVersion "2.0.1.1"
 #endif
 #ifndef AppVerText
-  #define AppVerText "2.0.1.0 ALPHA"
+  #define AppVerText "2.0.1.1 DEV"
 #endif
 #define Publisher "#OGD Productions"
 #ifndef IncludeMicrosoftAssets
