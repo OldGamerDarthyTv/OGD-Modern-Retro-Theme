@@ -43,6 +43,13 @@ namespace OgdMove {
 $screens = @()
 Try-Do 'lettura dello sfondo' { $script:screens = @([OgdMove.Desk]::Read()) }
 
+# The recent wallpapers, already with the new paths: Windows rewrites this list when the wallpaper is set below.
+$histKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers'
+$recent = [ordered]@{}
+if (Test-Path $histKey) {
+    $h = Get-Item $histKey
+    foreach ($n in $h.GetValueNames() | Where-Object { $_ -like 'BackgroundHistoryPath*' }) { $v = [string]$h.GetValue($n); $recent[$n] = if (Test-Old $v) { Get-New $v } else { $v } }
+}
 # Registry: only string values that start with the old folder.
 $keys = @('HKCU:\Control Panel\Desktop', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers')
 $desks = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops\Desktops'
@@ -99,6 +106,10 @@ if ($mine.Count) {
         if (@($all | Sort-Object -Unique).Count -eq 1) { [OgdMove.Desk]::Write($null, $mine[0][1]) }
         else { foreach ($m in $mine) { [OgdMove.Desk]::Write($m[0], $m[1]) } }
         Say "sfondo: $($mine[0][1])"
+        # Explorer writes its list a moment later: wait, then put ours back.
+        Start-Sleep -Milliseconds 2500
+        foreach ($n in $recent.Keys) { Set-ItemProperty -Path $histKey -Name $n -Value $recent[$n] }
+        Say "sfondi recenti: $($recent.Count)"
     }
 }
 Say "== fine, errori: $($script:bad)"

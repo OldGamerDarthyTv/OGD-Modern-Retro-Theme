@@ -68,7 +68,7 @@ foreach ($case in 'libera', 'in uso') {
     $lock = if ($case -eq 'in uso') { [IO.File]::Open((Join-Path $oldApp $wall), 'Open', 'Read', 'ReadWrite') }
     $n = "cambio-$($case -replace ' ')"; $before = Get-Date
     $p = Start-Process $setup.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LANG=it', ('/LOG=' + (Join-Path $out "$n.log"))) -PassThru
-    if ($lock) { while (-not $p.HasExited -and -not (Select-String -Path (Join-Path $out "$n.log") -SimpleMatch 'copio sfondi' -Quiet -ErrorAction SilentlyContinue) -and ((Get-Date) - $before).TotalSeconds -lt 120) { Start-Sleep -Milliseconds 300 }; $lock.Close() }
+    if ($lock) { while (-not $p.HasExited -and -not ((Test-Path (Join-Path $out "$n.log")) -and (Select-String -Path (Join-Path $out "$n.log") -SimpleMatch 'copio sfondi' -Quiet -ErrorAction SilentlyContinue)) -and ((Get-Date) - $before).TotalSeconds -lt 120) { Start-Sleep -Milliseconds 300 }; $lock.Close() }
     $p.WaitForExit()
     Get-Content (Join-Path $out "$n.log") | Where-Object { $_ -match 'Cartella|Move-Folder|Non copiato' } | Write-Host
     Check "Cartella $case`: installazione" ($p.ExitCode -eq 0)
@@ -76,6 +76,7 @@ foreach ($case in 'libera', 'in uso') {
     foreach ($f in $oldFiles) { Check "Cartella $case`: tolto $f" (-not (Test-Path (Join-Path $app $f))) }
     foreach ($f in $keepFiles + $wall + 'App\OGD-Modern-Retro-Theme.exe' + 'unins000.exe') { Check "Cartella $case`: presente $f" (Test-Path (Join-Path $app $f)) }
     Check "Cartella $case`: sfondo in uso aggiornato" ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper -eq (Join-Path $app $wall)) "($((Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper))"
+    Start-Sleep -Seconds 3   # Explorer could still rewrite the list
     $h = Get-ItemProperty $hist
     $hv = @(0..4 | ForEach-Object { $h."BackgroundHistoryPath$_" })
     Check "Cartella $case`: sfondi recenti aggiornati, gli altri intatti" (($hv -contains (Join-Path $app $wall)) -and ($hv -contains $other) -and -not ($hv -like "$oldApp*")) "($($hv -join ' | '))"
