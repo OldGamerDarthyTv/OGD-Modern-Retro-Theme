@@ -276,6 +276,45 @@ function Get-RegValue([string]$path, [string]$name) {
     $k = Open-Key $path; if (-not $k) { return $null }
     try { $k.GetValue($name, $null) } finally { $k.Close() }
 }
+# The defaults of the mod's settings (the ==WindhawkModSettings== block), as the Windhawk editor writes them when a mod
+# is installed: group.key = value; true/false -> 1/0, whole numbers -> number, the rest text. Without them every
+# setting reads 0 or empty: "Attiva questa parte" off, clock at 40%... (found 22/12/2026, 2.0.0.5).
+function Get-InitialSettings([string]$src) {
+    $out = [ordered]@{}
+    $m = [regex]::Match($src, '(?s)//\s*==WindhawkModSettings==\s*/\*(.*?)\*/')
+    if (-not $m.Success) { return $out }
+    $group = $null
+    foreach ($line in ($m.Groups[1].Value -split "\r?\n")) {
+        if ($line -match '^- ([A-Za-z0-9_]+):\s*$') { $group = $Matches[1]; continue }
+        if ($line -match '^- ([A-Za-z0-9_]+):\s*(.+?)\s*$') { $group = $null; $name = $Matches[1]; $raw = $Matches[2] }
+        elseif ($group -and $line -match '^  - ([A-Za-z0-9_]+):\s*(.+?)\s*$') { $name = "$group.$($Matches[1])"; $raw = $Matches[2] }
+        else { continue }
+        if ($raw -eq 'true') { $v = 1 } elseif ($raw -eq 'false') { $v = 0 }
+        elseif ($raw -match '^-?\d+$') { $v = [int]$raw }
+        elseif ($raw -match '^"(.*)"$' -or $raw -match "^'(.*)'$") { $v = $Matches[1] }
+        else { $v = $raw }
+        $out[$name] = $v
+    }
+    $out
+}
+# Writes the defaults that are not there yet: a value the user (or a previous install) set stays as it is.
+function Set-InitialSettings([string]$id, $defaults) {
+    $path = Join-Path (Join-Path $ModsRoot $id) 'Settings'
+    Save-Before $path $null
+    $k = Open-Key $path -Create
+    $n = 0
+    try {
+        $have = @($k.GetValueNames())
+        foreach ($p in $defaults.GetEnumerator()) {
+            if ($have -ccontains $p.Key) { continue }
+            if ($p.Value -is [int]) { $k.SetValue($p.Key, [int]$p.Value, [Microsoft.Win32.RegistryValueKind]::DWord) }
+            else { $k.SetValue($p.Key, [string]$p.Value, [Microsoft.Win32.RegistryValueKind]::String) }
+            $n++
+        }
+    } finally { $k.Close() }
+    $n
+}
+
 # One argument for a Windows command line (CommandLineToArgvW rules): PowerShell 5.1 does not quote inner quotes.
 function ConvertTo-Arg([string]$a) {
     if ($a -notmatch '[\s"]') { return $a }
@@ -297,7 +336,12 @@ function Install-OgdMod {
     if ($existed -and (Test-Path -LiteralPath $sourceFile)) {
         $lib = Get-RegValue $key 'LibraryFileName'
         $same = ([IO.File]::ReadAllText($sourceFile) -replace "`r`n", "`n") -ceq $src
-        if ($same -and $lib -and (Test-Path -LiteralPath (Join-Path $modsDir $lib))) { V 'OGD Completo e gia installato in Windhawk, stessa versione'; return $LocalId }
+        if ($same -and $lib -and (Test-Path -LiteralPath (Join-Path $modsDir $lib))) {
+            V 'OGD Completo e gia installato in Windhawk, stessa versione'
+            $added = Set-InitialSettings $LocalId (Get-InitialSettings $src)
+            if ($added) { V "impostazioni di partenza mancanti aggiunte: $added" }
+            return $LocalId
+        }
     }
     $cc = Join-Path $WindhawkDir 'Compiler'
     $whLib = Get-WindhawkLib
@@ -355,6 +399,8 @@ function Install-OgdMod {
         if ($null -eq $k.GetValue('PatternsMatchCriticalSystemProcesses', $null)) { $k.SetValue('PatternsMatchCriticalSystemProcesses', 0, [Microsoft.Win32.RegistryValueKind]::DWord) }
         $k.SetValue('SettingsChangeTime', [int]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -band 0x7FFFFFFF), [Microsoft.Win32.RegistryValueKind]::DWord)
     } finally { $k.Close() }
+    $added = Set-InitialSettings $LocalId (Get-InitialSettings $src)
+    if ($added) { V "impostazioni di partenza del mod scritte: $added" }
     $script:report.OgdModInstalled = $version
     V ("OGD Completo {0} {1} in Windhawk" -f $version, $(if ($existed) { 'aggiornato' } else { 'installato' }))
     $LocalId

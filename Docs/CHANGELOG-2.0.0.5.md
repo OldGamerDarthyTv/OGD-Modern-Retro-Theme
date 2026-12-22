@@ -37,6 +37,7 @@ Comprende tutto il lavoro nato come 1.7.3.0 ALPHA DEV, descritto in `Docs\CHANGE
 
 ## 2.0.0.5 ALPHA (per il pubblico 1.0.0.5 BETA) - 22/12/2026
 Numero deciso da Luis il 22/12/2026 ("aumentiamo di versione alla 2.0.0.5"): raccoglie HF1 e HF2 qui sotto, senza altre modifiche. I mod Windhawk OGD passano a `1.0.0.5-beta`, come la versione pubblica.
+- **Correzione:** quando l'app installa OGD Completo scrive anche le impostazioni di partenza del mod, come l'editor di Windhawk. Prima mancavano e le parti risultavano spente (orologio, volume, quadrante dei dischi); quelle già cambiate dall'utente restano com'erano.
 
 ## HF2 - 22/12/2026 (2.0.0.0 ALPHA HF2, per il pubblico 1.0.0.0 BETA HF2)
 - **Windhawk non si installa più da solo.** Sotto la voce Windhawk c'è l'opzione **"Installa Windhawk"**, spenta di default e mai spuntata dall'app (nemmeno dal pulsante "Tema OGD Windows 10"). Solo con quella spunta l'app installa Windhawk con winget. Senza, se Windhawk manca, la parte Windhawk viene saltata e l'app spiega cosa fare.
