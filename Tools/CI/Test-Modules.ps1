@@ -135,6 +135,8 @@ if (-not $txtProg) { $txtProg = (Get-Item -LiteralPath 'Registry::HKEY_CLASSES_R
 $txtIcon = "HKCU:\Software\Classes\$txtProg\DefaultIcon"
 $txtBefore = Reg $txtIcon '(default)'
 $r = Run 'Win10Icons.ps1' @('-Action', 'Apply', '-Scope', 'User', '-SystemWide', '-Style', 'Light', '-ReportPath', (Rep 'icons-apply-all-light')); Code 'Icone Apply tutto il sistema, stile Light' $r
+$userDrive = 'HKCU:\Software\Classes\Applications\Explorer.exe\Drives\' + $env:SystemDrive.TrimEnd(':') + '\DefaultIcon'
+Check 'Icone: disco di sistema per utente (2.0.0.5)' (([string](Reg $userDrive '(default)') -like '*Disco-di-sistema.ico*') -or ([string](Reg $userDrive '(default)') -like '*\DriveBars\*')) "($(Reg $userDrive '(default)'))"
 Check 'Icone: Home in versione light' ([string](Reg $homeKey '(default)') -like '*\Icons\Light\Home.ico*') "($(Reg $homeKey '(default)'))"
 Check 'Icone: Sistema (Pannello) applicata' ([string](Reg $sysPanel '(default)') -like '*Sistema.ico*') "($(Reg $sysPanel '(default)'))"
 Check 'Icone: Documenti resta moderna (nessuna versione light)' ([string](Reg $docs '(default)') -like '*\Icons\Documenti.ico*') "($(Reg $docs '(default)'))"
@@ -180,7 +182,7 @@ Check 'Icone: guardiano tolto con il ripristino' (-not (Get-ScheduledTask -TaskN
 $drive = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\DriveIcons\' + $env:SystemDrive.TrimEnd(':') + '\DefaultIcon'
 $r = Run 'Win10Icons.ps1' @('-Action', 'Apply', '-Scope', 'Machine', '-SystemWide', '-ReportPath', (Rep 'icons-apply-machine-all')); Code 'Icone Apply macchina tutto il sistema' $r
 Check 'Icone: freccia dei collegamenti (Shell Icons 29)' ([string](Reg $shellIcons '29') -like '*Freccia-collegamento.ico*') "($(Reg $shellIcons '29'))"
-Check 'Icone: disco di sistema' ([string](Reg $drive '(default)') -like '*Disco-di-sistema.ico*') "($(Reg $drive '(default)'))"
+Check 'Icone: disco di sistema non piu per tutto il PC (2.0.0.5)' (-not (Reg $drive '(default)')) "($(Reg $drive '(default)'))"
 Check 'Icone: Applicazione OGD non messa senza spunta' (-not (Reg $shellIcons '2'))
 $r = Run 'Win10Icons.ps1' @('-Action', 'Rollback', '-Scope', 'Machine', '-ReportPath', (Rep 'icons-rollback-machine-all')); Code 'Icone Rollback macchina tutto il sistema' $r
 Check 'Icone: freccia e disco ripristinati' ((-not (Reg $shellIcons '29')) -and (-not (Reg $drive '(default)')))

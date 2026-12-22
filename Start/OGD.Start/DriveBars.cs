@@ -51,6 +51,7 @@ namespace OGD.Start
             public string Icon { get; set; }              // our current .ico
             public int Pct { get; set; } = -1;
             public bool Red { get; set; }
+            public string Text { get; set; }              // 2.0.0.5: "free / total" written in the large frames
         }
 
         // ---------------- entry points ----------------
@@ -102,6 +103,20 @@ namespace OGD.Start
         {
             // Red exactly like File Explorer: less than 10% free, without rounding.
             public bool Red => Free * 10 < Total;
+            // 2.0.0.5: free and total space, written inside the bar of the large frames (Windows writes it only in
+            // the Tiles view). Free first, like File Explorer ("221 GB available of 462 GB"): "221/462 GB".
+            public string Text => SpaceText(Free, Total);
+        }
+
+        internal static string SpaceText(long free, long total)
+        {
+            var it = System.Globalization.CultureInfo.GetCultureInfo("it-IT");
+            static (double v, string u) Unit(double gb) => gb >= 1000 ? (gb / 1024, "TB") : (gb, "GB");
+            static string Num(double v, System.Globalization.CultureInfo c) => v.ToString(v < 10 ? "0.0" : "0", c);
+            var (fv, fu) = Unit(free / 1073741824.0);
+            var (tv, tu) = Unit(total / 1073741824.0);
+            // Same unit: "221/462 GB"; different units: "229 GB/3,6 TB".
+            return fu == tu ? $"{Num(fv, it)}/{Num(tv, it)} {tu}" : $"{Num(fv, it)} {fu}/{Num(tv, it)} {tu}";
         }
 
         internal static List<Usage> Measure()
@@ -141,13 +156,15 @@ namespace OGD.Start
                     if (st.Base == null) continue;
                     state[u.Letter] = st; changed = true;
                 }
-                if (st.Pct == u.Pct && st.Red == u.Red && st.Icon != null && File.Exists(st.Icon) && OurValueIsSet(st)) continue;
-                string ico = Path.Combine(Dir, $"{u.Letter}-{u.Serial:X8}-{u.Pct}{(u.Red ? "r" : "")}.ico");
-                File.WriteAllBytes(ico, BuildIcon(LoadPng(st.Base), u.Pct, u.Red));
+                if (st.Pct == u.Pct && st.Red == u.Red && st.Text == u.Text && st.Icon != null && File.Exists(st.Icon) && OurValueIsSet(st)) continue;
+                // The file name changes with the text too: File Explorer caches icons by file name.
+                string tag = new string(u.Text.Where(char.IsLetterOrDigit).ToArray());
+                string ico = Path.Combine(Dir, $"{u.Letter}-{u.Serial:X8}-{u.Pct}{(u.Red ? "r" : "")}-{tag}.ico");
+                File.WriteAllBytes(ico, BuildIcon(LoadPng(st.Base), u.Pct, u.Red, u.Text));
                 SetValue(u.Letter, ico);
                 if (st.Icon != null && !st.Icon.Equals(ico, StringComparison.OrdinalIgnoreCase)) TryDelete(st.Icon);
                 Log.Write($"barre dischi: {u.Letter}: {u.Pct}% usato ({Gb(u.Total - u.Free)} di {Gb(u.Total)}, {Gb(u.Free)} disponibili)");
-                st.Icon = ico; st.Pct = u.Pct; st.Red = u.Red; changed = true;
+                st.Icon = ico; st.Pct = u.Pct; st.Red = u.Red; st.Text = u.Text; changed = true;
                 Notify(u.Letter);
             }
             // Drives that are gone: their original icon back (a new device with that letter starts again).
@@ -266,9 +283,9 @@ namespace OGD.Start
         static readonly Color Track = Color.FromRgb(0xE6, 0xE6, 0xE6), Edge = Color.FromRgb(0x8C, 0x8C, 0x8C);
         static readonly Color Normal = Color.FromRgb(0x26, 0xA0, 0xDA), Full = Color.FromRgb(0xDA, 0x26, 0x26);
 
-        internal static byte[] BuildIcon(BitmapSource baseIcon, int pct, bool red)
+        internal static byte[] BuildIcon(BitmapSource baseIcon, int pct, bool red, string text = null)
         {
-            var frames = Sizes.Select(s => Png(Render(baseIcon, s, pct, red))).ToList();
+            var frames = Sizes.Select(s => Png(Render(baseIcon, s, pct, red, text))).ToList();
             using var ms = new MemoryStream();
             using var w = new BinaryWriter(ms);
             w.Write((ushort)0); w.Write((ushort)1); w.Write((ushort)frames.Count);
@@ -285,9 +302,14 @@ namespace OGD.Start
             return ms.ToArray();
         }
 
-        internal static BitmapSource Render(BitmapSource baseIcon, int s, int pct, bool red)
+        // From this size up the bar is taller and carries the free/total text (2.0.0.5).
+        const int TextFrom = 64;
+        static readonly Typeface TextFace = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+
+        internal static BitmapSource Render(BitmapSource baseIcon, int s, int pct, bool red, string text = null)
         {
-            int h = Math.Max(2, (int)Math.Round(s * 0.11));          // bar height
+            bool withText = !string.IsNullOrEmpty(text) && s >= TextFrom;
+            int h = Math.Max(2, (int)Math.Round(s * (withText ? 0.17 : 0.11)));   // bar height
             int m = s >= 32 ? (int)Math.Round(s * 0.06) : 1;         // side and bottom margin
             int barY = s - m - h;
             int gap = Math.Max(1, (int)Math.Round(s * 0.03));
@@ -305,11 +327,30 @@ namespace OGD.Start
                 double fill = Math.Round(inner.Width * pct / 100.0);
                 if (pct > 0 && fill < 1) fill = 1;
                 if (fill > 0) dc.DrawRectangle(new SolidColorBrush(red ? Full : Normal), null, new Rect(inner.X, inner.Y, fill, inner.Height));
+                if (withText) DrawBarText(dc, text, inner);
             }
             var rtb = new RenderTargetBitmap(s, s, 96, 96, PixelFormats.Pbgra32);
             rtb.Render(dv);
             rtb.Freeze();
             return rtb;
+        }
+
+        // Dark text with a light outline, centred in the bar: readable on the blue, red and grey parts alike.
+        // The font shrinks until the text fits the bar.
+        static void DrawBarText(DrawingContext dc, string text, Rect bar)
+        {
+            double size = bar.Height * 0.8;
+            FormattedText ft;
+            while (true)
+            {
+                ft = new FormattedText(text, System.Globalization.CultureInfo.GetCultureInfo("it-IT"), FlowDirection.LeftToRight, TextFace, size, Brushes.Black, 1.0);
+                if (ft.Width <= bar.Width - 4 || size <= 5) break;
+                size -= 0.5;
+            }
+            var origin = new Point(bar.X + (bar.Width - ft.Width) / 2, bar.Y + (bar.Height - ft.Height) / 2);
+            var geo = ft.BuildGeometry(origin);
+            dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(0xD0, 0xFF, 0xFF, 0xFF)), Math.Max(1.5, size / 6)) { LineJoin = PenLineJoin.Round }, geo);
+            dc.DrawGeometry(new SolidColorBrush(Color.FromRgb(0x14, 0x14, 0x14)), null, geo);
         }
 
         static byte[] Png(BitmapSource b)
@@ -330,10 +371,10 @@ namespace OGD.Start
                 var bmp = ShellIcon(u.Letter + ":\\", 256);
                 if (bmp == null) { r[u.Letter] = "icona non letta"; fails++; continue; }
                 foreach (int p in new[] { 25, 50, 75, 95, u.Pct })
-                    File.WriteAllBytes(Path.Combine(outDir, $"{u.Letter}-{p}{(p == u.Pct ? "-reale" : "")}.ico"), BuildIcon(bmp, p, p == u.Pct ? u.Red : p >= 90));
-                foreach (int s in new[] { 16, 48, 256 })
-                    File.WriteAllBytes(Path.Combine(outDir, $"{u.Letter}-reale-{s}.png"), Png(Render(bmp, s, u.Pct, u.Red)));
-                r[u.Letter] = new { usato_pct = u.Pct, rossa = u.Red, totale_gb = Math.Round(u.Total / 1073741824.0, 1), disponibili_gb = Math.Round(u.Free / 1073741824.0, 1), seriale = u.Serial.ToString("X8") };
+                    File.WriteAllBytes(Path.Combine(outDir, $"{u.Letter}-{p}{(p == u.Pct ? "-reale" : "")}.ico"), BuildIcon(bmp, p, p == u.Pct ? u.Red : p >= 90, u.Text));
+                foreach (int s in new[] { 16, 48, 96, 256 })
+                    File.WriteAllBytes(Path.Combine(outDir, $"{u.Letter}-reale-{s}.png"), Png(Render(bmp, s, u.Pct, u.Red, u.Text)));
+                r[u.Letter] = new { usato_pct = u.Pct, rossa = u.Red, totale_gb = Math.Round(u.Total / 1073741824.0, 1), disponibili_gb = Math.Round(u.Free / 1073741824.0, 1), testo = u.Text, seriale = u.Serial.ToString("X8") };
             }
             r["fails"] = fails;
             string j = JsonSerializer.Serialize(r, new JsonSerializerOptions { WriteIndented = true });

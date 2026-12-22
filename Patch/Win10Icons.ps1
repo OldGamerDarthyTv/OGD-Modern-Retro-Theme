@@ -133,8 +133,21 @@ $extMachineItems = @(
     @{ Path = $shellIcons; Name = '9'; Icon = 'Dispositivi\Unita-di-rete.ico'; Why = 'Unita di rete' }
     @{ Path = $shellIcons; Name = '10'; Icon = 'Dispositivi\Unita-di-rete-scollegata.ico'; Why = 'Unita di rete scollegata' }
     @{ Path = $shellIcons; Name = '29'; Icon = 'Esplora-file\Freccia-collegamento.ico'; Why = 'Freccia dei collegamenti' }
-    @{ Path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\DriveIcons\$sysLetter\DefaultIcon"; Name = '(default)'; Icon = 'Dispositivi\Disco-di-sistema.ico'; Why = "Disco di sistema ($sysLetter`:)" }
+    # 2.0.0.5: no longer set here (Legacy = an earlier run's value is put back). For the whole PC this value wins
+    # over the per-user one, so the drive space bars (DriveBars) could not draw on the system drive: big icon, no
+    # bar (reported 22/12/2026). The system drive icon is now a per-user item, below.
+    @{ Path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\DriveIcons\$sysLetter\DefaultIcon"; Name = '(default)'; Icon = 'Dispositivi\Disco-di-sistema.ico'; Why = "Disco di sistema ($sysLetter`:)"; Legacy = $true }
 )
+# 2.0.0.5: the system drive icon, per user, in the same place DriveBars uses (it wins over the generic drive icons).
+# When the drive bars hold it (their icon is drawn from this one), it is left to them.
+$extUserItems += @(
+    @{ Path = "HKCU:\Software\Classes\Applications\Explorer.exe\Drives\$sysLetter\DefaultIcon"; Name = '(default)'; Icon = 'Dispositivi\Disco-di-sistema.ico'; Why = "Disco di sistema ($sysLetter`:)"; DriveBars = $true }
+)
+$driveBarsDir = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\DriveBars'
+function Test-DriveBarsValue($path, $name) {
+    $v = [string](Get-RegValue $path $name).Value
+    return [bool]($v -and $v.StartsWith($driveBarsDir + '\', [StringComparison]::OrdinalIgnoreCase))
+}
 # File types: extension -> icon. The icon goes on the ProgID that really opens the extension (the user's choice
 # first, then the system default), as a per-user override; programs and shortcuts (exe, lnk, url...) are never touched.
 # Order matters: when two extensions open with the same program, the first one decides its icon, so the most
@@ -272,6 +285,7 @@ function Get-ItemIconRel($i) {
     return $i.Icon
 }
 function Test-Wanted($i) {
+    if ($i.Legacy) { return 'legacy' }
     if (($ogdBranded -contains $i.Icon) -and -not $IncludeOgdBranded) { return 'ogd' }
     if ($i.Ext -and -not $SystemWide) { return 'ext' }
     return ''
@@ -285,6 +299,7 @@ function Apply-Items($items, $dir, $stateFile) {
     $added = 0
     foreach ($i in $items) {
         if (Test-Wanted $i) { continue }
+        if ($i.DriveBars -and (Test-DriveBarsValue $i.Path $i.Name)) { continue }
         if ($state | Where-Object { $_.Path -eq $i.Path -and $_.Name -eq $i.Name }) { continue }
         $o = Get-RegValue $i.Path $i.Name
         $state += [pscustomobject][ordered]@{ Path = $i.Path; Name = $i.Name; KeyExisted = $o.KeyExisted; Exists = $o.Exists; Value = $o.Value; Kind = $o.Kind }
@@ -302,13 +317,14 @@ function Apply-Items($items, $dir, $stateFile) {
             # Not requested: if an earlier run had set our icon here, give the original back.
             $cur = (Get-RegValue $i.Path $i.Name).Value
             $o = $state | Where-Object { $_.Path -eq $i.Path -and $_.Name -eq $i.Name } | Select-Object -First 1
-            $what = if ($why -eq 'ogd') { 'icona con marchio OGD non richiesta (spunta spenta)' } else { '"tutto il sistema" non richiesto' }
+            $what = if ($why -eq 'ogd') { 'icona con marchio OGD non richiesta (spunta spenta)' } elseif ($why -eq 'legacy') { "ora e' impostata per utente (cosi' le barre dei dischi la possono disegnare)" } else { '"tutto il sistema" non richiesto' }
             if ($cur -and ([string]$cur).StartsWith($dir, [StringComparison]::OrdinalIgnoreCase) -and $o) {
                 if ($o.Exists) { Set-RegString $i.Path $i.Name ([string]$o.Value) } else { Remove-RegValue $i.Path $i.Name }
                 V ("{0}: {1}, ripristinata quella di Windows" -f $i.Why, $what)
             } elseif ($why -eq 'ogd') { V ("{0}: {1}, lasciata quella di Windows" -f $i.Why, $what) }
             continue
         }
+        if ($i.DriveBars -and (Test-DriveBarsValue $i.Path $i.Name)) { V ("{0}: lasciata alle barre dei dischi (la loro icona parte da questa)" -f $i.Why); continue }
         $r = Resolve-Icon (Get-ItemIconRel $i) $dir
         if (-not (Test-Path -LiteralPath $r.Src)) { V ("saltato {0}: icona {1} non presente in questo pacchetto" -f $i.Why, $i.Icon); continue }
         $icon = $r.Dest + ',0'
@@ -329,6 +345,7 @@ function Rollback-Items($stateFile) {
     V ("backup letto: {0} valori originali" -f $state.Count)
     foreach ($o in $state) {
         try {
+            if (Test-DriveBarsValue $o.Path $o.Name) { V ("{0}\{1}: lasciato alle barre dei dischi" -f $o.Path, $o.Name); continue }
             if ($o.Exists) { Set-RegString $o.Path $o.Name ([string]$o.Value); V ("ripristino {0}\{1} = {2}" -f $o.Path, $o.Name, $o.Value) }
             else {
                 Remove-RegValue $o.Path $o.Name
@@ -432,6 +449,7 @@ function Invoke-Repair {
     }
     foreach ($i in @($userItems + $extUserItems + @(Get-FileTypeItems))) {
         if (Test-Wanted $i) { continue }
+        if ($i.DriveBars -and (Test-DriveBarsValue $i.Path $i.Name)) { continue }
         $r = Resolve-Icon $i.Icon $userDir
         $dest = $r.Dest
         if (-not (Test-Path -LiteralPath $dest)) {
