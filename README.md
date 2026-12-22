@@ -7,7 +7,7 @@
 
 Creato da **Luigi Sestili Spurio - #OGD Productions** (OldGamerDarthy) · [oldgamerdarthytv.github.io](https://oldgamerdarthytv.github.io)
 
-> ⚠️ **2.0.0.8 ALPHA** (per il pubblico 1.0.0.8 BETA): provato solo in parte. Leggi [LEGGIMI-PRIMA.txt](LEGGIMI-PRIMA.txt) ([README-FIRST.txt](README-FIRST.txt) in English) prima di usarlo: il programma lo mostra al primo avvio e non parte se non lo accetti.
+> ⚠️ **2.0.1.0 ALPHA** (per il pubblico 1.0.1.0 BETA): provato solo in parte. Leggi [LEGGIMI-PRIMA.txt](LEGGIMI-PRIMA.txt) ([README-FIRST.txt](README-FIRST.txt) in English) prima di usarlo: il programma lo mostra al primo avvio e non parte se non lo accetti.
 
 ## Perché ha cambiato nome
 

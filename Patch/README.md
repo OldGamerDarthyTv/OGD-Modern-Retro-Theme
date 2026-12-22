@@ -1,4 +1,4 @@
-# OGD Modern Retro Theme 2.0.0.8 ALPHA
+# OGD Modern Retro Theme 2.0.1.0 ALPHA
 
 Obiettivo: **tema di Windows 10 su Windows 11, leggero e piatto**, senza spostare niente.
 Menu, Start, taskbar e opzioni di Windows 11 restano dove sono: cambia solo l'aspetto.

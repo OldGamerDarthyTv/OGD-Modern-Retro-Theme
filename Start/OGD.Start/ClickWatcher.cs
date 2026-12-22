@@ -54,6 +54,9 @@ namespace OGD.Start
             release.Stop(); release.Start();
         }
 
+        internal static string State => $"controllo={(hook != IntPtr.Zero)} clic visti={clicks} ultimo sopra il processo {lastPid} (noi {ownPid})";
+        static uint lastPid;
+
         static IntPtr HookProc(int code, IntPtr w, IntPtr l)
         {
             if (code >= 0)
@@ -68,6 +71,7 @@ namespace OGD.Start
         static void Pressed(POINT p)
         {
             GetWindowThreadProcessId(WindowFromPoint(p), out uint pid);
+            lastPid = pid;
             Pressed(pid == ownPid);   // the menu itself and its pop-up menus
         }
 

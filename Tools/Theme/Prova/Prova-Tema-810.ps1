@@ -23,7 +23,7 @@ param(
     [string]$DetailLog
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.0.8 ALPHA'
+$version = '2.0.1.0 ALPHA'
 $pkg = $PSScriptRoot
 if (-not $Risultati) { $Risultati = Join-Path $pkg 'Risultati' }
 $baseStyle = Join-Path $env:WINDIR 'Resources\Themes\aero\aero.msstyles'

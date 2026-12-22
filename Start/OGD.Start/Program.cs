@@ -148,13 +148,15 @@ namespace OGD.Start
             bool shown = w.IsVisible;
             w.TypeForTest("a"); Pump(300);
             var inner = (FrameworkElement)w.Content; bool full = Math.Abs(inner.ActualHeight - w.ActualHeight) < 4 && Math.Abs(inner.ActualWidth - w.ActualWidth) < 4;
-            SetCursorPos((int)SystemParameters.PrimaryScreenWidth - 40, 40);
+            string before = ClickWatcher.State;
+            bool moved = SetCursorPos((int)SystemParameters.PrimaryScreenWidth - 40, 40);
             mouse_event(2, 0, 0, 0, IntPtr.Zero); mouse_event(4, 0, 0, 0, IntPtr.Zero); Pump(300);
+            string after = $"schermo={SystemParameters.PrimaryScreenWidth}x{SystemParameters.PrimaryScreenHeight} finestra={w.Left},{w.Top},{w.Width}x{w.Height} mouse spostato={moved} prima[{before}] dopo[{ClickWatcher.State}]";
             bool closed = !w.IsVisible;
             w.ToggleFromButton(); bool stays = !w.IsVisible;   // the Start button asks to open during the same click
             Pump(1200); w.ToggleFromButton(); Pump(300); bool again = w.IsVisible;
             w.ToggleFromButton(); bool closedAgain = !w.IsVisible;
-            how = $"aperto={shown} riempie la finestra={full} chiuso dal clic={closed} resta chiuso={stays} si riapre={again} si richiude={closedAgain}";
+            how = $"aperto={shown} riempie la finestra={full} chiuso dal clic={closed} resta chiuso={stays} si riapre={again} si richiude={closedAgain} | {after}";
             w.Close();
             return shown && full && closed && stays && again && closedAgain;
         }

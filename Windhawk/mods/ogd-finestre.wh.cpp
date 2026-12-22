@@ -2,7 +2,7 @@
 // @id              ogd-finestre
 // @name            OGD Finestre
 // @description     Angoli e bordi di tutte le finestre in stile #OGD, decisi da DWM: nessun programma e nessun gioco viene toccato
-// @version         1.0.0.8-beta
+// @version         1.0.1.0-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
