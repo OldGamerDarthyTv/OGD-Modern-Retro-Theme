@@ -360,7 +360,7 @@ namespace OGD.RetroShell.Engine
                 }
                 else Log("Failed", "Shell-Patch.ps1 Install");
             }
-            // 2.0.0.5 HF1: the old DLL taken away only when the user ticks it (the Windhawk mod, part "Menu ed Esplora
+            // 2.0.0.8: the old DLL taken away only when the user ticks it (the Windhawk mod, part "Menu ed Esplora
             // file", does the same things now). Same steps as "Remove all".
             if (O("dllRemove") && !O("dll"))
             {

@@ -7,10 +7,10 @@
 
 #define AppName "OGD RetroShell"
 #ifndef AppVersion
-  #define AppVersion "2.0.0.5"
+  #define AppVersion "2.0.0.8"
 #endif
 #ifndef AppVerText
-  #define AppVerText "2.0.0.5 ALPHA"
+  #define AppVerText "2.0.0.8 ALPHA"
 #endif
 #define Publisher "#OGD Productions"
 #ifndef IncludeMicrosoftAssets
@@ -111,7 +111,7 @@ Filename: "{app}\App\OGD-RetroShell.exe"; WorkingDir: "{app}\App"; Description: 
 [InstallDelete]
 ; 1.7.0.0: new folder C:\Program Files\OGD PRODUCTIONS\OGD RetroShell - the old one (1.6.x) and the old launcher go away.
 Type: filesandordirs; Name: "{autopf}\OGD RetroShell"
-; 2.0.0.5 HF1: every setup first deletes the program files of ANY earlier version, so nothing old is left behind.
+; 2.0.0.8: every setup first deletes the program files of ANY earlier version, so nothing old is left behind.
 ; Kept on purpose: Assets\OGD-Wallpapers, OGD-Wallpapers-4K, OGD-Themes-Pack and Win10 (the desktop wallpaper in use
 ; points into them), Reports, unins000.* (the uninstaller). The old uninstaller is NOT run: when silent it would also
 ; undo every change made to Windows. Never use "{app}\*" here.

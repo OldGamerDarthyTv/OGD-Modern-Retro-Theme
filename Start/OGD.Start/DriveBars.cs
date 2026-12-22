@@ -1,4 +1,4 @@
-// OGD RetroShell - OGD Start: space bar on the drive icons (2.0.0.5 ALPHA).
+// OGD RetroShell - OGD Start: space bar on the drive icons (2.0.0.8 ALPHA).
 // Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
@@ -283,7 +283,7 @@ namespace OGD.Start
 
         static readonly Color Track = Color.FromRgb(0xE6, 0xE6, 0xE6), Edge = Color.FromRgb(0x8C, 0x8C, 0x8C);
         static readonly Color Normal = Color.FromRgb(0x26, 0xA0, 0xDA), Full = Color.FromRgb(0xDA, 0x26, 0x26);
-        // 2.0.0.5 HF1: the traffic-light colours of the OGD drive gauge (Windhawk/mods/ogd-dischi.wh.cpp, UsedColor),
+        // 2.0.0.8: the traffic-light colours of the OGD drive gauge (Windhawk/mods/ogd-dischi.wh.cpp, UsedColor),
         // same thresholds on the used share: under 30% green, 30-50% blue, 50-65% yellow, 65-80% dark yellow,
         // 80-90% orange red, red when less than 10% is free.
         static readonly Color Green = Color.FromRgb(0x3B, 0xAA, 0x4A), Yellow = Color.FromRgb(0xF0, 0xC4, 0x1B),

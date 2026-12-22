@@ -22,7 +22,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.0.5 ALPHA'
+$version = '2.0.0.8 ALPHA'
 $shellKey = 'HKCU\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell'
 $psShell = 'HKCU:\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell'
 $backupDir = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\FolderViews'

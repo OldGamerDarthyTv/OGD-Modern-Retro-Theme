@@ -2,7 +2,7 @@
 // @id              ogd-completo
 // @name            OGD Modern Retro Theme
 // @description     Il tema #OGD per Windows 11 in un mod solo: barra e Start in stile Windows 10, finestre e menu squadrati, menu classico, orologio sul desktop, dischi e volume #OGD
-// @version         1.0.0.5-beta
+// @version         1.0.0.8-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell

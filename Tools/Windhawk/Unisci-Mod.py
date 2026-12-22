@@ -23,7 +23,7 @@ PARTS = [
     ('ogd-desktop.wh.cpp', 'Desktop', 'desktop', 'explorer', 'Orologio sul desktop'),
     ('ogd-volume.wh.cpp', 'Volume', 'volume', 'explorer', 'Icona del volume nella barra'),
     ('ogd-stile.wh.cpp', 'Stile', 'stile', 'explorer', 'Stile Windows 10 della barra (motore OGD)'),
-    # 2.0.0.5 HF1: what the old OGD RetroShell DLL (C:\\Windows\\dxgi.dll) did, now without a DLL in Windows.
+    # 2.0.0.8: what the old OGD RetroShell DLL (C:\\Windows\\dxgi.dll) did, now without a DLL in Windows.
     ('ogd-menu.wh.cpp', 'Menu', 'menu', 'explorer', 'Menu ed Esplora file (finestre piatte, menu classico, barra multifunzione)'),
 ]
 
@@ -100,7 +100,7 @@ def main():
 // @id              ogd-completo
 // @name            OGD Modern Retro Theme
 // @description     Il tema #OGD per Windows 11 in un mod solo: barra e Start in stile Windows 10, finestre e menu squadrati, menu classico, orologio sul desktop, dischi e volume #OGD
-// @version         1.0.0.5-beta
+// @version         1.0.0.8-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell

@@ -2,7 +2,7 @@
 // @id              ogd-dischi
 // @name            OGD Dischi
 // @description     Grafico dello spazio nelle proprieta del disco in stile #OGD: quadrante a tacche verde, giallo e rosso
-// @version         1.0.0.5-beta
+// @version         1.0.0.8-beta
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-RetroShell

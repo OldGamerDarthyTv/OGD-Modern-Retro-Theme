@@ -233,7 +233,7 @@ DWORD WINAPI StartupThread(void*) {
 
     // Counts as a failed start unless Explorer survives kStableAfterMs.
     WriteSettingDword(L"CrashCount", settings.crashCount + 1);
-    Log(L"Startup: OGD RetroShell Shell 2.0.0.5 ALPHA in explorer.exe, attempt %lu", settings.crashCount + 1);
+    Log(L"Startup: OGD RetroShell Shell 2.0.0.8 ALPHA in explorer.exe, attempt %lu", settings.crashCount + 1);
 
     InstallExplorerUiHooks(settings);
     StartFlatWindows(settings);

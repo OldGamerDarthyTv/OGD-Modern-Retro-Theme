@@ -31,7 +31,7 @@ Check 'Motore installato: stato letto, nessun modulo mancante' ($st -and @($st.m
 $un = Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -like 'OGD RetroShell*' } | Select-Object -First 1
 Check 'Voce in App installate' ([bool]$un) "($((Get-ItemProperty $un.PSPath).DisplayName))"
 
-# 2.0.0.5 HF1: installing over an older version deletes its program files first; wallpapers stay.
+# 2.0.0.8: installing over an older version deletes its program files first; wallpapers stay.
 $oldFiles = 'Modulo-Vecchio.ps1', 'App\vecchio.dll', 'Start\vecchio.dll', 'Shell\vecchio.dll', 'Assets\Win10Modern\vecchio.ico'
 $keepFiles = 'Assets\OGD-Wallpapers-4K\mio-sfondo.jpg', 'Reports\mio-report.json'
 foreach ($f in $oldFiles + $keepFiles) { New-Item -ItemType File -Path (Join-Path $app $f) -Force | Out-Null }

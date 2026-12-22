@@ -1,12 +1,13 @@
-# OGD RetroShell 2.0.0.5 ALPHA (per il pubblico: 1.0.0.5 BETA) - 22/12/2026
+# OGD RetroShell 2.0.0.8 ALPHA (per il pubblico: 1.0.0.8 BETA) - 22/12/2026
 
-Questo file era `CHANGELOG-2.0.0.0.md`: la serie 2.0.0 continua qui. Le voci in basso partono dalla 2.0.0.0 ALPHA del 17/12/2026.
+Questo file era `CHANGELOG-2.0.0.0.md`, poi `CHANGELOG-2.0.0.5.md`: la serie 2.0.0 continua qui. Le voci in basso partono dalla 2.0.0.0 ALPHA del 17/12/2026.
 
 Versione decisa da Luis il 17/12/2026: l'app è cambiata quasi tutta, quindi si passa a **2.0.0.0 ALPHA**. Per il pubblico questa sarà la **1.0.0.0 BETA**.
 Comprende tutto il lavoro nato come 1.7.3.0 ALPHA DEV, descritto in `Docs\CHANGELOG-1.7.3.0.md`.
 
-## 2.0.0.5 ALPHA HF1 (1.0.0.5 BETA HF1) - 22/12/2026
-- **Il mod Windhawk si chiama ora OGD Modern Retro Theme** (prima *OGD Completo*; l'identificativo resta `ogd-completo`, così aggiornamenti e impostazioni restano). La sua pagina in Windhawk spiega per bene tutte e sei le parti, le impostazioni, cosa serve e cosa spegnere prima. Nell'app l'opzione ha un nome più chiaro.
+## 2.0.0.8 ALPHA (per il pubblico 1.0.0.8 BETA) - 22/12/2026
+Numero deciso da Luis il 22/12/2026 ("questa è la 2.0.0.8"). Durante lo sviluppo si chiamava 2.0.0.5 ALPHA HF1. I mod Windhawk OGD passano a `1.0.0.8-beta`.
+- **Il mod Windhawk si chiama ora OGD Modern Retro Theme** (prima *OGD Completo*; l'identificativo resta `ogd-completo`, così aggiornamenti e impostazioni restano). La sua pagina in Windhawk spiega per bene tutte le parti, le impostazioni, cosa serve e cosa spegnere prima. Nell'app l'opzione ha un nome più chiaro.
 - Nuova parte del mod **Menu ed Esplora file**: finestre, dialoghi e menu piatti, menu contestuale classico e barra multifunzione, come faceva la DLL ma senza file dentro Windows.
 - App: voce **Togli la vecchia DLL** (riquadro Livello DLL, spenta di partenza): toglie `C:\Windows\dxgi.dll` solo se l'utente la spunta.
 - **Il setup toglie prima le versioni precedenti.** A ogni installazione cancella programma, script e risorse di qualunque versione più vecchia dell'app, poi copia i nuovi. Restano sfondi, temi, report e tutte le modifiche fatte a Windows.
