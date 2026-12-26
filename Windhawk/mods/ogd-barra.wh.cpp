@@ -2,7 +2,7 @@
 // @id              ogd-barra
 // @name            OGD Barra
 // @description     CPU, RAM e spazio dei dischi sulla barra delle applicazioni, con le barre #OGD (rosse quando serve)
-// @version         2.0.1.8-dev
+// @version         2.0.1.9-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme

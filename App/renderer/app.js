@@ -5,7 +5,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const api = window.ogd || null;   // null = preview in a normal browser (sample data)
-  let lang = 'it', theme = 'Dark', version = '2.0.1.8 DEV';
+  let lang = 'it', theme = 'Dark', version = '2.0.1.9 DEV';
   let T = window.OGD_TEXT.it, P = window.OGD_PATCH_TEXT.it;
   let state = null;          // patch state from the engine
   let cat = null, step = 0, profile = null;   // debloater: 0 apps, 1 changes, 2 summary
@@ -38,9 +38,17 @@
     sel.innerHTML = html;
     if (w && [...sel.options].some((x) => x.value === w && !x.disabled)) sel.value = w;
   }
+  // 2.0.1.9: "Name: details" and "Name (details)" become a title with a small line under it.
+  function optionText(s) {
+    const m = s.match(/^([^:(]+): (.+)$/) || s.match(/^([^(]+) \((.+)\)$/);
+    const up = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+    return m ? `${esc(up(m[1].trim()))}<small>${esc(up(m[2].trim()))}</small>` : esc(up(s));
+  }
   function applyTexts() {
     $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
     $$('[data-tp]').forEach((e) => { e.placeholder = t(e.dataset.tp); });
+    $$('[data-ta]').forEach((e) => { e.title = t(e.dataset.ta); e.setAttribute('aria-label', t(e.dataset.ta)); });
+    $$('[data-o]').forEach((e) => { e.innerHTML = optionText(p(e.dataset.o)); });
     $('#safeList').innerHTML = T.safe.map((s) => `<li>${esc(s)}</li>`).join('');
     fillWalls();
     $('#aboutText').textContent = `OGD Modern Retro Theme ${version} — #OGD Productions. ` + (lang === 'it' ? 'È il nuovo nome di OGD RetroShell: l\'app è cambiata quasi tutta e ora lavora soprattutto con Windhawk, senza file dentro Windows. Interfaccia Electron, motore C# .NET 11, moduli PowerShell provati.' : 'This is the new name of OGD RetroShell: almost everything changed and it now works mostly through Windhawk, with no files inside Windows. Electron interface, C# .NET 11 engine, tested PowerShell modules.');
@@ -48,7 +56,8 @@
     if ($('#btnPresetWin10')) $('#btnPresetWin10').textContent = p('PresetWin10', { win10: 'Windows 10', win8: 'Windows 8', win7: 'Windows 7', winxp: 'Windows XP' }[($('input[name=skin]:checked') || {}).value || 'win10']);
     $('#drawerToggle').textContent = $('#drawer').classList.contains('min') ? t('drawerShow') : t('drawerHide');
     $$('#segLang button').forEach((b) => b.classList.toggle('on', b.dataset.v === lang));
-    $$('#segTheme button').forEach((b) => b.classList.toggle('on', b.dataset.v === theme));
+    $$('.segTheme button').forEach((b) => { b.classList.toggle('on', b.dataset.v === theme); b.setAttribute('aria-pressed', b.dataset.v === theme); });
+    renderDo();
   }
 
   // ---------------------------------------------------------------- activity and verbose
@@ -57,7 +66,11 @@
     const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text;
     box.appendChild(d); while (box.childNodes.length > 3000) box.removeChild(box.firstChild); box.scrollTop = 1e9;
   }
-  function logAct(text, cls) { addLine($('#dLog'), cls || '', now() + '  ' + text); }
+  function logAct(text, cls) {
+    addLine($('#dLog'), cls || '', now() + '  ' + text);
+    const l = $('#lastAct'); l.textContent = text; l.title = text; l.className = 'last ' + (cls === 'err' ? 'err' : '');   // 2.0.1.9: always in sight at the bottom
+  }
+  function showDrawer() { $('#drawer').classList.remove('min'); $('#drawerToggle').textContent = t('drawerHide'); }
   function verbose(line) {
     const x = line.replace(/^\S+\s+/, '');
     const cls = /^ERR |ERRORE|NON applicat|NON eseguit|NON rimoss|NON mantenut|failed|errori/i.test(x) ? 'err'
@@ -67,7 +80,7 @@
   $$('.dtab').forEach((b) => b.addEventListener('click', () => {
     $$('.dtab').forEach((x) => x.classList.toggle('on', x === b));
     $('#dLog').classList.toggle('on', b.dataset.d === 'log'); $('#dVerbose').classList.toggle('on', b.dataset.d === 'verbose');
-    $('#drawer').classList.remove('min'); $('#drawerToggle').textContent = t('drawerHide');
+    showDrawer();
   }));
   $('#drawerToggle').addEventListener('click', () => { const m = $('#drawer').classList.toggle('min'); $('#drawerToggle').textContent = m ? t('drawerShow') : t('drawerHide'); });
 
@@ -142,19 +155,22 @@
     const s = state; const rows = [];
     fillWalls();
     const yn = (v) => (v ? p('Yes') : p('No'));
-    const add = (on, k, text, warn) => rows.push({ on, k, text, warn });
+    const add = (on, k, text, warn, fix) => rows.push({ on, k, text, warn, fix });
+    // The texts of the engine are "Name: state": the name goes in its own column.
+    const split = (on, text, warn, fix) => { const i = text.indexOf(': '); add(on, text.slice(0, i), text.slice(i + 2), warn, fix); };
     if (!s.flat) { $('#status').innerHTML = ''; return; }
     const mode = { Light: p('ModeLight'), Dark: p('ModeDark') }[s.flat.mode] || p('ModeMixed');
-    add(s.flat.active, t('grpLook'), s.flat.active ? p('StFlatOn', mode) : p('StFlatOff', mode));
-    add((s.menu.active || s.start.installed) && !(s.start.installed && !s.start.running), t('grpExtra'), (!s.menu.active ? p('StMenuOff') : s.menu.byMod ? p('StMenuOn') + ' (' + p('StMenuMod') + ')' : s.ep ? p('StMenuEP') : p('StMenuOn')) + '   |   ' + p(!s.start.installed ? 'StStartOff' : s.start.running ? 'StStartOn' : 'StStartStopped'), s.menu.active && !s.menu.byMod && !!s.ep);
+    split(s.flat.active, s.flat.active ? p('StFlatOn', mode) : p('StFlatOff', mode));
+    split(s.menu.active, !s.menu.active ? p('StMenuOff') : s.menu.byMod ? p('StMenuOn') + ' (' + p('StMenuMod') + ')' : s.ep ? p('StMenuEP') : p('StMenuOn'), s.menu.active && !s.menu.byMod && !!s.ep, true);
+    split(s.start.installed && s.start.running, p(!s.start.installed ? 'StStartOff' : s.start.running ? 'StStartOn' : 'StStartStopped'), s.start.installed && !s.start.running, true);
     if (s.windhawk) {
       const w = s.windhawk;
       add(w.applied && !w.missing.length, 'Windhawk', !w.installed ? (w.canInstall ? p('StWhChoice') : p('StWhNone')) : (w.applied ? p('StWhOn') : p('StWhOff'))
-        + (w.missing.length ? '   |   ' + p('StWhMissing', w.missing.join(', ')) : '') + (w.conflicts.length ? '   |   ' + p('StWhConflicts', w.conflicts.join(', ')) : ''), w.applied && w.missing.length > 0);
+        + (w.missing.length ? '   |   ' + p('StWhMissing', w.missing.join(', ')) : '') + (w.conflicts.length ? '   |   ' + p('StWhConflicts', w.conflicts.join(', ')) : ''), w.applied && w.missing.length > 0, true);
     }
-    if (s.drivebars) add(s.drivebars.installed && s.drivebars.running, p('BarsName'), s.drivebars.installed ? p('StBarsOn', s.drivebars.drives.join('  ') || '-', s.drivebars.running ? '' : p('BarsStopped')) : p('StBarsOff'));
+    if (s.drivebars) add(s.drivebars.installed && s.drivebars.running, p('BarsName'), s.drivebars.installed ? p('StBarsOn', s.drivebars.drives.join('  ') || '-', s.drivebars.running ? '' : p('BarsStopped')) : p('StBarsOff'), s.drivebars.installed && !s.drivebars.running, true);
     if (s.ep) add(false, 'ExplorerPatcher', p('StEP', s.ep), true);
-    add(s.perf.total > 0 && s.perf.match === s.perf.total, lang === 'it' ? 'Prestazioni' : 'Performance', p('StPerf', s.perf.match, s.perf.total));
+    split(s.perf.total > 0 && s.perf.match === s.perf.total, p('StPerf', s.perf.match, s.perf.total));
     const iconInfo = [p('Icon' + (s.look.iconStyle === 'Light' || STYLE_FOR[s.look.iconStyle] ? s.look.iconStyle : 'Modern')), s.look.systemWide ? p('OptIconsAll').split(':')[0] : ''].filter(Boolean).join(', ');
     add(s.look.icons || !!s.look.theme, t('grpTheme') + ' / ' + t('grpIcons'),
       p('StLook', s.look.theme || p('StNotOgd'), s.look.icons ? p('StIconsOn', yn(s.look.ogdIcons), iconInfo) : p('StIconsOff'), s.look.views ? p('StViewsOn') : p('StViewsOff')));
@@ -164,12 +180,38 @@
     else if (!s.dll.canInstall && s.dll.blockers.length) dll = p('StDllNo', s.dll.blockers.join(' '));
     else dll = p('StDllNone');
     add(s.dll.state === 'Installed', t('grpDll'), dll);
-    add(false, 'Smart App Control', p('StSac', s.sac), s.sac === 'On' || s.sac === 'Evaluation');
+    split(false, p('StSac', s.sac), s.sac === 'On' || s.sac === 'Evaluation');
     if (s.ai) add(!s.ai.widgets, 'Widget / Recall', p('StAI', s.ai.widgets ? p('Installed') : p('NotInstalled'), s.ai.recall));
     add(s.ux.installed, 'UltraUXThemePatcher', (s.ux.installed ? p('StUxtpOn', s.ux.version) : p('StUxtpOff')) + '  —  ' + (s.ux.thirdParty ? p('StStyle3rd', s.ux.styleName) : p('StStyleWin')), s.ux.notLoaded);
     add(s.menu.backup || s.perf.backup, 'Backup', p('StBackup', yn(s.menu.backup), yn(s.perf.backup)));
-    $('#status').innerHTML = rows.map((r) => `<div class="st ${r.on ? 'on' : ''} ${r.warn ? 'warn' : ''}"><span class="dot"></span><div><div class="k">${esc(r.k)}</div><div class="t">${esc(r.text)}</div></div></div>`).join('');
+    // 2.0.1.9: what needs a look goes on top, the rest in the list below.
+    const look = rows.filter((r) => r.warn), active = s.flat.active || s.start.installed || !!(s.windhawk && s.windhawk.applied);
+    $('#homeHead').textContent = (active ? p('HeadOn', SKIN_NAME[s.skin] || 'OGD') : p('HeadOff')) + (look.length ? (look.length === 1 ? p('HeadLook1') : p('HeadLook', look.length)) : p('HeadFine'));
+    $('#look').classList.toggle('hidden', !look.length);
+    $('#look').innerHTML = look.map((r) => `<li class="warn"><span class="dot"></span><div><h3>${esc(r.k)}</h3><p>${esc(r.text)}</p></div>${r.fix ? `<button class="btn small">${esc(p('GoFix'))}</button>` : ''}</li>`).join('');
+    $$('#look button').forEach((b) => b.addEventListener('click', () => go('patch')));
+    $('#status').innerHTML = rows.filter((r) => !r.warn).map((r) => `<div class="st ${r.on ? 'on' : ''}"><span class="dot"></span><span class="k">${esc(r.k)}</span><span class="t">${esc(r.text)}</span></div>`).join('');
     const b = $('#adminBadge'); b.textContent = s.admin ? T.adminOk : T.adminNo; b.className = 'badge ' + (s.admin ? 'ok' : 'no');
+  }
+  // 2.0.1.9: the panel beside the options says in plain words what Applica will do with the ticks as they are now.
+  function renderDo() {
+    const x = options(), w = state && state.windhawk, li = [];
+    if (x.windhawk || x.start) li.push(p('DoSkin', SKIN_NAME[x.skin]));
+    if (x.flat) li.push(p('DoFlat') + ({ Light: ' (' + p('ModeLight') + ')', Dark: ' (' + p('ModeDark') + ')' }[x.flatMode] || ''));
+    if (x.theme) li.push(p('DoTheme', (o('oWall').selectedOptions[0] || { textContent: x.wall }).textContent) + (x.pack ? ' + ' + p('OptPack') : ''));
+    if (x.icons) li.push(p('DoIcons', o('oIconStyle').selectedOptions[0].textContent));
+    if (x.start) li.push(p('DoStart'));
+    if (x.windhawk) li.push(p('WhShort') + (x.whInstall ? ' + ' + p('OptWhInstallShort') : ''));
+    if (x.windhawk) li.push(p(x.space ? 'DoSpace' : 'DoSpaceOff'));
+    if (x.menu) li.push(p('DoMenu')); else if (x.windhawk && state && state.menu && state.menu.byMod) li.push(p('DoMenuOff'));
+    if (x.drivebars) li.push(p('BarsName'));
+    if (x.fast) li.push(p('DoFast'));
+    if (x.perf) li.push(p('DoPerf'));
+    if (x.ai) li.push(p('DoAI'));
+    if (x.dll) li.push(p('DoDll'));
+    if (x.dllRemove) li.push(p('DoDllRemove'));
+    const any = ['flat', 'theme', 'icons', 'fast', 'menu', 'start', 'perf', 'dll', 'ai', 'drivebars', 'windhawk'].some((k) => x[k]);
+    $('#doList').innerHTML = any ? [p('DoRestore'), ...li].map((s) => `<li>${esc(s)}</li>`).join('') + `<li class="end">${esc(p('DoEnd'))}</li>` : `<li class="end">${esc(p('DoNothing'))}</li>`;
   }
 
   // options: same rules as the old launcher
@@ -217,6 +259,7 @@
     if (!o('oWindhawk').checked || !whMissing) o('oWhInstall').checked = false;
     o('oWhInstall').closest('label').style.display = whMissing ? '' : 'none';
     o('oSpace').closest('label').classList.toggle('disabled', !o('oWindhawk').checked);
+    renderDo();
   }
   $$('#page-patch input, #page-patch select').forEach((x) => x.addEventListener('change', syncOptions));
 
@@ -249,7 +292,7 @@
     if (x.ai) what.push(p('OptAI'));
     if (x.dll) what.push(p('OptEP'));
     logAct(p('Applying', what.join('; ')), 'step');
-    $('#drawer').classList.remove('min');
+    showDrawer();
     const bytes = new TextEncoder().encode(JSON.stringify(x));
     let bin = ''; bytes.forEach((c) => { bin += String.fromCharCode(c); });
     await runEngine(['patch-applica', '--opzioni', btoa(bin)]);
@@ -275,7 +318,7 @@
   });
   $('#btnRemove').addEventListener('click', async () => {
     if (!(await confirm(p('ConfirmRemove')))) return;
-    $('#drawer').classList.remove('min');
+    showDrawer();
     await runEngine(['patch-rimuovi']);
     await checkState();
   });
@@ -288,7 +331,7 @@
     const msg = p('MeasureLabel') + '\n' + (state && state.applied ? p('MeasureAfter') : p('MeasureBefore'));
     const v = await ask(t('measureTitle'), `<div>${esc(msg)}</div><input type="text" value="${esc(label)}">`, [{ text: t('cancel'), value: false, cls: 'ghost' }, { text: p('BtnMeasure'), value: true, cls: 'primary' }], { html: true });
     if (!v) return;
-    $('#drawer').classList.remove('min');
+    showDrawer();
     await runEngine(['misura', '--etichetta', String(v)]);
   });
 
@@ -317,7 +360,7 @@
   function renderWizard() {
     const n = [0, 0]; for (const id of selected) { const it = byId(id); if (it) n[it.group === 'app' ? 0 : 1]++; }
     $('#wiz').innerHTML = [t('stepApps'), t('stepTweaks'), t('stepSummary')].map((x, i) => `<li><button class="wstep ${i === step ? 'on' : ''}" data-s="${i}"${i === step ? ' aria-current="step"' : ''}>
-      <i>${i + 1}</i><span>${esc(x)}</span>${i < 2 && n[i] ? `<small>${n[i]}</small>` : ''}</button></li>`).join('');
+      <span>${i + 1}. ${esc(x)}${i < 2 && n[i] ? ` (${n[i]})` : ''}</span></button></li>`).join('');
     $$('.wstep').forEach((b) => b.addEventListener('click', () => goStep(+b.dataset.s)));
     $('#dbPick').classList.toggle('hidden', step === 2); $('#lblAbsent').classList.toggle('hidden', step !== 0);
     $('#dbBack').classList.toggle('hidden', step === 0); $('#dbNext').classList.toggle('hidden', step === 2);
@@ -518,7 +561,7 @@
   }
   async function setTheme(th) { theme = th; document.documentElement.dataset.theme = th === 'Light' ? 'light' : 'dark'; applyTexts(); if (api) await api.setPrefs({ AppTheme: th }); }
   $$('#segLang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.v)));
-  $$('#segTheme button').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.v)));
+  $$('.segTheme button').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.v)));
   $('#btnCredits').addEventListener('click', () => ask(t('credits'), `<div class="disc">${esc(credits())}</div>`, [{ text: t('close'), value: true, cls: 'primary' }], { html: true, wide: true }));
   $('#btnReadme').addEventListener('click', async () => {
     const r = api ? await api.get(['liberatoria', 'stato', '--lingua', lang], 'liberatoria') : { ok: true, data: { text: 'LEGGIMI' } };
@@ -565,7 +608,8 @@
   // ================================================================= preview without Electron (sample data)
   function demoState() {
     return { admin: true, missing: [], reports: '', applied: true,
-      flat: { active: true, mode: 'Dark' }, menu: { active: true, byMod: true, byEP: false, backup: true }, start: { installed: true }, skin: 'win7',
+      flat: { active: true, mode: 'Dark' }, menu: { active: true, byMod: true, byEP: false, backup: true }, start: { installed: true, running: true }, skin: 'win7',
+      windhawk: { installed: true, applied: true, canInstall: true, missing: [], conflicts: [], space: true }, drivebars: { installed: true, running: true, drives: ['C:', 'D:'] },
       perf: { match: 18, total: 22, backup: true }, sac: 'Off', dll: { state: '', canInstall: true, available: true, blockers: [], flatWindows: false },
       look: { theme: 'Piatto scuro - Onde', icons: true, ogdIcons: false, iconStyle: 'Modern', systemWide: true, views: true },
       ai: { widgets: false, recall: 'Disabled' }, ux: { installed: true, version: '4.6.1', thirdParty: false, styleName: '', notLoaded: false } };
@@ -601,7 +645,7 @@
     }
     T = window.OGD_TEXT[lang]; P = window.OGD_PATCH_TEXT[lang];
     document.documentElement.dataset.theme = theme === 'Light' ? 'light' : 'dark';
-    $('#ver').textContent = version; $('#tbVer').textContent = version;
+    $('#ver').textContent = version;
     applyTexts(); syncOptions();
     const start = new URLSearchParams(location.search).get('page');
     if (start) go(start);

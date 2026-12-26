@@ -8,147 +8,114 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="titlebar">
-    <div class="drag">
-      <img src="assets/ogd-logo.png" alt="" class="tb-logo">
-      <span class="tb-title">OGD Modern Retro Theme</span><span class="tb-sep">·</span><span class="tb-sub" id="tbVer">DEV</span>
-      <span class="tb-busy hidden" id="tbBusy"><i></i><span data-t="busyNow">Operazione in corso...</span></span>
-    </div>
+  <header class="top">
+    <div class="id"><img src="assets/ogd-scritta.png" alt="OGD"><span>Modern Retro Theme</span></div>
+    <nav class="tabs">
+      <button class="nav active" data-page="home"><span data-t="navHome">Home</span></button>
+      <button class="nav" data-page="patch"><span data-t="navPatch">Patch</span></button>
+      <button class="nav" data-page="debloat"><span data-t="navDebloatShort">Debloater</span></button>
+      <button class="nav" data-page="restore"><span data-t="navRestore">Ripristino</span></button>
+      <button class="nav" data-page="settings"><span data-t="navSettings">Impostazioni</span></button>
+    </nav>
+    <span class="spacer"></span>
+    <div class="seg segTheme mini" role="group" data-ta="setTheme"><button data-v="Light" data-ta="themeLight"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M13 3l-1.4 1.4M4.4 11.6L3 13"/></svg><span data-t="themeLight">Chiaro</span></button><button data-v="Dark" data-ta="themeDark"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A6 6 0 0 1 6.4 2.5a6 6 0 1 0 7.1 7.1z"/></svg><span data-t="themeDark">Scuro</span></button></div>
     <div class="tb-buttons">
-      <button class="tb-btn" data-win="min" aria-label="Riduci"><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></button>
-      <button class="tb-btn" data-win="max" aria-label="Ingrandisci"><svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7"/></svg></button>
-      <button class="tb-btn close" data-win="close" aria-label="Chiudi"><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button>
+      <button class="tb-btn" data-win="min" data-ta="winMin"><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></button>
+      <button class="tb-btn" data-win="max" data-ta="winMax"><svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7"/></svg></button>
+      <button class="tb-btn close" data-win="close" data-ta="close"><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button>
     </div>
   </header>
 
-  <div class="layout">
-    <nav class="sidebar">
-      <div class="brand">
-        <img src="assets/ogd-logo.png" alt="#OGD" class="brand-logo">
-        <div class="brand-text"><b>#OGD</b><span>Modern Retro Theme</span></div>
-      </div>
-      <button class="nav active" data-page="home"><i class="ic">⌂</i><span data-t="navHome">Home</span></button>
-      <button class="nav" data-page="patch"><i class="ic">◧</i><span data-t="navPatch">Patch</span></button>
-      <button class="nav" data-page="debloat"><i class="ic">✦</i><span data-t="navDebloat">Retro Debloater</span></button>
-      <button class="nav" data-page="restore"><i class="ic">↺</i><span data-t="navRestore">Ripristino</span></button>
-      <button class="nav" data-page="settings"><i class="ic">⚙</i><span data-t="navSettings">Impostazioni</span></button>
-      <div class="spacer"></div>
-      <div class="side-foot">
-        <div id="adminBadge" class="badge"></div>
-        <div class="ver" id="ver">DEV</div>
-        <div class="by">#OGD Productions</div>
-      </div>
-    </nav>
-
-    <div class="mainwrap">
-      <main id="main">
+  <main id="main">
         <!-- HOME -->
         <section class="page active" id="page-home">
-          <div class="hero">
-            <div>
-              <h1><span class="gold">#OGD</span> Modern Retro Theme</h1>
-              <p data-t="heroPatch">Windows 11 piatto e veloce come Windows 10.</p>
-              <div class="hero-actions">
-                <button class="btn primary" data-goto="patch" data-t="goPatch">Patch</button>
-                <button class="btn ghost" data-goto="debloat" data-t="goDebloat">Retro Debloater</button>
+          <div class="portrait"><img src="assets/ogd-logo.png" alt="OGD OldGamerDarthy"></div>
+          <div class="home-body">
+            <h1 id="homeHead" data-t="homeTitle">Stato del PC</h1>
+            <p class="lead" data-t="heroPatch"></p>
+            <div class="row-actions">
+              <button class="btn primary" data-goto="patch" data-t="goPatch">Cambia il tema</button>
+              <button class="btn" data-goto="debloat" data-t="goDebloat">Alleggerisci Windows</button>
+              <button class="btn act" id="btnCheck" data-t="BtnCheck">Verifica</button>
+            </div>
+            <ul class="look hidden" id="look"></ul>
+            <div class="page-head">
+              <h2 data-t="homeTitle">Stato del PC</h2>
+              <div class="row-actions">
+                <button class="btn small act" id="btnExplorer" data-t="BtnExplorer">Riavvia Explorer</button>
+                <button class="btn small act" id="btnMeasure" data-t="BtnMeasure">Misura</button>
+                <button class="btn small" id="btnReports" data-t="BtnReports">Rapporti</button>
               </div>
             </div>
-            <img src="assets/ogd-logo.png" alt="" class="hero-logo">
-          </div>
-          <div class="page-head">
-            <h2 data-t="homeTitle">Stato del PC</h2>
-            <div class="row-actions">
-              <button class="btn small ghost act" id="btnCheck" data-t="BtnCheck">Verifica</button>
-              <button class="btn small ghost act" id="btnExplorer" data-t="BtnExplorer">Riavvia Explorer</button>
-              <button class="btn small ghost act" id="btnMeasure" data-t="BtnMeasure">Misura</button>
-              <button class="btn small ghost" id="btnReports" data-t="BtnReports">Rapporti</button>
-            </div>
-          </div>
-          <div class="status" id="status"><div class="loading" data-t="checking">Controllo lo stato del PC...</div></div>
-          <div class="safe">
-            <h3 data-t="safeTitle">Cosa non viene mai toccato</h3>
-            <ul id="safeList"></ul>
+            <div class="status" id="status"><div class="loading" data-t="checking">Controllo lo stato del PC...</div></div>
+            <h2 data-t="safeTitle">Cosa non viene mai toccato</h2>
+            <ul class="safe" id="safeList"></ul>
           </div>
         </section>
 
         <!-- PATCH -->
         <section class="page" id="page-patch">
-          <div class="page-head"><h2 data-t="patchTitle">Cosa applicare</h2></div>
-          <div class="opt-card skins-card">
-            <h3 data-t="grpSkin"></h3>
+          <div class="patch-main">
+            <h1 data-t="grpSkin">Scegli il tema</h1>
+            <div class="skins-wrap">
             <div class="skins" id="skins">
               <label class="skin"><input type="radio" name="skin" value="win10"><span class="pv pv10"><i></i><b></b></span><span class="nm">Windows 10</span><small data-t="skinWin10"></small></label>
               <label class="skin"><input type="radio" name="skin" value="win8"><span class="pv pv8"><i></i><b></b></span><span class="nm">Windows 8</span><small data-t="skinWin8"></small></label>
               <label class="skin"><input type="radio" name="skin" value="win7"><span class="pv pv7"><i></i><b></b></span><span class="nm">Windows 7</span><small data-t="skinWin7"></small></label>
               <label class="skin"><input type="radio" name="skin" value="winxp"><span class="pv pvxp"><i></i><b></b></span><span class="nm">Windows XP</span><small data-t="skinWinXP"></small></label>
             </div>
-            <div class="skin-row"><p class="note" data-t="skinHint"></p><button class="btn act" id="btnSkinNow" data-t="skinNow"></button></div>
-          </div>
-          <div class="opts">
-            <div class="opt-card">
-              <h3 data-t="grpLook">Aspetto</h3>
-              <label class="chk"><input type="checkbox" id="oFlat" checked><span data-t="OptFlat"></span></label>
+            </div>
+            <p class="note" data-t="skinHint"></p>
+            <div class="page-head what"><h2 data-t="patchTitle">Cosa applicare</h2><button class="btn small act" id="btnPresetWin10" data-t="PresetWin10"></button></div>
+            <div class="opt"><h3 data-t="grpLook">Aspetto</h3><div>
+              <label class="chk"><input type="checkbox" id="oFlat" checked><span data-o="OptFlat"></span></label>
               <div class="sub radios" id="flatModes">
                 <label><input type="radio" name="flatMode" value="Keep" checked><span data-t="StyleNone"></span></label>
                 <label><input type="radio" name="flatMode" value="Light"><span data-t="StyleLight"></span></label>
                 <label><input type="radio" name="flatMode" value="Dark"><span data-t="StyleDark"></span></label>
               </div>
-            </div>
-            <div class="opt-card">
-              <h3 data-t="grpTheme">Tema e sfondo</h3>
-              <label class="chk"><input type="checkbox" id="oTheme"><span data-t="OptTheme"></span></label>
-              <div class="sub">
-                <select id="oWall"></select>
-                <label class="chk inline"><input type="checkbox" id="oPack" checked><span data-t="OptPack"></span></label>
-              </div>
-            </div>
-            <div class="opt-card">
-              <h3 data-t="grpIcons">Icone</h3>
-              <label class="chk"><input type="checkbox" id="oIcons"><span data-t="OptIcons"></span></label>
-              <div class="sub">
-                <label class="chk"><input type="checkbox" id="oOgdIcons"><span data-t="OptOgdIcons"></span></label>
-                <label class="chk"><input type="checkbox" id="oIconsAll" checked><span data-t="OptIconsAll"></span></label>
-                <label class="inline-sel"><span data-t="IconStyle"></span> <select id="oIconStyle"><option value="Modern" data-t="IconModern"></option><option value="Light" data-t="IconLight"></option><option value="Prisma" data-t="IconPrisma"></option><option value="Metro" data-t="IconMetro"></option><option value="Aurora" data-t="IconAurora"></option><option value="Orizzonte" data-t="IconOrizzonte"></option></select></label>
-              </div>
-            </div>
-            <div class="opt-card">
-              <h3 data-t="grpExplorer">Esplora file</h3>
-              <label class="chk"><input type="checkbox" id="oFast" checked><span data-t="OptFast"></span></label>
-            </div>
-            <div class="opt-card">
-              <h3 data-t="grpExtra">Extra</h3>
-              <label class="chk"><input type="checkbox" id="oMenu"><span data-t="OptMenu"></span></label>
-              <label class="chk"><input type="checkbox" id="oStart"><span data-t="OptStart"></span></label>
-              <label class="chk"><input type="checkbox" id="oDriveBars"><span data-t="OptDriveBars"></span></label>
-              <label class="chk"><input type="checkbox" id="oWindhawk"><span data-t="OptWindhawk"></span></label>
-              <div class="sub" id="whSub">
-                <label class="chk"><input type="checkbox" id="oSpace" checked><span data-t="OptSpace"></span></label>
-                <!-- HF1: Windhawk is a third-party program: installed only with this tick, never ticked by the app. -->
-                <label class="chk"><input type="checkbox" id="oWhInstall"><span data-t="OptWhInstall"></span></label>
-              </div>
-              <label class="chk"><input type="checkbox" id="oPerf"><span data-t="OptPerf"></span></label>
-              <label class="chk"><input type="checkbox" id="oAI"><span data-t="OptAI"></span></label>
-            </div>
-            <div class="opt-card">
-              <h3 data-t="grpDll">Livello DLL</h3>
-              <label class="chk"><input type="checkbox" id="oDll"><span data-t="OptEP"></span></label>
-              <div class="sub">
-                <label class="chk"><input type="checkbox" id="oAccent"><span data-t="OptAccent"></span></label>
-                <label class="chk"><input type="checkbox" id="oInstant" checked><span data-t="OptInstant"></span></label>
-                <label class="chk"><input type="checkbox" id="oTitle"><span data-t="OptTitle"></span></label>
-                <label class="chk"><input type="checkbox" id="oEverywhere" checked><span data-t="OptEverywhere"></span></label>
-              </div>
+            </div></div>
+            <div class="opt"><h3 data-t="grpTheme">Tema e sfondo</h3><div>
+              <label class="chk"><input type="checkbox" id="oTheme"><span data-o="OptTheme"></span></label>
+              <div class="sub"><select id="oWall" data-ta="wallpaper"></select><label class="chk"><input type="checkbox" id="oPack" checked><span data-o="OptPack"></span></label></div>
+            </div></div>
+            <div class="opt"><h3 data-t="grpIcons">Icone</h3><div>
+              <label class="chk"><input type="checkbox" id="oIcons"><span data-o="OptIcons"></span></label>
+              <div class="sub"><label class="chk"><input type="checkbox" id="oOgdIcons"><span data-o="OptOgdIcons"></span></label>
+                <label class="chk"><input type="checkbox" id="oIconsAll" checked><span data-o="OptIconsAll"></span></label>
+                <label class="inline-sel"><span data-t="IconStyle"></span> <select id="oIconStyle"><option value="Modern" data-t="IconModern"></option><option value="Light" data-t="IconLight"></option><option value="Prisma" data-t="IconPrisma"></option><option value="Metro" data-t="IconMetro"></option><option value="Aurora" data-t="IconAurora"></option><option value="Orizzonte" data-t="IconOrizzonte"></option></select></label></div>
+            </div></div>
+            <div class="opt"><h3 data-t="grpStart">Start e barra</h3><div>
+              <label class="chk"><input type="checkbox" id="oStart"><span data-o="OptStart"></span></label>
+              <label class="chk"><input type="checkbox" id="oWindhawk"><span data-o="OptWindhawk"></span></label>
+              <!-- HF1: Windhawk is a third-party program: installed only with this tick, never ticked by the app. -->
+              <div class="sub" id="whSub"><label class="chk"><input type="checkbox" id="oWhInstall"><span data-o="OptWhInstall"></span></label></div>
+            </div></div>
+            <div class="opt"><h3 data-t="grpExplorer">Esplora file</h3><div>
+              <label class="chk"><input type="checkbox" id="oMenu"><span data-o="OptMenu"></span></label>
+              <label class="chk"><input type="checkbox" id="oSpace" checked><span data-o="OptSpace"></span></label>
+              <label class="chk"><input type="checkbox" id="oDriveBars"><span data-o="OptDriveBars"></span></label>
+              <label class="chk"><input type="checkbox" id="oFast" checked><span data-o="OptFast"></span></label>
+            </div></div>
+            <div class="opt"><h3 data-t="grpExtra">Extra</h3><div>
+              <label class="chk"><input type="checkbox" id="oPerf"><span data-o="OptPerf"></span></label>
+              <label class="chk"><input type="checkbox" id="oAI"><span data-o="OptAI"></span></label>
+            </div></div>
+            <div class="opt"><h3 data-t="grpDll">DLL</h3><div>
+              <label class="chk"><input type="checkbox" id="oDll"><span data-o="OptEP"></span></label>
+              <div class="sub two"><label class="chk"><input type="checkbox" id="oAccent"><span data-o="OptAccent"></span></label><label class="chk"><input type="checkbox" id="oInstant" checked><span data-o="OptInstant"></span></label><label class="chk"><input type="checkbox" id="oTitle"><span data-o="OptTitle"></span></label><label class="chk"><input type="checkbox" id="oEverywhere" checked><span data-o="OptEverywhere"></span></label></div>
               <!-- 22/12/2026 (Luis): themes come from the Windhawk mod; the DLL stays as an option that makes File Explorer lighter. -->
-              <label class="chk"><input type="checkbox" id="oDllRemove"><span data-t="OptDllRemove"></span></label>
+              <label class="chk"><input type="checkbox" id="oDllRemove"><span data-o="OptDllRemove"></span></label>
               <p class="note" id="dllNote"></p>
-            </div>
+            </div></div>
           </div>
-          <label class="chk locked"><input type="checkbox" checked disabled><span data-t="restoreMandatory"></span></label>
-          <div class="patch-actions">
+          <aside class="side">
+            <h2 data-t="doTitle">Applica farà questo</h2>
+            <ul id="doList"></ul>
+            <button class="btn primary act" id="btnApplyPatch" data-t="applyPatch">Applica</button>
+            <button class="btn act" id="btnSkinNow" data-t="skinNow"></button>
             <button class="btn danger act" id="btnRemove" data-t="removeAll">Rimuovi tutto</button>
-            <button class="btn ghost act" id="btnPresetWin10" data-t="PresetWin10">Tema OGD Windows 10</button>
-            <button class="btn primary big act" id="btnApplyPatch" data-t="applyPatch">Applica</button>
-          </div>
+          </aside>
         </section>
 
         <!-- DEBLOATER -->
@@ -184,51 +151,47 @@
 
         <!-- RESTORE -->
         <section class="page" id="page-restore">
-          <div class="page-head">
-            <h2 data-t="restoreTitle">Backup e ripristino</h2>
-            <button class="btn small ghost" id="btnFolder" data-t="openFolder">Apri cartella</button>
-          </div>
-          <p class="muted" data-t="restoreText"></p>
+          <div class="page-head"><h1 data-t="restoreTitle">Backup e ripristino</h1><button class="btn small" id="btnFolder" data-t="openFolder">Apri cartella</button></div>
+          <p class="lead" data-t="restoreText"></p>
           <div id="backups" class="backups"></div>
         </section>
 
         <!-- SETTINGS -->
         <section class="page" id="page-settings">
-          <div class="page-head"><h2 data-t="navSettings">Impostazioni</h2></div>
-          <div class="opts two">
-            <div class="opt-card">
-              <h3 data-t="setLang">Lingua</h3>
-              <div class="seg" id="segLang"><button data-v="it">Italiano</button><button data-v="en">English</button></div>
-              <h3 class="mt" data-t="setTheme">Tema dell'app</h3>
-              <div class="seg" id="segTheme"><button data-v="Light" data-t="themeLight">Chiaro</button><button data-v="Dark" data-t="themeDark">Scuro</button></div>
-            </div>
-            <div class="opt-card">
-              <h3 data-t="about">Informazioni</h3>
-              <p class="muted" id="aboutText"></p>
+          <h1 data-t="navSettings">Impostazioni</h1>
+          <div class="set">
+            <div class="opt"><h3 data-t="setTheme">Tema dell'app</h3><div class="seg segTheme" role="group" data-ta="setTheme"><button data-v="Light" data-ta="themeLight"><span data-t="themeLight">Chiaro</span></button><button data-v="Dark" data-ta="themeDark"><span data-t="themeDark">Scuro</span></button></div></div>
+            <div class="opt"><h3 data-t="setLang">Lingua</h3><div class="seg" id="segLang"><button data-v="it">Italiano</button><button data-v="en">English</button></div></div>
+            <div class="opt"><h3 data-t="about">Informazioni</h3><div>
+              <p class="about" id="aboutText"></p>
               <div class="row-actions">
                 <button class="btn small" id="btnCredits" data-t="credits">Crediti</button>
-                <button class="btn small ghost" id="btnReadme" data-t="readme">Leggimi e liberatoria</button>
+                <button class="btn small" id="btnReadme" data-t="readme">Leggimi e liberatoria</button>
               </div>
-            </div>
+            </div></div>
           </div>
         </section>
-      </main>
+  </main>
 
-      <!-- activity + verbose -->
-      <section class="drawer" id="drawer">
-        <div class="drawer-head">
-          <button class="dtab on" data-d="log" data-t="drawerLog">Attività</button>
-          <button class="dtab" data-d="verbose" data-t="drawerVerbose">Dettagli (verbose)</button>
-          <span class="spacer"></span>
-          <button class="btn small ghost" id="drawerToggle" data-t="drawerHide">Nascondi</button>
-        </div>
-        <div class="drawer-body">
-          <div class="dlog on" id="dLog"></div>
-          <div class="dlog mono" id="dVerbose"></div>
-        </div>
-      </section>
+  <!-- activity + verbose -->
+  <section class="drawer min" id="drawer">
+    <div class="drawer-head">
+      <button class="dtab on" data-d="log" data-t="drawerLog">Attività</button>
+      <button class="dtab" data-d="verbose" data-t="drawerVerbose">Dettagli (verbose)</button>
     </div>
-  </div>
+    <div class="drawer-body">
+      <div class="dlog on" id="dLog"></div>
+      <div class="dlog mono" id="dVerbose"></div>
+    </div>
+  </section>
+  <footer class="foot">
+    <span class="tb-busy hidden" id="tbBusy"><i></i><span data-t="busyNow">Operazione in corso...</span></span>
+    <span class="last" id="lastAct"></span>
+    <span class="spacer"></span>
+    <span id="adminBadge" class="badge"></span>
+    <span class="ver" id="ver">DEV</span>
+    <button class="btn small" id="drawerToggle" data-t="drawerShow">Mostra attività</button>
+  </footer>
 
   <!-- dialogs -->
   <div class="modal hidden" id="modal">

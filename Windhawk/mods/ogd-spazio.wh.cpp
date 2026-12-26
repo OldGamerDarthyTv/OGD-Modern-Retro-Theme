@@ -2,7 +2,7 @@
 // @id              ogd-spazio
 // @name            OGD Spazio del disco nelle cartelle
 // @description     Nelle finestre di Esplora file, in basso a destra: spazio libero del disco che stai guardando, con una barretta colorata
-// @version         2.0.1.8-dev
+// @version         2.0.1.9-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme

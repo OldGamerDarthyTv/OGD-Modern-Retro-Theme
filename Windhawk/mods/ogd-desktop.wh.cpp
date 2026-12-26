@@ -2,7 +2,7 @@
 // @id              ogd-desktop
 // @name            OGD Desktop
 // @description     Orologio #OGD sul desktop con data in italiano, CPU, RAM e spazio dei dischi, in un processo tutto suo
-// @version         2.0.1.8-dev
+// @version         2.0.1.9-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme

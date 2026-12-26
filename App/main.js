@@ -32,7 +32,7 @@ function writePrefs(p) {
 }
 
 let win = null, splash = null, working = 0, closeAsked = false;
-// 1.7.3.0: the full version text (e.g. "2.0.1.8 DEV") comes from the VERSIONE file through Build-All
+// 1.7.3.0: the full version text (e.g. "2.0.1.9 DEV") comes from the VERSIONE file through Build-All
 // (-c.extraMetadata.ogdVersionText); without it, the numeric version of package.json.
 function versionText() {
   try { const t = require('./package.json').ogdVersionText; if (t) return String(t); } catch { /* not fatal */ }
@@ -41,14 +41,14 @@ function versionText() {
 function createWindows() {
   const dark = readPrefs().AppTheme !== 'Light';
   splash = new BrowserWindow({ width: 460, height: 300, frame: false, resizable: false, show: true, alwaysOnTop: true, center: true,
-    backgroundColor: dark ? '#0b0b0f' : '#f4f1ea', skipTaskbar: true, webPreferences: { sandbox: true } });
+    backgroundColor: dark ? '#000000' : '#f5f2ea', skipTaskbar: true, webPreferences: { sandbox: true } });
   splash.loadFile(path.join(__dirname, 'renderer', 'splash.html'), { query: { v: versionText(), t: dark ? 'dark' : 'light' } });
 
   win = new BrowserWindow({
     width: 1280, height: 860, minWidth: 1040, minHeight: 680,
-    frame: false, backgroundColor: dark ? '#0b0b0f' : '#f4f1ea', show: false,
+    frame: false, backgroundColor: dark ? '#0a0a0a' : '#f5f2ea', show: false,
     title: 'OGD Modern Retro Theme',
-    icon: path.join(__dirname, 'renderer', 'assets', 'ogd-logo.png'),
+    icon: path.join(__dirname, 'renderer', 'assets', 'ogd-volto.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -100,7 +100,11 @@ function runEngine(args, forward) {
 const lastEvent = (out, type) => out.split(/\r?\n/).filter((l) => l.startsWith('{')).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((e) => e && e.type === type).pop();
 
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), versionText: versionText(), engine: fs.existsSync(enginePath()), prefs: readPrefs() }));
-ipcMain.handle('prefs:set', (_e, p) => { writePrefs(p); return readPrefs(); });
+ipcMain.handle('prefs:set', (_e, p) => {
+  writePrefs(p);
+  if (p.AppTheme && win && !win.isDestroyed()) win.setBackgroundColor(p.AppTheme === 'Light' ? '#f5f2ea' : '#0a0a0a');
+  return readPrefs();
+});
 // Generic engine call with live events (patch, debloater, measure...).
 ipcMain.handle('engine:run', async (_e, args) => {
   // Reading the state of the PC changes nothing: closing is free meanwhile.

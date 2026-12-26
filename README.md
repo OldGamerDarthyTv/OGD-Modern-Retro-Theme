@@ -7,7 +7,7 @@
 
 Creato da **Luigi Sestili Spurio - #OGD Productions** (OldGamerDarthy) · [oldgamerdarthytv.github.io](https://oldgamerdarthytv.github.io)
 
-> 🚧 **Questa è la DEV (2.0.1.8)**, la versione in lavorazione. Cambia di continuo e può avere errori: **sconsigliata a chi non è esperto**.
+> 🚧 **Questa è la DEV (2.0.1.9)**, la versione in lavorazione. Cambia di continuo e può avere errori: **sconsigliata a chi non è esperto**.
 >
 > ✅ **Vuoi provare l'app? Usa la BETA pubblica**, in [Releases](https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme/releases).
 >

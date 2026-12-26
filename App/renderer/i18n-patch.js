@@ -55,7 +55,7 @@ window.OGD_PATCH_TEXT = {
   "ModeLight": "chiaro",
   "ModeDark": "scuro",
   "ModeMixed": "misto",
-  "OptMenu": "Extra - menu contestuale classico (tasto destro)",
+  "OptMenu": "menu contestuale classico (tasto destro)",
   "BtnDebloat": "#OGD Retro\nDebloater",
   "DebloatMissing": "L'interfaccia #OGD Retro Debloater non è' nel pacchetto (Patch\\App). Crealo con COMPILA-TUTTO.cmd (cartella principale) o installa il setup.",
   "DebloatOpened": "#OGD Retro Debloater aperto.",
@@ -103,7 +103,7 @@ window.OGD_PATCH_TEXT = {
   "WindhawkNotWorking": "Windhawk è installato ma non funziona (incompleto o non parte): reinstallalo da windhawk.net, poi premi di nuovo Applica.",
   "WindhawkMissing": "Windhawk non è installato: parte Windhawk saltata. Per farlo installare dall'app spunta \"Installa Windhawk\", oppure installalo tu da windhawk.net.",
   "WindhawkRemoved": "Tema tolto da Windhawk: impostazioni dei mod e barra rimesse com'erano; OGD Modern Retro Theme tolto se l'aveva messo l'app. Windhawk resta installato.",
-  "OptDriveBars": "Extra - Barra dello spazio sulle icone dei dischi (a ogni grandezza)",
+  "OptDriveBars": "Barra dello spazio sulle icone dei dischi (a ogni grandezza)",
   "BarsName": "Barre dischi",
   "StBarsOn": "attive, misurano lo spazio reale ogni minuto: {0}{1}",
   "StBarsOff": "non attive (Windows mostra la barra solo nella vista Riquadri)",
@@ -115,7 +115,7 @@ window.OGD_PATCH_TEXT = {
   "ExplorerNotStarted": "ATTENZIONE: Esplora risorse non è ripartito. Premi Ctrl+Maiusc+Esc, poi Esegui nuova attività, scrivi explorer e premi Invio, senza spuntare i privilegi di amministratore.",
   "StartNoRuntime": "OGD Start: manca il .NET 11 Desktop Runtime. Installalo con:  winget install Microsoft.DotNet.DesktopRuntime.11",
   "StartNotBuilt": "OGD Start: programma non presente nel pacchetto (Patch\\Start). Compilalo con COMPILA-TUTTO.cmd.",
-  "OptPerf": "Extra - profilo Prestazioni (disattiva widget/Copilot/Recall e cambia lo Start)",
+  "OptPerf": "profilo Prestazioni (disattiva widget/Copilot/Recall e cambia lo Start)",
   "OptRestore": "Crea e verifica un punto di ripristino prima di modificare (obbligatorio)",
   "OptStyle": "Tema finestre Windows 10 (in sviluppo):",
   "StyleNone": "Lascia com'è",
@@ -257,7 +257,7 @@ window.OGD_PATCH_TEXT = {
   "ModeLight": "light",
   "ModeDark": "dark",
   "ModeMixed": "mixed",
-  "OptMenu": "Extra - classic context menu (right-click)",
+  "OptMenu": "classic context menu (right-click)",
   "BtnDebloat": "#OGD Retro\nDebloater",
   "DebloatMissing": "The #OGD Retro Debloater interface is not in the package (Patch\\App). Build it with COMPILA-TUTTO.cmd (main folder) or install the setup.",
   "DebloatOpened": "#OGD Retro Debloater opened.",
@@ -305,7 +305,7 @@ window.OGD_PATCH_TEXT = {
   "WindhawkNotWorking": "Windhawk is installed but not working (incomplete or does not start): reinstall it from windhawk.net, then press Apply again.",
   "WindhawkMissing": "Windhawk is not installed: Windhawk part skipped. To have the app install it tick \"Install Windhawk\", or install it yourself from windhawk.net.",
   "WindhawkRemoved": "Theme removed from Windhawk: mod settings and taskbar put back as they were; OGD Modern Retro Theme removed if the app had added it. Windhawk stays installed.",
-  "OptDriveBars": "Extra - Space bar on the drive icons (at any size)",
+  "OptDriveBars": "Space bar on the drive icons (at any size)",
   "BarsName": "Drive bars",
   "StBarsOn": "on, measuring the real space every minute: {0}{1}",
   "StBarsOff": "off (Windows shows the bar only in the Tiles view)",
@@ -317,7 +317,7 @@ window.OGD_PATCH_TEXT = {
   "ExplorerNotStarted": "WARNING: File Explorer did not restart. Press Ctrl+Shift+Esc, then Run new task, type explorer and press Enter, without ticking administrator privileges.",
   "StartNoRuntime": "OGD Start: the .NET 11 Desktop Runtime is missing. Install it with:  winget install Microsoft.DotNet.DesktopRuntime.11",
   "StartNotBuilt": "OGD Start: program not in the package (Patch\\Start). Build it with COMPILA-TUTTO.cmd.",
-  "OptPerf": "Extra - performance profile (turns off Widgets/Copilot/Recall, changes Start)",
+  "OptPerf": "performance profile (turns off Widgets/Copilot/Recall, changes Start)",
   "OptRestore": "Create and verify a restore point before any change (mandatory)",
   "OptStyle": "Windows 10 window theme (in development):",
   "StyleNone": "Keep as is",
@@ -407,3 +407,8 @@ window.OGD_PATCH_TEXT = {
   "AeroLegacyRemoved": "Leftovers of Aero Lite (a feature of versions 1.7.1.x - 1.7.2.1, now removed) cleaned up: transparency and taskbar as before."
  }
 };
+// 2.0.1.9: new layout
+Object.assign(window.OGD_PATCH_TEXT.it, {"HeadOn":"Il tema {0} è attivo","HeadOff":"Nessun tema attivo","HeadFine":", tutto a posto","HeadLook1":", 1 cosa da guardare","HeadLook":", {0} cose da guardare","GoFix":"Vai a Patch","DoRestore":"Punto di ripristino di Windows","DoSkin":"Tema {0}","DoFlat":"Aspetto piatto","DoTheme":"Colori e sfondo: {0}","DoIcons":"Icone OGD: {0}","DoStart":"OGD Start","DoSpace":"Spazio libero nelle finestre","DoSpaceOff":"Spazio libero nelle finestre: spento","DoMenu":"Menu classico del tasto destro","DoMenuOff":"Menu classico del mod OGD: spento","DoFast":"Viste delle cartelle azzerate","DoPerf":"Profilo Prestazioni","DoAI":"Widget e Recall disinstallati","DoDll":"DLL facoltativa","DoDllRemove":"DLL tolta da Windows","DoEnd":"Alla fine Esplora risorse si riavvia.","DoNothing":"Niente, per ora: spunta almeno una voce."});
+Object.assign(window.OGD_PATCH_TEXT.en, {"HeadOn":"The {0} theme is on","HeadOff":"No theme is on","HeadFine":", all good","HeadLook1":", 1 thing to look at","HeadLook":", {0} things to look at","GoFix":"Go to Patch","DoRestore":"Windows restore point","DoSkin":"{0} theme","DoFlat":"Flat look","DoTheme":"Colours and wallpaper: {0}","DoIcons":"OGD icons: {0}","DoStart":"OGD Start","DoSpace":"Free space in the windows","DoSpaceOff":"Free space in the windows: off","DoMenu":"Classic right-click menu","DoMenuOff":"Classic menu of the OGD mod: off","DoFast":"Folder views reset","DoPerf":"Performance profile","DoAI":"Widgets and Recall uninstalled","DoDll":"Optional DLL","DoDllRemove":"DLL removed from Windows","DoEnd":"File Explorer restarts at the end.","DoNothing":"Nothing yet: tick at least one item."});
+Object.assign(window.OGD_PATCH_TEXT.it, {"grpSkin":"Scegli il tema","StWhOn":"mod OGD acceso, tema applicato","StWhOff":"mod OGD spento, tema non applicato"});
+Object.assign(window.OGD_PATCH_TEXT.en, {"grpSkin":"Pick the theme","StWhOn":"OGD mod on, theme applied","StWhOff":"OGD mod off, theme not applied"});

@@ -90,3 +90,6 @@ window.OGD_TEXT = {
     demo: 'Preview (sample data)',
   },
 };
+// 2.0.1.9: new layout
+Object.assign(window.OGD_TEXT.it, {"navDebloatShort":"Debloater","grpStart":"Start e barra","doTitle":"Applica farà questo","winMin":"Riduci","winMax":"Ingrandisci","goPatch":"Cambia il tema","goDebloat":"Alleggerisci Windows","drawerHide":"Nascondi attività","drawerShow":"Mostra attività","grpDll":"DLL facoltativa"});
+Object.assign(window.OGD_TEXT.en, {"navDebloatShort":"Debloater","grpStart":"Start and taskbar","doTitle":"Apply will do this","winMin":"Minimise","winMax":"Maximise","goPatch":"Change the theme","goDebloat":"Make Windows lighter","drawerHide":"Hide activity","drawerShow":"Show activity","grpDll":"Optional DLL"});
