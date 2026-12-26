@@ -1,4 +1,4 @@
-# Pacchetto mod OGD per Windhawk (2.0.1.5 DEV)
+# Pacchetto mod OGD per Windhawk (2.0.1.7 DEV)
 
 Versioni #OGD di mod di Windhawk scelti da Luis: non copie, ma mod nostri con le nostre funzioni, i colori #OGD e le impostazioni in italiano. Gli autori dei mod da cui partiamo sono citati in ogni file (licenze MIT o GPL-3.0, compatibili con RetroShell, GPL-3.0-or-later).
 

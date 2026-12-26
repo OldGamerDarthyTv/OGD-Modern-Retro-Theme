@@ -18,7 +18,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.1.5 DEV'
+$version = '2.0.1.7 DEV'
 $stateFile = Join-Path $env:ProgramData 'OGD\RetroShell\RecallWidgets\original-state.json'
 $widgetsName = 'MicrosoftWindows.Client.WebExperience'
 $widgetsStoreId = '9MSSGKG348SP'

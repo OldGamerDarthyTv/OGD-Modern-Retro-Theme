@@ -23,4 +23,7 @@
     <SatelliteResourceLanguages>it;en</SatelliteResourceLanguages>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="..\..\App\renderer\assets\ogd-logo.png" Link="ogd-logo.png" />
+  </ItemGroup>
 </Project>

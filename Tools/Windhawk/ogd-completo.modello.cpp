@@ -2,14 +2,14 @@
 // @id              ogd-completo
 // @name            OGD Modern Retro Theme
 // @description     Il tema #OGD per Windows 11 in un mod solo: quattro temi (Windows 10, 8, 7 e XP) per barra, Start e finestre, menu classico, orologio sul desktop, dischi e volume #OGD
-// @version         2.0.1.5-dev
+// @version         2.0.1.7-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
 // @include         dwm.exe
 // @include         explorer.exe
 // @architecture    x86-64
-// @compilerOptions -lgdi32 -luser32 -lshell32 -lgdiplus -ladvapi32 -lole32 -loleaut32 -lruntimeobject -ldwmapi -luuid
+// @compilerOptions -lgdi32 -luser32 -lshell32 -lgdiplus -ladvapi32 -lole32 -loleaut32 -lruntimeobject -ldwmapi -luuid -lcomctl32
 // @license         GPL-3.0-or-later
 // ==/WindhawkMod==
 
@@ -42,7 +42,7 @@ ogni cosa torna com'era.
 | Barra | explorer.exe, solo il processo della barra | CPU, RAM e spazio dei dischi sulla barra (spenta di partenza) |
 | Orologio sul desktop | explorer.exe, solo il processo della barra | Ora, data in italiano, CPU, RAM e spazio dei dischi |
 | Volume | explorer.exe, solo il processo della barra | Icona del volume a quadrante: rotellina, clic = mixer, clic destro = muto |
-| Stile | explorer.exe, solo il processo della barra | Barra e pulsante Start nel tema scelto, logo #OGD, Start che apre OGD Start |
+| Stile | explorer.exe, solo il processo della barra | Barra e pulsante Start nel tema scelto, Start che apre OGD Start (anche con la barra di ExplorerPatcher) |
 | Menu ed Esplora file | explorer.exe | Finestre, dialoghi e menu piatti; menu contestuale classico; barra multifunzione |
 | Spazio nelle cartelle | explorer.exe | In basso a destra in ogni finestra: spazio libero del disco che stai guardando, con barretta colorata |
 
@@ -136,8 +136,6 @@ Con il tema Windows 10:
 - pulsanti della barra con l'evidenziazione **quadrata** che riempie il
   pulsante; menu e suggerimenti con angoli squadrati;
 - la lineetta sotto i programmi aperti **piatta e sottile**, larga come il pulsante;
-- sul pulsante Start il **logo #OGD** al posto di quello di Windows (quando
-  OGD Modern Retro Theme ha messo il logo al suo posto; senza, il pulsante resta com'è);
 - **il pulsante Start apre OGD Start** (lo Start #OGD in stile Windows 10 di
   OGD Modern Retro Theme). Il clic destro (menu Win+X) resta di Windows. Con
   l'interruttore in fondo a OGD Start scegli quale Start aprire; **Maiusc+clic**
@@ -184,7 +182,7 @@ OGD Modern Retro Theme li spegne da sola quando applichi il tema.
 ## Funziona al meglio con l'app OGD Modern Retro Theme installata
 Questo mod è una parte del tema #OGD. Da solo cambia finestre, barra, orologio,
 dischi e volume; il tema completo (icone #OGD, sfondi #OGD, tema piatto,
-**OGD Start**, logo #OGD sul pulsante Start, barre dello spazio sulle icone dei
+**OGD Start**, Proprietà del computer con il logo #OGD, barre dello spazio sulle icone dei
 dischi, Esplora file in stile Windows 10) si ha solo con **tutta l'app
 OGD Modern Retro Theme installata**, cioè con il suo **setup**. L'app installa e accende
 anche questo mod da sola, se Windhawk c'è (e installa Windhawk solo se glielo

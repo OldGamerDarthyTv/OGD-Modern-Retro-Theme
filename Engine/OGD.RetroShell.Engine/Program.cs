@@ -147,7 +147,18 @@ namespace OGD.RetroShell.Engine
                 if (!groups.Contains((string)it["group"])) Bad(id + ": gruppo sconosciuto");
                 foreach (var p in it["profiles"].AsArray()) if (!profiles.Contains((string)p)) Bad(id + ": profilo sconosciuto " + p);
                 if (it["title"]?["it"] == null || it["title"]?["en"] == null) Bad(id + ": titolo mancante");
-                foreach (JsonObject a in it["actions"].AsArray())
+                if (it["choices"] is JsonArray cs)
+                {
+                    var cid = cs.Select(c => (string)c["id"]).ToList();
+                    if (it["actions"] != null) Bad(id + ": tendina e azioni insieme");
+                    if (cid.Count < 2 || cid.Distinct().Count() != cid.Count || cid.Any(c => c.IndexOfAny(new[] { ',', '=', ' ' }) >= 0)) Bad(id + ": scelte non valide");
+                    if (!cid.Contains((string)it["default"]) || (it["recommended"] != null && !cid.Contains((string)it["recommended"]))) Bad(id + ": scelta di partenza sconosciuta");
+                    if (Debloater.Acts(it).Any(a => (string)a["type"] != "reg")) Bad(id + ": una tendina cambia solo valori di registro");
+                    if (cs.Any(c => c["it"] == null || c["en"] == null)) Bad(id + ": nome di una scelta mancante");
+                }
+                else if (it["actions"] == null) Bad(id + ": senza azioni");
+                if ((string)it["group"] == "app" && (string)it["vendor"] == "produttore" && it["profiles"].AsArray().Count > 0) Bad(id + ": app del produttore in un profilo");
+                foreach (JsonObject a in Debloater.Acts(it))
                 {
                     switch ((string)a["type"])
                     {

@@ -7,10 +7,10 @@
 
 #define AppName "OGD Modern Retro Theme"
 #ifndef AppVersion
-  #define AppVersion "2.0.1.5"
+  #define AppVersion "2.0.1.7"
 #endif
 #ifndef AppVerText
-  #define AppVerText "2.0.1.5 DEV"
+  #define AppVerText "2.0.1.7 DEV"
 #endif
 #define Publisher "#OGD Productions"
 #ifndef IncludeMicrosoftAssets
@@ -122,6 +122,7 @@ Source: "{#SourceRoot}\Patch\*"; DestDir: "{app}"; Flags: recursesubdirs createa
 Source: "{#SourceRoot}\Patch\Assets\OGD-Wallpapers-4K\*"; DestDir: "{app}\Assets\OGD-Wallpapers-4K"; Tasks: wall4k; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#SourceRoot}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceRoot}\Docs\CHANGELOG-{#AppVersion}.md"; DestDir: "{app}\Docs"; Flags: ignoreversion
+Source: "{#SourceRoot}\Docs\LICENZE-TERZE-PARTI.md"; DestDir: "{app}\Docs"; Flags: ignoreversion
 Source: "setup.ico"; DestDir: "{app}"; DestName: "OGD-RetroShell.ico"; Flags: ignoreversion
 
 [Icons]
@@ -137,7 +138,7 @@ Filename: "{code:WingetPath}"; Parameters: "install --id RamenSoftware.Windhawk 
 Filename: "{app}\App\OGD-Modern-Retro-Theme.exe"; WorkingDir: "{app}\App"; Description: "{cm:RunApp}"; Flags: postinstall nowait skipifsilent shellexec
 
 [InstallDelete]
-; The folder of 1.6.x and the old launcher go away. The one of 1.7.0.0-2.0.1.5 (OGD PRODUCTIONS\OGD RetroShell) has already been renamed to {app}.
+; The folder of 1.6.x and the old launcher go away. The one of 1.7.0.0-2.0.1.7 (OGD PRODUCTIONS\OGD RetroShell) has already been renamed to {app}.
 Type: filesandordirs; Name: "{autopf}\OGD RetroShell"
 ; 2.0.0.8: every setup first deletes the program files of ANY earlier version, so nothing old is left behind.
 ; Kept on purpose: Assets\OGD-Wallpapers, OGD-Wallpapers-4K, OGD-Themes-Pack, OGD-Sfondi-Temi and Win10 (the desktop wallpaper in use

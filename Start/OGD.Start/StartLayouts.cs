@@ -345,6 +345,7 @@ namespace OGD.Start
             Link("Cartelle\\Download.ico", "Download", () => Run("explorer.exe", "shell:Downloads"), true);
             sp.Children.Add(Line(th.SideText, 0.3));
             Link("Dispositivi\\Questo-PC.ico", icons ? L.T("Risorse del computer", "My Computer") : "Computer", () => Run("explorer.exe", "shell:MyComputerFolder"), true);
+            Link("Pannello\\Sistema.ico", L.T("Proprietà del computer", "Computer properties"), () => Run(Environment.ProcessPath, "--proprieta"));
             sp.Children.Add(Line(th.SideText, 0.3));
             Link("Comandi\\Pannello-di-controllo.ico", L.T("Pannello di controllo", "Control Panel"), () => Run("control.exe", ""));
             Link("Dispositivi\\Stampante.ico", L.T("Dispositivi e stampanti", "Devices and Printers"), () => Open("ms-settings:printers"));

@@ -5,11 +5,12 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const api = window.ogd || null;   // null = preview in a normal browser (sample data)
-  let lang = 'it', theme = 'Dark', version = '2.0.1.5 DEV';
+  let lang = 'it', theme = 'Dark', version = '2.0.1.7 DEV';
   let T = window.OGD_TEXT.it, P = window.OGD_PATCH_TEXT.it;
   let state = null;          // patch state from the engine
-  let cat = null, group = 'app', profile = null;   // debloater
+  let cat = null, step = 0, profile = null;   // debloater: 0 apps, 1 changes, 2 summary
   const selected = new Set();
+  const picked = new Map();   // drop-down items: id -> choice, only when it is not the one in use
   let handler = null;
 
   // ---------------------------------------------------------------- texts
@@ -290,14 +291,36 @@
   });
 
   // ================================================================= RETRO DEBLOATER
+  // 2.0.1.7: three steps (apps, changes in cards, summary), like the tools the user knows.
   const items = () => (cat ? cat.items : []);
+  const byId = (id) => items().find((i) => i.id === id);
   const usable = (it) => it.available !== false;
+  const choiceOf = (it, id) => (it.choices || []).find((c) => c.id === id);
+  const tokens = () => [...selected].map((id) => (picked.has(id) ? id + '=' + picked.get(id) : id));
+  const clearPicks = () => { selected.clear(); picked.clear(); };
+  function choose(it, choice) {   // drop-down: going back to what is in use takes the item away
+    if (!choice || choice === it.choice) { selected.delete(it.id); picked.delete(it.id); } else { selected.add(it.id); picked.set(it.id, choice); }
+  }
   async function loadDebloat() {
     $('#items').innerHTML = `<div class="loading">${esc(t('loading'))}</div>`;
     const r = api ? await api.get(['stato'], 'json') : { ok: true, data: await demoCatalog() };
     if (!r.ok) { $('#items').innerHTML = `<div class="loading">${esc(t('engineMissing'))}<br><small>${esc(r.error)}</small></div>`; return; }
     cat = r.data;
-    renderProfiles(); renderTabs(); renderItems(); renderBackups();
+    // What was ticked before may be done or gone by now.
+    for (const id of [...selected]) { const it = byId(id); if (!it || !usable(it) || it.applied) { selected.delete(id); picked.delete(id); } else if (it.choices) choose(it, picked.get(id)); }
+    renderDebloat(); renderBackups();
+  }
+  function renderDebloat() { if (!cat) return; renderWizard(); renderProfiles(); renderItems(); }
+  function goStep(n) { step = Math.max(0, Math.min(2, n)); $('#filter').value = ''; renderDebloat(); $('#page-debloat').scrollIntoView({ block: 'start' }); }
+  function renderWizard() {
+    const n = [0, 0]; for (const id of selected) { const it = byId(id); if (it) n[it.group === 'app' ? 0 : 1]++; }
+    $('#wiz').innerHTML = [t('stepApps'), t('stepTweaks'), t('stepSummary')].map((x, i) => `<li><button class="wstep ${i === step ? 'on' : ''}" data-s="${i}"${i === step ? ' aria-current="step"' : ''}>
+      <i>${i + 1}</i><span>${esc(x)}</span>${i < 2 && n[i] ? `<small>${n[i]}</small>` : ''}</button></li>`).join('');
+    $$('.wstep').forEach((b) => b.addEventListener('click', () => goStep(+b.dataset.s)));
+    $('#dbPick').classList.toggle('hidden', step === 2); $('#lblAbsent').classList.toggle('hidden', step !== 0);
+    $('#dbBack').classList.toggle('hidden', step === 0); $('#dbNext').classList.toggle('hidden', step === 2);
+    $('#btnApply').classList.toggle('hidden', step !== 2); $('#lblRestore').classList.toggle('hidden', step !== 2); $('#btnExport').classList.toggle('hidden', step !== 2);
+    $('#selCount').textContent = selected.size;
   }
   function renderProfiles() {
     $('#profiles').innerHTML = cat.profiles.map((x) => `<button class="profile ${profile === x.id ? 'on' : ''}" data-p="${x.id}">
@@ -305,36 +328,27 @@
     $$('.profile').forEach((b) => b.addEventListener('click', () => pickProfile(b.dataset.p)));
   }
   function pickProfile(id) {
-    profile = id; selected.clear();
+    profile = id; clearPicks();
     let done = 0, na = 0, user = 0;
     for (const it of items()) {
       if (!it.profiles.includes(id)) continue;
       if (!usable(it)) { na++; continue; }
+      if (it.choices) { if (it.choice === it.recommended) done++; else choose(it, it.recommended); continue; }
       if (it.applied) { done++; continue; }
       if (it.group === 'app' && it.appState !== 'preinstallata') { user++; continue; }   // never apps the user installed
       selected.add(it.id);
     }
-    // 1.7.1.0: always say what the profile did, and show the first tab that has ticked items.
+    // 1.7.1.0: always say what the profile did.
     const pr = cat.profiles.find((x) => x.id === id); const name = pr ? (lang === 'it' ? pr.it : pr.en) : id;
-    const first = cat.groups.find((g) => items().some((i) => i.group === g.id && selected.has(i.id)));
-    if (first) group = first.id;
     const info = (selected.size ? t('profPicked', { p: name, n: selected.size, done, na }) : t('profNone', { p: name, done, na })) + (user ? t('profUserApps', { u: user }) : '');
     const el = $('#profileInfo'); el.textContent = info; el.classList.remove('hidden'); el.classList.toggle('none', !selected.size);
-    renderProfiles(); renderTabs(); renderItems();
+    renderDebloat();
     if (!selected.size) notify(info);
   }
-  function renderTabs() {
-    $('#tabs').innerHTML = cat.groups.map((g) => {
-      const n = items().filter((i) => i.group === g.id && selected.has(i.id)).length;
-      return `<button class="tab ${group === g.id ? 'on' : ''}" data-g="${g.id}">${esc(lang === 'it' ? g.it : g.en)}${n ? `<small>${n}</small>` : ''}</button>`;
-    }).join('');
-    $$('.tab').forEach((b) => b.addEventListener('click', () => { group = b.dataset.g; renderTabs(); renderItems(); }));
-    $('#selCount').textContent = selected.size;
-  }
-  function tags(it) {
+  function tags(it, summary) {
     const out = [];
     if (it.group === 'app') {
-      if (it.appState === 'preinstallata') out.push(`<span class="tag">${esc(t('preinstalled'))}</span>`);
+      if (it.appState === 'preinstallata') summary || out.push(`<span class="tag">${esc(t('preinstalled'))}</span>`);
       else if (it.appState === 'utente') out.push(`<span class="tag prot">${esc(t('userApp'))}</span>`);
       else if (it.appState === 'protetta') out.push(`<span class="tag prot">${esc(t('protectedB'))}</span>`);
       else out.push(`<span class="tag">${esc(t('notPresent'))}</span>`);
@@ -344,24 +358,91 @@
     if (it.risk === 'medio') out.push(`<span class="tag mid">${esc(t('riskMid'))}</span>`);
     return out.join('');
   }
+  function row(it) {
+    const title = esc(L(it.title)), desc = esc(L(it.desc));
+    if (it.choices) {
+      const now = choiceOf(it, it.choice), val = picked.get(it.id) || it.choice || '';
+      const opts = (now ? '' : `<option value="">${esc(t('choiceCustom'))}</option>`) + it.choices.map((c) => `<option value="${esc(c.id)}"${c.id === val ? ' selected' : ''}>${esc(L(c))}${c.id === it.choice ? esc(t('choiceNow')) : ''}</option>`).join('');
+      return `<label class="pickrow ${selected.has(it.id) ? 'sel' : ''} ${usable(it) ? '' : 'off'}"><span class="t">${title}</span><select data-id="${esc(it.id)}"${usable(it) ? '' : ' disabled'}>${opts}</select><span class="d">${desc}</span></label>`;
+    }
+    const fixed = !usable(it) || it.applied;
+    return `<label class="ckrow ${selected.has(it.id) ? 'sel' : ''} ${usable(it) ? '' : 'off'} ${it.applied ? 'done' : ''}" title="${desc}"><input type="checkbox" data-id="${esc(it.id)}"${selected.has(it.id) || (it.applied && usable(it)) ? ' checked' : ''}${fixed ? ' disabled' : ''}>
+      <span class="tx"><span class="t">${title}</span>${it.group === 'servizi' ? '' : `<span class="d">${desc}</span>`}</span><span class="tags">${tags(it)}</span></label>`;
+  }
   function renderItems() {
+    if (step === 2) { renderSummary(); return; }
     const q = $('#filter').value.trim().toLowerCase();
-    const list = items().filter((i) => i.group === group).filter((i) => !q || (L(i.title) + ' ' + L(i.desc)).toLowerCase().includes(q))
-      .sort((a, b) => (usable(b) - usable(a)) || L(a.title).localeCompare(L(b.title)));
-    $('#items').innerHTML = list.map((it) => `<div class="item ${selected.has(it.id) ? 'sel' : ''} ${usable(it) ? '' : 'off'}" data-id="${esc(it.id)}">
-      <div class="box"></div><div><div class="t">${esc(L(it.title))}</div><div class="d">${esc(L(it.desc))}</div></div><div class="tags">${tags(it)}</div></div>`).join('') || '<div class="loading">—</div>';
-    $$('.item').forEach((e) => e.addEventListener('click', () => {
-      const it = items().find((i) => i.id === e.dataset.id);
-      if (!it || !usable(it)) return;
-      if (selected.has(it.id)) selected.delete(it.id); else selected.add(it.id);
-      e.classList.toggle('sel'); renderTabs();
+    const hit = (i) => !q || (L(i.title) + ' ' + L(i.desc) + ' ' + (i.choices || []).map(L).join(' ')).toLowerCase().includes(q);
+    const card = (name, note, list, all) => (list.length ? `<section class="dbcard"><header><h3>${esc(name)}</h3>${all ? `<button class="link" data-all="${esc(all)}">${esc(t('selectAll'))}</button>` : ''}</header>${note ? `<p class="cnote">${esc(note)}</p>` : ''}${list.map(row).join('')}</section>` : '');
+    const order = (a, b) => (usable(b) - usable(a)) || L(a.title).localeCompare(L(b.title));
+    let html;
+    if (step === 0) {
+      const absent = $('#chkAbsent').checked;
+      const list = items().filter((i) => i.group === 'app' && hit(i) && (absent || usable(i))).sort(order);
+      html = ['microsoft', 'terzi', 'produttore'].map((v) => card(t('vendor_' + v), t('vendorNote_' + v), list.filter((i) => i.vendor === v), v === 'produttore' ? '' : v)).join('');
+      if (html) html = `<p class="muted stepnote">${esc(t('appsNote'))}</p><div class="dbcards apps">${html}</div>`;
+      else html = `<div class="loading">${esc(t(q ? 'noHits' : 'noApps'))}</div>`;
+    } else {
+      html = cat.groups.filter((g) => g.id !== 'app').map((g) => card(lang === 'it' ? g.it : g.en, '', items().filter((i) => i.group === g.id && hit(i))
+        .sort((a, b) => (!!b.choices - !!a.choices) || order(a, b)), '')).join('');
+      html = html ? `<div class="dbcards">${html}</div>` : `<div class="loading">${esc(t('noHits'))}</div>`;
+    }
+    $('#items').innerHTML = html;
+    $$('#items input[data-id]').forEach((e) => e.addEventListener('change', () => {
+      if (e.checked) selected.add(e.dataset.id); else selected.delete(e.dataset.id);
+      e.closest('.ckrow').classList.toggle('sel', e.checked); renderWizard();
     }));
-    $('#selCount').textContent = selected.size;
+    $$('#items select[data-id]').forEach((e) => e.addEventListener('change', () => {
+      choose(byId(e.dataset.id), e.value); e.closest('.pickrow').classList.toggle('sel', selected.has(e.dataset.id)); renderWizard();
+    }));
+    $$('#items [data-all]').forEach((e) => e.addEventListener('click', () => {
+      items().filter((i) => i.group === 'app' && i.vendor === e.dataset.all && usable(i) && hit(i)).forEach((i) => selected.add(i.id)); renderWizard(); renderItems();
+    }));
+  }
+  function renderSummary() {
+    const box = $('#items');
+    if (!selected.size) { box.innerHTML = `<div class="loading">${esc(t('sumEmpty'))}</div>`; return; }
+    const list = [...selected].map(byId).filter(Boolean), care = list.filter((i) => i.risk === 'medio').length, mine = list.filter((i) => i.appState === 'utente').length;
+    box.innerHTML = `<h2>${esc(t('sumTitle'))}</h2><p class="muted stepnote">${esc(t('sumText'))}</p>`
+      + (care || mine ? `<p class="profile-info">${esc([care ? t('sumCare', { n: care }) : '', mine ? t('sumMine', { n: mine }) : ''].filter(Boolean).join(' '))}</p>` : '')
+      + '<div class="dbcards">' + cat.groups.map((g) => {
+        const l = list.filter((i) => i.group === g.id); if (!l.length) return '';
+        return `<section class="dbcard"><header><h3>${esc(g.id === 'app' ? t('sumApps') : lang === 'it' ? g.it : g.en)}</h3><small>${l.length}</small></header>` + l.map((i) => `<div class="sumrow"><span class="tx"><span class="t">${esc(L(i.title))}</span>${i.choices
+          ? `<span class="d">${esc((choiceOf(i, i.choice) ? L(choiceOf(i, i.choice)) : t('choiceCustom')) + ' → ' + L(choiceOf(i, picked.get(i.id))))}</span>` : ''}</span><span class="tags">${tags(i, true)}</span>
+          <button class="link" data-rm="${esc(i.id)}" aria-label="${esc(t('sumRemove') + ' ' + L(i.title))}">${esc(t('sumRemove'))}</button></div>`).join('') + '</section>';
+      }).join('') + '</div>';
+    $$('#items [data-rm]').forEach((e) => e.addEventListener('click', () => { selected.delete(e.dataset.rm); picked.delete(e.dataset.rm); renderWizard(); renderSummary(); }));
   }
   $('#filter').addEventListener('input', renderItems);
-  $('#selAll').addEventListener('click', () => { items().filter((i) => i.group === group && usable(i) && !i.applied).forEach((i) => selected.add(i.id)); renderTabs(); renderItems(); });
-  $('#selNone').addEventListener('click', () => { items().filter((i) => i.group === group).forEach((i) => selected.delete(i.id)); renderTabs(); renderItems(); });
+  $('#chkAbsent').addEventListener('change', renderItems);
+  $('#selNone').addEventListener('click', () => { clearPicks(); profile = null; $('#profileInfo').classList.add('hidden'); renderDebloat(); });
   $('#btnRefresh').addEventListener('click', loadDebloat);
+  $('#dbBack').addEventListener('click', () => goStep(step - 1));
+  $('#dbNext').addEventListener('click', () => goStep(step + 1));
+  $('#btnExport').addEventListener('click', async () => {
+    if (!selected.size) { await notify(t('nothing')); return; }
+    const r = api ? await api.saveChoices(JSON.stringify({ app: 'OGD Retro Debloater', version, voci: tokens() }, null, 1)) : { canceled: true };
+    if (r.ok) await notify(t('exported', { f: r.file })); else if (!r.canceled) await notify(t('fileError') + ' ' + r.error);
+  });
+  // A file may come from another PC: only known items, only where they make sense, and nothing starts by itself.
+  function importChoices(text) {
+    let list; try { list = JSON.parse(String(text).replace(/^\uFEFF/, '')).voci; } catch { list = null; }
+    if (!Array.isArray(list)) return null;
+    clearPicks(); profile = null; let skipped = 0;
+    for (const tok of list) {
+      const [id, c] = String(tok).split('='); const it = byId(id);
+      if (!it || !usable(it) || it.applied || (it.choices && !choiceOf(it, c))) { skipped++; continue; }
+      if (it.choices) { choose(it, c); if (!selected.has(id)) skipped++; } else selected.add(id);
+    }
+    return { n: selected.size, skipped };
+  }
+  $('#btnImport').addEventListener('click', async () => {
+    const r = api ? await api.loadChoices() : { canceled: true };
+    if (r.canceled) return;
+    const got = r.ok && cat ? importChoices(r.text) : null;
+    if (!got) { await notify(t('fileError') + ' ' + (r.error || t('fileWrong'))); return; }
+    $('#profileInfo').classList.add('hidden'); goStep(2); await notify(t('imported', got));
+  });
 
   // progress dialog
   let total = 0, count = 0;
@@ -405,10 +486,10 @@
     const rp = $('#chkRestore').checked;
     if (!(await confirm(t('confirmApply', { n: selected.size, rp: rp ? t('rpYes') : t('rpNo') })))) return;
     openProgress(t('applying'), selected.size);
-    const ids = [...selected];
-    selected.clear(); profile = null; $('#profileInfo').classList.add('hidden'); renderProfiles(); renderTabs(); renderItems();
+    const ids = tokens();
+    clearPicks(); profile = null; step = 0; $('#profileInfo').classList.add('hidden'); renderDebloat();
     if (api) { const args = ['applica', '--voci', ids.join(',')]; if (!rp) args.push('--senza-ripristino'); await runEngine(args, debloatEvent); }
-    else demoRun(ids);
+    else demoRun(ids.map((x) => x.split('=')[0]));
   });
 
   function renderBackups() {
@@ -430,7 +511,7 @@
   async function setLang(l) {
     lang = l; T = window.OGD_TEXT[l]; P = window.OGD_PATCH_TEXT[l]; applyTexts();
     if (state) renderState();
-    if (cat) { renderProfiles(); renderTabs(); renderItems(); renderBackups(); }
+    if (cat) { renderDebloat(); renderBackups(); }
     if (api) await api.setPrefs({ Language: l });
   }
   async function setTheme(th) { theme = th; document.documentElement.dataset.theme = th === 'Light' ? 'light' : 'dark'; applyTexts(); if (api) await api.setPrefs({ AppTheme: th }); }
@@ -456,7 +537,7 @@
       it ? '  Logo #OGD, sfondi Onde, Aurora, Orizzonte: originali #OGD Productions' : '  #OGD logo, Onde, Aurora, Orizzonte wallpapers: #OGD Productions originals',
       it ? '  Icone "Windows 10 modernizzato" e sfondi dell\'OGD Themes Pack, icone e sfondi dei temi (Prisma, Metro, Aurora, Orizzonte): generati con ChatGPT (OpenAI) per #OGD Productions' : '  "Modernized Windows 10" icons and OGD Themes Pack and 4K pack wallpapers, theme icons and wallpapers (Prisma, Metro, Aurora, Orizzonte): generated with ChatGPT (OpenAI) for #OGD Productions', '',
       it ? 'RIFERIMENTI E RINGRAZIAMENTI' : 'REFERENCES AND THANKS',
-      it ? '  ExplorerPatcher di valinet (GPL-2.0) e Win11Debloat di Raphire (MIT): studiati come riferimento, nessun codice copiato' : '  ExplorerPatcher by valinet (GPL-2.0) and Win11Debloat by Raphire (MIT): studied as references, no code copied',
+      it ? '  ExplorerPatcher di valinet (GPL-2.0) e Win11Debloat di Raphire (MIT): studiati come riferimento. Da Win11Debloat vengono parte dell\'elenco delle voci del Debloater e le descrizioni delle app (Copyright (c) 2020 Raphire, licenza MIT in Docs/LICENZE-TERZE-PARTI.md)' : '  ExplorerPatcher by valinet (GPL-2.0) and Win11Debloat by Raphire (MIT): studied as references. Part of the list of Debloater items and the app descriptions come from Win11Debloat (Copyright (c) 2020 Raphire, MIT license in Docs/LICENZE-TERZE-PARTI.md)',
       it ? '  Documentazione ufficiale Microsoft' : '  Official Microsoft documentation',
       it ? '  A chi prova le versioni DEV e BETA e segnala i problemi' : '  Everyone testing the DEV and BETA versions and reporting problems', '',
       it ? 'LICENZA' : 'LICENSE',
@@ -491,7 +572,8 @@
     const c = await (await fetch('../../Engine/catalogo-debloater.json')).json();
     c.admin = true;
     c.items.forEach((it, i) => {
-      if (it.group === 'app') { it.appState = ['preinstallata', 'preinstallata', 'utente', 'assente'][i % 4]; it.available = it.appState !== 'assente'; }
+      if (it.choices) { it.choice = i % 3 ? it.default : null; it.available = true; }
+      else if (it.group === 'app') { it.appState = ['preinstallata', 'preinstallata', 'utente', 'assente'][i % 4]; it.available = it.appState !== 'assente'; }
       else { it.applied = i % 5 === 0; it.partial = i % 7 === 0; it.available = true; }
     });
     c.backups = [{ file: 'x', createdUtc: new Date().toISOString(), items: 3, ids: ['privacy.telemetria', 'gaming.dvr', 'app.Microsoft.BingNews'] }];

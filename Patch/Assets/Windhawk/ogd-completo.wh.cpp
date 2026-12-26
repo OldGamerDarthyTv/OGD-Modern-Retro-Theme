@@ -2,14 +2,14 @@
 // @id              ogd-completo
 // @name            OGD Modern Retro Theme
 // @description     Il tema #OGD per Windows 11 in un mod solo: quattro temi (Windows 10, 8, 7 e XP) per barra, Start e finestre, menu classico, orologio sul desktop, dischi e volume #OGD
-// @version         2.0.1.5-dev
+// @version         2.0.1.7-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
 // @include         dwm.exe
 // @include         explorer.exe
 // @architecture    x86-64
-// @compilerOptions -lgdi32 -luser32 -lshell32 -lgdiplus -ladvapi32 -lole32 -loleaut32 -lruntimeobject -ldwmapi -luuid
+// @compilerOptions -lgdi32 -luser32 -lshell32 -lgdiplus -ladvapi32 -lole32 -loleaut32 -lruntimeobject -ldwmapi -luuid -lcomctl32
 // @license         GPL-3.0-or-later
 // ==/WindhawkMod==
 
@@ -42,7 +42,7 @@ ogni cosa torna com'era.
 | Barra | explorer.exe, solo il processo della barra | CPU, RAM e spazio dei dischi sulla barra (spenta di partenza) |
 | Orologio sul desktop | explorer.exe, solo il processo della barra | Ora, data in italiano, CPU, RAM e spazio dei dischi |
 | Volume | explorer.exe, solo il processo della barra | Icona del volume a quadrante: rotellina, clic = mixer, clic destro = muto |
-| Stile | explorer.exe, solo il processo della barra | Barra e pulsante Start nel tema scelto, logo #OGD, Start che apre OGD Start |
+| Stile | explorer.exe, solo il processo della barra | Barra e pulsante Start nel tema scelto, Start che apre OGD Start (anche con la barra di ExplorerPatcher) |
 | Menu ed Esplora file | explorer.exe | Finestre, dialoghi e menu piatti; menu contestuale classico; barra multifunzione |
 | Spazio nelle cartelle | explorer.exe | In basso a destra in ogni finestra: spazio libero del disco che stai guardando, con barretta colorata |
 
@@ -136,8 +136,6 @@ Con il tema Windows 10:
 - pulsanti della barra con l'evidenziazione **quadrata** che riempie il
   pulsante; menu e suggerimenti con angoli squadrati;
 - la lineetta sotto i programmi aperti **piatta e sottile**, larga come il pulsante;
-- sul pulsante Start il **logo #OGD** al posto di quello di Windows (quando
-  OGD Modern Retro Theme ha messo il logo al suo posto; senza, il pulsante resta com'è);
 - **il pulsante Start apre OGD Start** (lo Start #OGD in stile Windows 10 di
   OGD Modern Retro Theme). Il clic destro (menu Win+X) resta di Windows. Con
   l'interruttore in fondo a OGD Start scegli quale Start aprire; **Maiusc+clic**
@@ -184,7 +182,7 @@ OGD Modern Retro Theme li spegne da sola quando applichi il tema.
 ## Funziona al meglio con l'app OGD Modern Retro Theme installata
 Questo mod è una parte del tema #OGD. Da solo cambia finestre, barra, orologio,
 dischi e volume; il tema completo (icone #OGD, sfondi #OGD, tema piatto,
-**OGD Start**, logo #OGD sul pulsante Start, barre dello spazio sulle icone dei
+**OGD Start**, Proprietà del computer con il logo #OGD, barre dello spazio sulle icone dei
 dischi, Esplora file in stile Windows 10) si ha solo con **tutta l'app
 OGD Modern Retro Theme installata**, cioè con il suo **setup**. L'app installa e accende
 anche questo mod da sola, se Windhawk c'è (e installa Windhawk solo se glielo
@@ -339,7 +337,8 @@ ufficiale di Windhawk (Ramen Software).
     $description: >-
       Con il clic sinistro sul pulsante Start si apre direttamente OGD Start, senza
       passare dallo Start di Windows. Il clic destro (menu Win+X) resta di Windows.
-      Se OGD Start non e in esecuzione, il pulsante funziona come sempre. Con
+      Vale anche per la barra di ExplorerPatcher. Se OGD Start non e in esecuzione,
+      il pulsante funziona come sempre. Con
       l'interruttore in fondo a OGD Start si sceglie quale Start aprire; Maiusc+clic
       apre l'altro, una volta.
   - albero: false
@@ -390,6 +389,7 @@ ufficiale di Windhawk (Ramen Software).
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <commctrl.h>
 #include <cstdio>
 #include <cwchar>
 #include <dwmapi.h>
@@ -2050,31 +2050,8 @@ struct InsertRule {
     const wchar_t* markup;
 };
 
-// The Windows logo is a Microsoft trademark and is not drawn by #OGD mods. The Start button gets the #OGD
-// logo instead, when OGD Modern Retro Theme has put it in %LOCALAPPDATA%\OGD\RetroShell\Stile\ogd-start-logo.png
-// (the theme does it); without the file the button keeps its own logo.
+// 2.0.1.6: the Start button keeps the logo Windows draws; the #OGD logo moved to "Proprietà del computer" in OGD Start.
 static const std::vector<InsertRule> kInserts = {};
-
-static const wchar_t kLogoTarget[] = L"AnimatedVisualPlayer#Icon";
-
-// file:/// URI of the logo, or empty when the file is not there. '#' (as in a user name) and spaces are escaped.
-static std::wstring LogoUri() {
-    wchar_t path[MAX_PATH];
-    if (!ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\OGD\\RetroShell\\Stile\\ogd-start-logo.png", path, MAX_PATH)) return L"";
-    if (GetFileAttributesW(path) == INVALID_FILE_ATTRIBUTES) return L"";
-    std::wstring uri = L"file:///";
-    for (const wchar_t* c = path; *c; c++) {
-        switch (*c) {
-            case L'\\': uri += L'/'; break;
-            case L' ': uri += L"%20"; break;
-            case L'#': uri += L"%23"; break;
-            case L'%': uri += L"%25"; break;
-            case L'\'': uri += L"%27"; break;
-            default: uri += *c;
-        }
-    }
-    return uri;
-}
 
 struct Variant {
     const wchar_t* id;
@@ -2168,17 +2145,6 @@ static std::shared_ptr<const RuleSet> BuildRules(Theme theme) {
 
     auto set = std::make_shared<RuleSet>();
     for (auto& ins : kInserts) set->inserts.push_back({ParseChain(ins.target), ins.name, Expand(ins.markup, *var)});
-    std::wstring logo = LogoUri();
-    if (!logo.empty()) {
-        set->inserts.push_back({ParseChain(kLogoTarget), L"OGDStartLogo",
-                                L"<Image xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' Name='OGDStartLogo'"
-                                L" Width='26' Height='26' Stretch='Uniform' HorizontalAlignment='Center' VerticalAlignment='Center'"
-                                L" IsHitTestVisible='False' Source='" + logo + L"'/>"});
-        Rule hide;
-        hide.chain = ParseChain(kLogoTarget);
-        hide.setters.push_back({L"Visibility", L"Collapsed"});
-        set->rules.push_back(std::move(hide));
-    }
     const RuleTable& table = kThemeRules[theme];
     for (size_t i = 0; i < table.count; i++) {
         Rule rule;
@@ -2199,7 +2165,6 @@ static void LoadSettings() {
     g_theme = ReadTheme();
     g_set = BuildRules(g_theme);
     g_allChains.clear();
-    g_allChains.push_back(ParseChain(kLogoTarget));
     for (auto& table : kThemeRules)
         for (size_t i = 0; i < table.count; i++) g_allChains.push_back(ParseChain(table.rules[i].target));
 }
@@ -2500,11 +2465,12 @@ static bool OgdStartRunning() {
     return true;
 }
 
-// Is a visible window of OGD-Start.exe on screen right now?
+// Is the menu on screen right now? By title too: the settings and "Proprietà del computer" are the same program.
 static bool OgdStartOpen() {
     struct Ctx { bool open; } ctx{false};
     EnumWindows([](HWND h, LPARAM lp) -> BOOL {
-        if (!IsWindowVisible(h)) return TRUE;
+        wchar_t title[16];
+        if (!IsWindowVisible(h) || !GetWindowTextW(h, title, 16) || wcscmp(title, L"OGD Start") != 0) return TRUE;
         DWORD pid = 0;
         GetWindowThreadProcessId(h, &pid);
         HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
@@ -2590,6 +2556,65 @@ static void UnhookStartButtons() {
     }
 }
 
+// 2.0.1.6: the Windows 10 taskbar of ExplorerPatcher has no XAML: its Start button is a plain window of class "Start".
+// Same rule as above: the press is ours only if OGD Start is running and chosen; the right click is never touched.
+static std::vector<HWND> g_classicStarts;   // our thread only, then the uninit when the thread is gone
+static bool g_takeClassic;
+
+static bool ClassicPress() {
+    g_takeClassic = g_startOgd && OgdStartRunning() && WantOgdStart();
+    if (g_takeClassic) g_ogdStartWasOpen = OgdStartOpen();
+    return g_takeClassic;
+}
+
+static bool ClassicRelease() {
+    if (!g_takeClassic) return false;
+    g_takeClassic = false;
+    if (g_ogdStartWasOpen) return true;   // it was open: this click closes it
+    if (HANDLE ev = OpenEventW(EVENT_MODIFY_STATE, FALSE, kOgdStartShow)) {
+        SetEvent(ev);
+        CloseHandle(ev);
+    }
+    return true;
+}
+
+static LRESULT CALLBACK ClassicStartProc(HWND w, UINT msg, WPARAM wp, LPARAM lp, DWORD_PTR) {
+    switch (msg) {
+        case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK:
+            if (ClassicPress()) return 0;
+            break;
+        case WM_POINTERDOWN:   // touch, or the mouse where Windows sends it as a pointer
+            if (IS_POINTER_FIRSTBUTTON_WPARAM(wp) && ClassicPress()) return 0;
+            break;
+        case WM_LBUTTONUP: case WM_POINTERUP:
+            if (ClassicRelease()) return 0;
+            break;
+    }
+    return DefSubclassProc(w, msg, wp, lp);
+}
+
+static void HookClassicStart(HWND bar) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(bar, &pid);
+    HWND start = pid == GetCurrentProcessId() ? FindWindowExW(bar, nullptr, L"Start", nullptr) : nullptr;
+    // The Windows 11 taskbar may keep the old button too, but hidden.
+    if (!start || !IsWindowVisible(start)) return;
+    if (std::find(g_classicStarts.begin(), g_classicStarts.end(), start) != g_classicStarts.end()) return;
+    if (WindhawkUtils::SetWindowSubclassFromAnyThread(start, ClassicStartProc, 0)) g_classicStarts.push_back(start);
+}
+
+static void HookClassicStarts() {
+    std::erase_if(g_classicStarts, [](HWND w) { return !IsWindow(w); });
+    if (HWND bar = FindWindowW(L"Shell_TrayWnd", nullptr)) HookClassicStart(bar);
+    for (HWND bar = nullptr; (bar = FindWindowExW(nullptr, bar, L"Shell_SecondaryTrayWnd", nullptr));) HookClassicStart(bar);
+}
+
+static void UnhookClassicStarts() {
+    for (HWND w : g_classicStarts)
+        if (IsWindow(w)) WindhawkUtils::RemoveWindowSubclassFromAnyThread(w, ClassicStartProc);
+    g_classicStarts.clear();
+}
+
 static bool IsStartPanel(InstanceHandle handle, const Node& n) {
     if (!TypeMatches(L"TaskListButtonPanel", n.type) || n.name != L"ExperienceToggleButtonRootPanel") return false;
     // An ancestor must be the Start button (LaunchListButton); the search stops after a few levels.
@@ -2644,6 +2669,7 @@ static void RestoreLook() {
 }
 
 static void RestoreAll() {
+    UnhookClassicStarts();
     UnhookStartButtons();
     RestoreLook();
 }
@@ -3158,19 +3184,25 @@ static bool Connect() {
 
 static HANDLE g_thread;
 
-// The taskbar's XAML may not be loaded yet when explorer starts: wait for it (up to two minutes).
+// The taskbar may not be there yet when explorer starts, and its XAML even later (never, with ExplorerPatcher's
+// taskbar): the XAML one is waited for up to two minutes. The classic buttons are looked for all the time, slowly:
+// a new screen brings a new taskbar.
 static DWORD WINAPI ConnectThread(LPVOID) {
-    for (int i = 0; i < 240; i++) {
-        if (GetModuleHandleW(L"Windows.UI.Xaml.dll") && FindWindowW(L"Shell_TrayWnd", nullptr)) {
+    bool connected = false;
+    for (int i = 0;; i++) {
+        if (HWND bar = FindWindowW(L"Shell_TrayWnd", nullptr)) {
             DWORD pid = 0;
-            GetWindowThreadProcessId(FindWindowW(L"Shell_TrayWnd", nullptr), &pid);
+            GetWindowThreadProcessId(bar, &pid);
             if (pid != GetCurrentProcessId()) return 0;   // another explorer owns the taskbar
-            Connect();
-            return 0;
+            if (!connected && i < 240 && GetModuleHandleW(L"Windows.UI.Xaml.dll")) {
+                connected = true;
+                Connect();
+            }
+            HookClassicStarts();
         }
-        if (WaitForSingleObject(g_stop, 500) == WAIT_OBJECT_0) return 0;
+        if (i >= 240 && !FindWindowW(L"Shell_TrayWnd", nullptr)) return 0;
+        if (WaitForSingleObject(g_stop, i < 240 && !connected ? 500 : 3000) == WAIT_OBJECT_0) return 0;
     }
-    return 0;
 }
 
 BOOL Init() {

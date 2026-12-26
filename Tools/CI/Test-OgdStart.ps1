@@ -36,6 +36,9 @@ Check 'Install: avvio automatico (Run)' ([bool]$run) ([string]$run)
 $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'OGD Modern Retro Theme\Impostazioni OGD.lnk'
 Check 'Install: collegamento Impostazioni OGD' (Test-Path $lnk)
 
+$pcVerb = 'HKCU:\Software\Classes\CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\shell\OGD.Proprieta'
+Check 'Install: voce Proprieta del computer su Questo PC' (Test-Path (Join-Path $pcVerb 'command'))
+
 # 3. The installed copy finds its icons (self-test again from the installed folder).
 $st2 = Join-Path $out 'ogd-start-selftest-installato.json'
 $p = Start-Process -FilePath (Join-Path $bin 'OGD-Start.exe') -ArgumentList @('--selftest', ('"' + $st2 + '"')) -PassThru -Wait
@@ -48,6 +51,7 @@ Check 'Rollback: programma tolto' (-not (Test-Path $bin))
 $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'OGD RetroShell - OGD Start'
 Check 'Rollback: avvio automatico tolto' (-not $run)
 Check 'Rollback: collegamenti tolti' (-not (Test-Path $lnk))
+Check 'Rollback: voce su Questo PC tolta' (-not (Test-Path $pcVerb))
 
 Write-Host ("errori: {0}" -f $fails)
 if ($fails) { exit 1 }

@@ -24,7 +24,7 @@ if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProces
     exit $LASTEXITCODE
 }
 $script:failed = @()
-$version = '2.0.1.5 DEV'
+$version = '2.0.1.7 DEV'
 $here = $PSScriptRoot
 if (-not $LogPath) { $LogPath = Join-Path $env:ProgramData 'OGD\RetroShell\disinstallazione.log' }
 New-Item -ItemType Directory -Path (Split-Path $LogPath) -Force | Out-Null

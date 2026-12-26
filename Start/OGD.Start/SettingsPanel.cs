@@ -14,11 +14,13 @@ namespace OGD.Start
 {
     internal sealed class SettingsEntry
     {
+        public const string Computer = "ogd:proprieta";
         public string Page, Title, Target, Icon, Glyph;
         public void Open()
         {
             try
             {
+                if (Target == Computer) { Process.Start(new ProcessStartInfo(Environment.ProcessPath, "--proprieta") { UseShellExecute = true }); return; }
                 if (Target.StartsWith("ms-settings:", StringComparison.OrdinalIgnoreCase) || !Target.Contains(' '))
                     Process.Start(new ProcessStartInfo(Target) { UseShellExecute = true });
                 else
@@ -61,6 +63,7 @@ namespace OGD.Start
                     ("App installate", "Installed apps", "ms-settings:appsfeatures", "Pannello\\Programmi-predefiniti.ico", ""),
                     ("Windows Update", "Windows Update", "ms-settings:windowsupdate", "Pannello\\Ripristino.ico", "")),
                 P("sistema", "Sistema", "System", "Pannello\\Sistema.ico", "",
+                    ("Proprietà del computer", "Computer properties", SettingsEntry.Computer, "Dispositivi\\Questo-PC.ico", "\uE977"),
                     ("Schermo", "Display", "ms-settings:display", "Dispositivi\\Schermo.ico", ""),
                     ("Audio", "Sound", "ms-settings:sound", "Stati\\Audio-alto.ico", ""),
                     ("Notifiche", "Notifications", "ms-settings:notifications", "Comandi\\Notifiche.ico", ""),

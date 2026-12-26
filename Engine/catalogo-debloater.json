@@ -1,20 +1,55 @@
 {
- "version": "1.7.1.0",
+ "version": "2.0.1.7",
  "groups": [
   {
    "id": "app",
-   "it": "App inutili",
-   "en": "Unneeded apps"
+   "it": "App",
+   "en": "Apps"
   },
   {
    "id": "privacy",
-   "it": "Privacy e telemetria",
-   "en": "Privacy & telemetry"
+   "it": "Privacy e pubblicità",
+   "en": "Privacy & ads"
   },
   {
-   "id": "aspetto",
-   "it": "Aspetto ed Esplora file",
-   "en": "Look & File Explorer"
+   "id": "ai",
+   "it": "Intelligenza artificiale",
+   "en": "Artificial intelligence"
+  },
+  {
+   "id": "start",
+   "it": "Start e ricerca",
+   "en": "Start & search"
+  },
+  {
+   "id": "barra",
+   "it": "Barra delle applicazioni",
+   "en": "Taskbar"
+  },
+  {
+   "id": "esplora",
+   "it": "Esplora file",
+   "en": "File Explorer"
+  },
+  {
+   "id": "finestre",
+   "it": "Finestre e aspetto",
+   "en": "Windows & look"
+  },
+  {
+   "id": "sistema",
+   "it": "Sistema",
+   "en": "System"
+  },
+  {
+   "id": "update",
+   "it": "Windows Update",
+   "en": "Windows Update"
+  },
+  {
+   "id": "browser",
+   "it": "Browser",
+   "en": "Browsers"
   },
   {
    "id": "gaming",
@@ -330,7 +365,7 @@
   },
   {
    "id": "privacy.bing",
-   "group": "privacy",
+   "group": "start",
    "title": {
     "it": "Ricerca senza Bing e Cortana",
     "en": "Search without Bing and Cortana"
@@ -364,7 +399,7 @@
   },
   {
    "id": "privacy.copilot",
-   "group": "privacy",
+   "group": "ai",
    "title": {
     "it": "Disattiva Copilot",
     "en": "Turn off Copilot"
@@ -405,7 +440,7 @@
   },
   {
    "id": "privacy.recall",
-   "group": "privacy",
+   "group": "ai",
    "title": {
     "it": "Disattiva Recall e Click to Do",
     "en": "Turn off Recall and Click to Do"
@@ -467,7 +502,7 @@
   },
   {
    "id": "privacy.edge",
-   "group": "privacy",
+   "group": "browser",
    "title": {
     "it": "Edge senza pubblicità e raccolta dati",
     "en": "Edge without ads and data collection"
@@ -522,7 +557,7 @@
   },
   {
    "id": "privacy.widget",
-   "group": "privacy",
+   "group": "barra",
    "title": {
     "it": "Disattiva Widget (Notizie e interessi)",
     "en": "Turn off Widgets (News and interests)"
@@ -550,7 +585,7 @@
   },
   {
    "id": "aspetto.estensioni",
-   "group": "aspetto",
+   "group": "esplora",
    "title": {
     "it": "Mostra le estensioni dei file",
     "en": "Show file extensions"
@@ -577,14 +612,14 @@
   },
   {
    "id": "aspetto.questopc",
-   "group": "aspetto",
+   "group": "esplora",
    "title": {
-    "it": "Esplora file si apre su Questo PC",
-    "en": "File Explorer opens on This PC"
+    "it": "Esplora file si apre su",
+    "en": "Open File Explorer to"
    },
    "desc": {
-    "it": "Invece della Home con i file recenti.",
-    "en": "Instead of Home with recent files."
+    "it": "La prima pagina che vedi aprendo Esplora file.",
+    "en": "The first page you see in File Explorer."
    },
    "risk": "basso",
    "profiles": [
@@ -592,19 +627,56 @@
     "gaming",
     "massimo"
    ],
-   "actions": [
+   "recommended": "questopc",
+   "default": "home",
+   "choices": [
     {
-     "type": "reg",
-     "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
-     "name": "LaunchTo",
-     "kind": "dword",
-     "value": 1
+     "id": "home",
+     "it": "Home",
+     "en": "Home",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "LaunchTo",
+       "kind": "dword",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "id": "questopc",
+     "it": "Questo PC",
+     "en": "This PC",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "LaunchTo",
+       "kind": "dword",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "id": "download",
+     "it": "Download",
+     "en": "Downloads",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "LaunchTo",
+       "kind": "dword",
+       "value": 3
+      }
+     ]
     }
    ]
   },
   {
    "id": "aspetto.galleria",
-   "group": "aspetto",
+   "group": "esplora",
    "title": {
     "it": "Nascondi Galleria da Esplora file",
     "en": "Hide Gallery from File Explorer"
@@ -631,7 +703,7 @@
   },
   {
    "id": "aspetto.terminaattivita",
-   "group": "aspetto",
+   "group": "barra",
    "title": {
     "it": "\"Termina attività\" nella barra",
     "en": "\"End task\" in the taskbar"
@@ -658,7 +730,7 @@
   },
   {
    "id": "aspetto.ultimafinestra",
-   "group": "aspetto",
+   "group": "barra",
    "title": {
     "it": "Clic sulla barra = ultima finestra attiva",
     "en": "Taskbar click = last active window"
@@ -685,7 +757,7 @@
   },
   {
    "id": "aspetto.consigliati",
-   "group": "aspetto",
+   "group": "start",
    "title": {
     "it": "Start senza sezione Consigliati",
     "en": "Start without Recommended section"
@@ -726,7 +798,7 @@
   },
   {
    "id": "aspetto.telefono",
-   "group": "aspetto",
+   "group": "start",
    "title": {
     "it": "Niente Collegamento al telefono nello Start",
     "en": "No Phone Link in Start"
@@ -751,7 +823,7 @@
   },
   {
    "id": "aspetto.tastipermanenti",
-   "group": "aspetto",
+   "group": "sistema",
    "title": {
     "it": "Niente finestra Tasti permanenti (5 volte Maiusc)",
     "en": "No Sticky Keys popup (Shift x5)"
@@ -986,7 +1058,7 @@
   },
   {
    "id": "gaming.trasparenza",
-   "group": "gaming",
+   "group": "finestre",
    "title": {
     "it": "Niente trasparenze",
     "en": "No transparency"
@@ -1416,8 +1488,8 @@
     "en": "News"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Notizie personalizzate e avvisi sulle ultime notizie.",
+    "en": "Personalized news feeds and breaking-news alerts."
    },
    "risk": "basso",
    "profiles": [
@@ -1430,7 +1502,8 @@
      "type": "appx",
      "name": "Microsoft.BingNews"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.BingWeather",
@@ -1440,8 +1513,8 @@
     "en": "Weather"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App di previsioni meteo di Microsoft.",
+    "en": "Weather forecast app from Microsoft."
    },
    "risk": "basso",
    "profiles": [],
@@ -1450,7 +1523,8 @@
      "type": "appx",
      "name": "Microsoft.BingWeather"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.BingSearch",
@@ -1460,8 +1534,8 @@
     "en": "Bing Search"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Questa app integra la ricerca web di Microsoft Bing nella ricerca di Windows.",
+    "en": "This app integrates Web Search from Microsoft Bing into Windows Search."
    },
    "risk": "basso",
    "profiles": [
@@ -1474,7 +1548,8 @@
      "type": "appx",
      "name": "Microsoft.BingSearch"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.Copilot",
@@ -1498,7 +1573,8 @@
      "type": "appx",
      "name": "Microsoft.Copilot"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.GetHelp",
@@ -1508,8 +1584,8 @@
     "en": "Get Help"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Necessaria per alcuni strumenti di risoluzione dei problemi di Windows 11 e per le interazioni con il supporto.",
+    "en": "Required for some Windows 11 Troubleshooters and support interactions."
    },
    "risk": "basso",
    "profiles": [
@@ -1522,7 +1598,8 @@
      "type": "appx",
      "name": "Microsoft.GetHelp"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.Getstarted",
@@ -1532,8 +1609,8 @@
     "en": "Tips"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Suggerimenti e guide per usare le funzionalità di Windows (deprecato).",
+    "en": "Tips and guides for using Windows features (deprecated)."
    },
    "risk": "basso",
    "profiles": [
@@ -1546,7 +1623,8 @@
      "type": "appx",
      "name": "Microsoft.Getstarted"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.MicrosoftOfficeHub",
@@ -1556,8 +1634,8 @@
     "en": "Microsoft 365 (Office)"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Chat IA, creazione di contenuti, ricerca di file e accesso alle app Microsoft 365.",
+    "en": "AI chat, content creation, file search, and access to Microsoft 365 apps."
    },
    "risk": "basso",
    "profiles": [
@@ -1570,7 +1648,8 @@
      "type": "appx",
      "name": "Microsoft.MicrosoftOfficeHub"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.MicrosoftSolitaireCollection",
@@ -1580,8 +1659,8 @@
     "en": "Solitaire Collection"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Raccolta di giochi di solitario.",
+    "en": "Collection of solitaire card games."
    },
    "risk": "basso",
    "profiles": [
@@ -1594,7 +1673,8 @@
      "type": "appx",
      "name": "Microsoft.MicrosoftSolitaireCollection"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.People",
@@ -1604,8 +1684,8 @@
     "en": "People"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Salva e organizza i contatti per Posta e Calendario (discontinuata).",
+    "en": "Stores and organizes contacts for Mail and Calendar (discontinued)."
    },
    "risk": "basso",
    "profiles": [
@@ -1618,7 +1698,8 @@
      "type": "appx",
      "name": "Microsoft.People"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.PowerAutomateDesktop",
@@ -1628,8 +1709,8 @@
     "en": "Power Automate"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Automatizza le attività ripetitive del PC con flussi desktop.",
+    "en": "Automate repetitive PC tasks with desktop workflows."
    },
    "risk": "basso",
    "profiles": [
@@ -1642,7 +1723,8 @@
      "type": "appx",
      "name": "Microsoft.PowerAutomateDesktop"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.Todos",
@@ -1652,8 +1734,8 @@
     "en": "Microsoft To Do"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App per elenchi di attività e gestione delle attività.",
+    "en": "To-do list and task management app."
    },
    "risk": "basso",
    "profiles": [],
@@ -1662,7 +1744,8 @@
      "type": "appx",
      "name": "Microsoft.Todos"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.WindowsFeedbackHub",
@@ -1672,8 +1755,8 @@
     "en": "Feedback Hub"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App per inviare feedback a Microsoft su Windows.",
+    "en": "App for providing feedback to Microsoft on Windows."
    },
    "risk": "basso",
    "profiles": [
@@ -1686,7 +1769,8 @@
      "type": "appx",
      "name": "Microsoft.WindowsFeedbackHub"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.WindowsMaps",
@@ -1696,8 +1780,8 @@
     "en": "Maps"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App per mappe e navigazione (non più supportata).",
+    "en": "Maps and navigation app (discontinued)."
    },
    "risk": "basso",
    "profiles": [
@@ -1710,7 +1794,8 @@
      "type": "appx",
      "name": "Microsoft.WindowsMaps"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.ZuneVideo",
@@ -1720,8 +1805,8 @@
     "en": "Movies & TV"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App per riprodurre contenuti video acquistati (nuovi noleggi e acquisti non più disponibili).",
+    "en": "App for playing purchased video content (new rentals and purchases have been discontinued)."
    },
    "risk": "basso",
    "profiles": [
@@ -1734,7 +1819,8 @@
      "type": "appx",
      "name": "Microsoft.ZuneVideo"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.MicrosoftCorporationII.MicrosoftFamily",
@@ -1744,8 +1830,8 @@
     "en": "Family Safety"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App per gestire il tempo di utilizzo dello schermo, i filtri dei contenuti e i report sulle attività della famiglia.",
+    "en": "App for managing family screen time, content filters, and activity reports."
    },
    "risk": "basso",
    "profiles": [
@@ -1758,7 +1844,8 @@
      "type": "appx",
      "name": "MicrosoftCorporationII.MicrosoftFamily"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.OutlookForWindows",
@@ -1768,8 +1855,8 @@
     "en": "Outlook (new)"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App di posta e calendario per account Microsoft e altri account supportati.",
+    "en": "Email and calendar app for Microsoft and other supported accounts."
    },
    "risk": "basso",
    "profiles": [],
@@ -1778,7 +1865,8 @@
      "type": "appx",
      "name": "Microsoft.OutlookForWindows"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Clipchamp.Clipchamp",
@@ -1788,8 +1876,8 @@
     "en": "Clipchamp"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Crea e modifica video con tagli, sottotitoli e audio.",
+    "en": "Create and edit videos with trimming, captions, and audio."
    },
    "risk": "basso",
    "profiles": [
@@ -1802,7 +1890,8 @@
      "type": "appx",
      "name": "Clipchamp.Clipchamp"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.Windows.DevHome",
@@ -1812,8 +1901,8 @@
     "en": "Dev Home"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Dashboard per sviluppatori e utilità per la configurazione degli strumenti (discontinuata).",
+    "en": "Developer dashboard and tool configuration utility (discontinued)."
    },
    "risk": "basso",
    "profiles": [
@@ -1826,7 +1915,8 @@
      "type": "appx",
      "name": "Microsoft.Windows.DevHome"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.MicrosoftTeams",
@@ -1836,8 +1926,8 @@
     "en": "Teams (personal)"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Versione precedente di Teams per chat e chiamate personali.",
+    "en": "Legacy Teams client for personal chats and calls."
    },
    "risk": "basso",
    "profiles": [
@@ -1850,7 +1940,8 @@
      "type": "appx",
      "name": "MicrosoftTeams"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.MSTeams",
@@ -1860,8 +1951,8 @@
     "en": "Teams"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Chat, chiamate e riunioni per account aziendali, scolastici e personali.",
+    "en": "Chat, calls, and meetings for work, school, and personal accounts."
    },
    "risk": "basso",
    "profiles": [
@@ -1874,7 +1965,8 @@
      "type": "appx",
      "name": "MSTeams"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.549981C3F5F10",
@@ -1884,8 +1976,8 @@
     "en": "Cortana"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Assistente vocale Microsoft Cortana (discontinuato).",
+    "en": "Microsoft Cortana voice assistant (discontinued)."
    },
    "risk": "basso",
    "profiles": [
@@ -1898,7 +1990,8 @@
      "type": "appx",
      "name": "Microsoft.549981C3F5F10"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.MixedReality.Portal",
@@ -1908,8 +2001,8 @@
     "en": "Mixed Reality Portal"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Portale per i visori Windows Mixed Reality (deprecato).",
+    "en": "Portal for Windows Mixed Reality headsets (deprecated)."
    },
    "risk": "basso",
    "profiles": [
@@ -1922,7 +2015,8 @@
      "type": "appx",
      "name": "Microsoft.MixedReality.Portal"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.Microsoft3DViewer",
@@ -1932,8 +2026,8 @@
     "en": "3D Viewer"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Visualizzatore di modelli 3D (non più supportato).",
+    "en": "Viewer for 3D models (discontinued)."
    },
    "risk": "basso",
    "profiles": [
@@ -1946,7 +2040,8 @@
      "type": "appx",
      "name": "Microsoft.Microsoft3DViewer"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.SkypeApp",
@@ -1956,8 +2051,8 @@
     "en": "Skype"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App di comunicazione Skype, versione Universal Windows Platform (discontinuata).",
+    "en": "Skype communication app, Universal Windows Platform version (discontinued)."
    },
    "risk": "basso",
    "profiles": [
@@ -1970,7 +2065,8 @@
      "type": "appx",
      "name": "Microsoft.SkypeApp"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.Messaging",
@@ -1980,8 +2076,8 @@
     "en": "Messaging"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Ricevi SMS su piani dati e fatturazione su PC con connettività cellulare; non consente di inviare messaggi.",
+    "en": "Receive data-plan and billing SMS on cellular-capable PCs; cannot send messages."
    },
    "risk": "basso",
    "profiles": [
@@ -1994,7 +2090,8 @@
      "type": "appx",
      "name": "Microsoft.Messaging"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.Office.OneNote",
@@ -2004,8 +2101,8 @@
     "en": "OneNote (Store app)"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App per prendere appunti digitali (versione Universal Windows Platform; non più supportata).",
+    "en": "Digital note-taking app (Universal Windows Platform version; discontinued)."
    },
    "risk": "basso",
    "profiles": [],
@@ -2014,7 +2111,8 @@
      "type": "appx",
      "name": "Microsoft.Office.OneNote"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.WindowsSoundRecorder",
@@ -2024,8 +2122,8 @@
     "en": "Sound Recorder"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Registra audio da un microfono e riproduci le registrazioni.",
+    "en": "Record and play audio from a microphone."
    },
    "risk": "basso",
    "profiles": [],
@@ -2034,7 +2132,8 @@
      "type": "appx",
      "name": "Microsoft.WindowsSoundRecorder"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.Microsoft.WindowsAlarms",
@@ -2044,8 +2143,8 @@
     "en": "Alarms & Clock"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App per sveglie, timer, cronometro e sessioni produttive.",
+    "en": "App for alarms, timers, stopwatch, and focus sessions."
    },
    "risk": "basso",
    "profiles": [],
@@ -2054,7 +2153,8 @@
      "type": "appx",
      "name": "Microsoft.WindowsAlarms"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.MicrosoftCorporationII.QuickAssist",
@@ -2064,8 +2164,8 @@
     "en": "Quick Assist"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Condivisione dello schermo e controllo remoto per risolvere problemi del PC.",
+    "en": "Screen sharing and remote control for PC troubleshooting."
    },
    "risk": "basso",
    "profiles": [],
@@ -2074,7 +2174,8 @@
      "type": "appx",
      "name": "MicrosoftCorporationII.QuickAssist"
     }
-   ]
+   ],
+   "vendor": "microsoft"
   },
   {
    "id": "app.king.com.CandyCrushSaga",
@@ -2084,8 +2185,8 @@
     "en": "Candy Crush Saga"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Puzzle game in cui abbinare tre caramelle.",
+    "en": "Match-three candy puzzle game."
    },
    "risk": "basso",
    "profiles": [
@@ -2098,7 +2199,8 @@
      "type": "appx",
      "name": "king.com.CandyCrushSaga"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.king.com.CandyCrushSodaSaga",
@@ -2108,8 +2210,8 @@
     "en": "Candy Crush Soda Saga"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Puzzle di abbinamento a tre caramelle con livelli e modalità a tema soda.",
+    "en": "Match-three candy puzzles with soda-themed levels and game modes."
    },
    "risk": "basso",
    "profiles": [
@@ -2122,7 +2224,8 @@
      "type": "appx",
      "name": "king.com.CandyCrushSodaSaga"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.king.com.BubbleWitch3Saga",
@@ -2132,8 +2235,8 @@
     "en": "Bubble Witch 3"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Puzzle game sparabolle con sfide magiche.",
+    "en": "Bubble-shooting puzzle game with magical challenges."
    },
    "risk": "basso",
    "profiles": [
@@ -2146,7 +2249,8 @@
      "type": "appx",
      "name": "king.com.BubbleWitch3Saga"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.Facebook.Facebook",
@@ -2156,8 +2260,8 @@
     "en": "Facebook"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App di social network Facebook.",
+    "en": "Facebook social media app."
    },
    "risk": "basso",
    "profiles": [
@@ -2170,7 +2274,8 @@
      "type": "appx",
      "name": "Facebook.Facebook"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.Facebook.InstagramBeta",
@@ -2194,7 +2299,8 @@
      "type": "appx",
      "name": "Facebook.InstagramBeta"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.BytedancePte.Ltd.TikTok",
@@ -2204,8 +2310,8 @@
     "en": "TikTok"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App TikTok per video brevi.",
+    "en": "TikTok short-form video app."
    },
    "risk": "basso",
    "profiles": [
@@ -2218,7 +2324,8 @@
      "type": "appx",
      "name": "BytedancePte.Ltd.TikTok"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.AmazonVideo.PrimeVideo",
@@ -2228,8 +2335,8 @@
     "en": "Prime Video"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App del servizio di streaming Amazon Prime Video.",
+    "en": "Amazon Prime Video streaming service app."
    },
    "risk": "basso",
    "profiles": [
@@ -2242,7 +2349,8 @@
      "type": "appx",
      "name": "AmazonVideo.PrimeVideo"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.Disney.37853FC22B2CE",
@@ -2252,8 +2360,8 @@
     "en": "Disney+"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App del servizio di streaming Disney+.",
+    "en": "Disney+ streaming service app."
    },
    "risk": "basso",
    "profiles": [
@@ -2266,7 +2374,8 @@
      "type": "appx",
      "name": "Disney.37853FC22B2CE"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.4DF9E0F8.Netflix",
@@ -2276,8 +2385,8 @@
     "en": "Netflix"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App del servizio di streaming Netflix.",
+    "en": "Netflix streaming service app."
    },
    "risk": "basso",
    "profiles": [
@@ -2290,7 +2399,8 @@
      "type": "appx",
      "name": "4DF9E0F8.Netflix"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.Amazon.com.Amazon",
@@ -2300,8 +2410,8 @@
     "en": "Amazon"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App per gli acquisti su Amazon.",
+    "en": "Amazon shopping app."
    },
    "risk": "basso",
    "profiles": [
@@ -2314,7 +2424,8 @@
      "type": "appx",
      "name": "Amazon.com.Amazon"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.22364Disney.ESPNBetaPWA",
@@ -2338,7 +2449,8 @@
      "type": "appx",
      "name": "22364Disney.ESPNBetaPWA"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.AdobeSystemsIncorporated.AdobePhotoshopExpress",
@@ -2348,8 +2460,8 @@
     "en": "Photoshop Express"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "Modifica foto, rimuovi oggetti e sfondi e annota screenshot.",
+    "en": "Edit photos, remove objects and backgrounds, and annotate screenshots."
    },
    "risk": "basso",
    "profiles": [
@@ -2362,7 +2474,8 @@
      "type": "appx",
      "name": "AdobeSystemsIncorporated.AdobePhotoshopExpress"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.Duolingo-LearnLanguagesforFree",
@@ -2372,8 +2485,8 @@
     "en": "Duolingo"
    },
    "desc": {
-    "it": "Toglie l'app (si reinstalla dallo Store quando vuoi).",
-    "en": "Removes the app (can be reinstalled from the Store anytime)."
+    "it": "App per l'apprendimento delle lingue.",
+    "en": "Language learning app."
    },
    "risk": "basso",
    "profiles": [
@@ -2386,7 +2499,8 @@
      "type": "appx",
      "name": "Duolingo-LearnLanguagesforFree"
     }
-   ]
+   ],
+   "vendor": "terzi"
   },
   {
    "id": "app.PricelinePartnerNetwork.Booking.comBigsavingsonhot",
@@ -2410,7 +2524,3004 @@
      "type": "appx",
      "name": "PricelinePartnerNetwork.Booking.comBigsavingsonhot"
     }
+   ],
+   "vendor": "terzi"
+  },
+  {
+   "id": "privacy.posizione",
+   "group": "privacy",
+   "title": {
+    "it": "Disattiva la posizione",
+    "en": "Turn off location"
+   },
+   "desc": {
+    "it": "Nessuna app può sapere dove sei: meteo, mappe e fuso orario automatico non funzionano più da soli.",
+    "en": "No app can know where you are: weather, maps and automatic time zone stop working by themselves."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\LocationAndSensors",
+     "name": "DisableLocation",
+     "kind": "dword",
+     "value": 1
+    }
    ]
+  },
+  {
+   "id": "privacy.trovadispositivo",
+   "group": "privacy",
+   "title": {
+    "it": "Disattiva Trova il mio dispositivo",
+    "en": "Turn off Find my device"
+   },
+   "desc": {
+    "it": "Su un portatile è utile in caso di furto: spegnilo solo se non ti serve.",
+    "en": "On a laptop it helps if the PC is stolen: turn it off only if you do not need it."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\FindMyDevice",
+     "name": "AllowFindMyDevice",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "ai.servizio",
+   "group": "ai",
+   "title": {
+    "it": "Il servizio AI non parte da solo",
+    "en": "AI service does not start by itself"
+   },
+   "desc": {
+    "it": "Il servizio WSAIFabricSvc parte solo quando serve, non a ogni avvio.",
+    "en": "The WSAIFabricSvc service starts only when needed, not at every boot."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "service",
+     "name": "WSAIFabricSvc",
+     "start": "manual"
+    }
+   ]
+  },
+  {
+   "id": "ai.paint",
+   "group": "ai",
+   "title": {
+    "it": "Paint senza AI",
+    "en": "Paint without AI"
+   },
+   "desc": {
+    "it": "Toglie Cocreator, riempimento e cancellazione generativa e la creazione di immagini.",
+    "en": "Removes Cocreator, generative fill and erase, and image creation."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+     "name": "DisableCocreator",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+     "name": "DisableGenerativeFill",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+     "name": "DisableImageCreator",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+     "name": "DisableGenerativeErase",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+     "name": "DisableRemoveBackground",
+     "kind": "dword",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "ai.bloccoNote",
+   "group": "ai",
+   "title": {
+    "it": "Blocco note senza AI",
+    "en": "Notepad without AI"
+   },
+   "desc": {
+    "it": "Toglie riscrittura, riassunto e Copilot da Blocco note.",
+    "en": "Removes rewrite, summary and Copilot from Notepad."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\WindowsNotepad",
+     "name": "DisableAIFeatures",
+     "kind": "dword",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "ai.edge",
+   "group": "ai",
+   "title": {
+    "it": "Edge senza Copilot e AI",
+    "en": "Edge without Copilot and AI"
+   },
+   "desc": {
+    "it": "Toglie la barra laterale, Copilot e le altre funzioni AI di Edge. Edge mostrerà \"Gestito dall'organizzazione\".",
+    "en": "Removes the sidebar, Copilot and the other AI features of Edge. Edge will show \"Managed by your organization\"."
+   },
+   "risk": "basso",
+   "profiles": [
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "CopilotCDPPageContext",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "CopilotPageContext",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "HubsSidebarEnabled",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "Microsoft365CopilotChatIconEnabled",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "EdgeEntraCopilotPageContext",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "EdgeHistoryAISearchEnabled",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "ComposeInlineEnabled",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "NewTabPageBingChatEnabled",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "BuiltInAIAPIsEnabled",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "AIGenThemesEnabled",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "ShareBrowsingHistoryWithCopilotSearchAllowed",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "GenAILocalFoundationalModelSettings",
+     "kind": "dword",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "ai.chrome",
+   "group": "ai",
+   "title": {
+    "it": "Chrome senza Gemini e AI",
+    "en": "Chrome without Gemini and AI"
+   },
+   "desc": {
+    "it": "Toglie Gemini, la modalità AI e gli aiuti alla scrittura. Chrome mostrerà \"Gestito dalla tua organizzazione\".",
+    "en": "Removes Gemini, AI mode and writing help. Chrome will show \"Managed by your organization\"."
+   },
+   "risk": "basso",
+   "profiles": [
+    "massimo"
+   ],
+   "needs": [
+    "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe",
+    "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe",
+    "%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"
+   ],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Google\\Chrome",
+     "name": "AIModeSettings",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Google\\Chrome",
+     "name": "GeminiSettings",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Google\\Chrome",
+     "name": "GenAILocalFoundationalModelSettings",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Google\\Chrome",
+     "name": "HelpMeWriteSettings",
+     "kind": "dword",
+     "value": 2
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Google\\Chrome",
+     "name": "HistorySearchSettings",
+     "kind": "dword",
+     "value": 2
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Google\\Chrome",
+     "name": "TabCompareSettings",
+     "kind": "dword",
+     "value": 2
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Google\\Chrome",
+     "name": "CreateThemesSettings",
+     "kind": "dword",
+     "value": 2
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Google\\Chrome",
+     "name": "DevToolsGenAiSettings",
+     "kind": "dword",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "browser.edgeavvio",
+   "group": "browser",
+   "title": {
+    "it": "Edge non resta acceso in background",
+    "en": "Edge does not stay on in the background"
+   },
+   "desc": {
+    "it": "Edge non si precarica all'avvio e si chiude davvero quando lo chiudi.",
+    "en": "Edge is not preloaded at startup and really closes when you close it."
+   },
+   "risk": "basso",
+   "profiles": [
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "StartupBoostEnabled",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+     "name": "BackgroundModeEnabled",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "browser.brave",
+   "group": "browser",
+   "title": {
+    "it": "Brave senza extra",
+    "en": "Brave without extras"
+   },
+   "desc": {
+    "it": "Toglie VPN, portafoglio, Rewards, Talk, News e assistente AI di Brave.",
+    "en": "Removes Brave VPN, wallet, Rewards, Talk, News and AI assistant."
+   },
+   "risk": "basso",
+   "profiles": [
+    "massimo"
+   ],
+   "needs": [
+    "%ProgramFiles%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+    "%LocalAppData%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"
+   ],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+     "name": "BraveVPNDisabled",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+     "name": "BraveWalletDisabled",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+     "name": "BraveRewardsDisabled",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+     "name": "BraveTalkDisabled",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+     "name": "BraveNewsDisabled",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+     "name": "BraveAIChatEnabled",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "start.tutteleapp",
+   "group": "start",
+   "title": {
+    "it": "Vista \"Tutte\" nello Start di Windows",
+    "en": "\"All\" view in the Windows Start"
+   },
+   "desc": {
+    "it": "Vale per lo Start di Windows, non per OGD Start.",
+    "en": "For the Windows Start menu, not for OGD Start."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "minBuild": 26200,
+   "default": "categorie",
+   "choices": [
+    {
+     "id": "categorie",
+     "it": "Categorie",
+     "en": "Categories",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Start",
+       "name": "AllAppsViewMode",
+       "kind": "dword",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "id": "griglia",
+     "it": "Griglia",
+     "en": "Grid",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Start",
+       "name": "AllAppsViewMode",
+       "kind": "dword",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "id": "elenco",
+     "it": "Elenco",
+     "en": "List",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Start",
+       "name": "AllAppsViewMode",
+       "kind": "dword",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "barra.allineamento",
+   "group": "barra",
+   "title": {
+    "it": "Posizione delle icone",
+    "en": "Icon position"
+   },
+   "desc": {
+    "it": "Vale per la barra di Windows 11. Anche il tema #OGD può cambiarla.",
+    "en": "For the Windows 11 taskbar. The #OGD theme can change it too."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "default": "centro",
+   "choices": [
+    {
+     "id": "centro",
+     "it": "Al centro",
+     "en": "Centre",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "TaskbarAl",
+       "kind": "dword",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "id": "sinistra",
+     "it": "A sinistra",
+     "en": "Left",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "TaskbarAl",
+       "kind": "dword",
+       "value": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "barra.ricerca",
+   "group": "barra",
+   "title": {
+    "it": "Ricerca nella barra",
+    "en": "Search in the taskbar"
+   },
+   "desc": {
+    "it": "Come appare la ricerca vicino a Start.",
+    "en": "How search looks next to Start."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "default": "casella",
+   "choices": [
+    {
+     "id": "nascosta",
+     "it": "Nascosta",
+     "en": "Hidden",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+       "name": "SearchboxTaskbarMode",
+       "kind": "dword",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "id": "icona",
+     "it": "Solo icona",
+     "en": "Icon only",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+       "name": "SearchboxTaskbarMode",
+       "kind": "dword",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "id": "etichetta",
+     "it": "Icona ed etichetta",
+     "en": "Icon and label",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+       "name": "SearchboxTaskbarMode",
+       "kind": "dword",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "id": "casella",
+     "it": "Casella di ricerca",
+     "en": "Search box",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+       "name": "SearchboxTaskbarMode",
+       "kind": "dword",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "barra.raggruppa",
+   "group": "barra",
+   "title": {
+    "it": "Raggruppa i pulsanti",
+    "en": "Combine buttons"
+   },
+   "desc": {
+    "it": "Unisce le finestre dello stesso programma in un pulsante solo.",
+    "en": "Joins the windows of the same program in one button."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "default": "sempre",
+   "choices": [
+    {
+     "id": "sempre",
+     "it": "Sempre",
+     "en": "Always",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "TaskbarGlomLevel",
+       "kind": "dword",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "id": "piena",
+     "it": "Quando la barra è piena",
+     "en": "When the taskbar is full",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "TaskbarGlomLevel",
+       "kind": "dword",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "id": "mai",
+     "it": "Mai (con il nome)",
+     "en": "Never (with labels)",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "TaskbarGlomLevel",
+       "kind": "dword",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "barra.raggruppaaltri",
+   "group": "barra",
+   "title": {
+    "it": "Raggruppa sugli altri schermi",
+    "en": "Combine on other displays"
+   },
+   "desc": {
+    "it": "Come sopra, per le barre degli schermi aggiuntivi.",
+    "en": "As above, for the taskbars of the other displays."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "default": "sempre",
+   "choices": [
+    {
+     "id": "sempre",
+     "it": "Sempre",
+     "en": "Always",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "MMTaskbarGlomLevel",
+       "kind": "dword",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "id": "piena",
+     "it": "Quando la barra è piena",
+     "en": "When the taskbar is full",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "MMTaskbarGlomLevel",
+       "kind": "dword",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "id": "mai",
+     "it": "Mai (con il nome)",
+     "en": "Never (with labels)",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "MMTaskbarGlomLevel",
+       "kind": "dword",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "barra.schermi",
+   "group": "barra",
+   "title": {
+    "it": "Con più schermi mostra le app su",
+    "en": "With several displays show apps on"
+   },
+   "desc": {
+    "it": "Su quali barre compaiono i programmi aperti.",
+    "en": "Which taskbars show the open programs."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "default": "tutte",
+   "choices": [
+    {
+     "id": "tutte",
+     "it": "Tutte le barre",
+     "en": "All taskbars",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "MMTaskbarMode",
+       "kind": "dword",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "id": "principale",
+     "it": "Barra principale e quella della finestra",
+     "en": "Main taskbar and the one of the window",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "MMTaskbarMode",
+       "kind": "dword",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "id": "finestra",
+     "it": "Solo quella della finestra",
+     "en": "Only the one of the window",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "MMTaskbarMode",
+       "kind": "dword",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "barra.attivita",
+   "group": "barra",
+   "title": {
+    "it": "Nascondi il pulsante Visualizzazione attività",
+    "en": "Hide the Task view button"
+   },
+   "desc": {
+    "it": "Win+Tab continua a funzionare.",
+    "en": "Win+Tab keeps working."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+     "name": "ShowTaskViewButton",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "esplora.lettere",
+   "group": "esplora",
+   "title": {
+    "it": "Lettera dei dischi",
+    "en": "Drive letters"
+   },
+   "desc": {
+    "it": "Dove appare la lettera, per esempio (C:).",
+    "en": "Where the letter appears, for example (C:)."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "default": "dopo",
+   "choices": [
+    {
+     "id": "dopo",
+     "it": "Dopo il nome",
+     "en": "After the name",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+       "name": "ShowDriveLettersFirst",
+       "kind": "dword",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "id": "prima",
+     "it": "Prima del nome",
+     "en": "Before the name",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+       "name": "ShowDriveLettersFirst",
+       "kind": "dword",
+       "value": 4
+      }
+     ]
+    },
+    {
+     "id": "nascosta",
+     "it": "Nascosta",
+     "en": "Hidden",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+       "name": "ShowDriveLettersFirst",
+       "kind": "dword",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "esplora.nascosti",
+   "group": "esplora",
+   "title": {
+    "it": "Mostra file e cartelle nascosti",
+    "en": "Show hidden files and folders"
+   },
+   "desc": {
+    "it": "I file protetti di sistema restano nascosti.",
+    "en": "Protected system files stay hidden."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+     "name": "Hidden",
+     "kind": "dword",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "esplora.home",
+   "group": "esplora",
+   "title": {
+    "it": "Nascondi Home da Esplora file",
+    "en": "Hide Home from File Explorer"
+   },
+   "desc": {
+    "it": "Toglie Home dal riquadro a sinistra.",
+    "en": "Removes Home from the left pane."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKCU\\Software\\Classes\\CLSID\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}",
+     "name": "System.IsPinnedToNameSpaceTree",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "esplora.precarica",
+   "group": "esplora",
+   "title": {
+    "it": "Non precaricare Esplora file",
+    "en": "Do not preload File Explorer"
+   },
+   "desc": {
+    "it": "Libera un po' di memoria; la prima finestra può aprirsi più lentamente.",
+    "en": "Frees some memory; the first window may open more slowly."
+   },
+   "risk": "basso",
+   "profiles": [
+    "massimo"
+   ],
+   "minBuild": 26100,
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+     "name": "ShouldPrelaunchFileExplorer",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "finestre.affianca",
+   "group": "finestre",
+   "title": {
+    "it": "Niente finestre affiancate ai bordi",
+    "en": "No window snapping at the edges"
+   },
+   "desc": {
+    "it": "Trascinando una finestra al bordo non si ridimensiona più.",
+    "en": "Dragging a window to the edge no longer resizes it."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKCU\\Control Panel\\Desktop",
+     "name": "WindowArrangementActive",
+     "kind": "string",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": "finestre.suggerimenti",
+   "group": "finestre",
+   "title": {
+    "it": "Niente suggerimenti quando affianchi",
+    "en": "No suggestions when snapping"
+   },
+   "desc": {
+    "it": "Affiancando una finestra Windows non propone le altre.",
+    "en": "When you snap a window, Windows does not offer the others."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+     "name": "SnapAssist",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "finestre.layout",
+   "group": "finestre",
+   "title": {
+    "it": "Niente riquadro dei layout",
+    "en": "No snap layouts panel"
+   },
+   "desc": {
+    "it": "Toglie il riquadro che appare sul pulsante Ingrandisci e in alto.",
+    "en": "Removes the panel over the Maximise button and at the top."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+     "name": "EnableSnapBar",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+     "name": "EnableSnapAssistFlyout",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "finestre.alttab",
+   "group": "finestre",
+   "title": {
+    "it": "Schede dei browser in Alt+Tab",
+    "en": "Browser tabs in Alt+Tab"
+   },
+   "desc": {
+    "it": "Quante schede recenti compaiono insieme alle finestre.",
+    "en": "How many recent tabs appear with the windows."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "default": "tre",
+   "choices": [
+    {
+     "id": "nessuna",
+     "it": "Nessuna",
+     "en": "None",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "MultiTaskingAltTabFilter",
+       "kind": "dword",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "id": "tre",
+     "it": "Le ultime 3",
+     "en": "Last 3",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "MultiTaskingAltTabFilter",
+       "kind": "dword",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "id": "cinque",
+     "it": "Le ultime 5",
+     "en": "Last 5",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "MultiTaskingAltTabFilter",
+       "kind": "dword",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "id": "venti",
+     "it": "Le ultime 20",
+     "en": "Last 20",
+     "actions": [
+      {
+       "type": "reg",
+       "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+       "name": "MultiTaskingAltTabFilter",
+       "kind": "dword",
+       "value": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sistema.notifiche",
+   "group": "sistema",
+   "title": {
+    "it": "Spegni tutte le notifiche",
+    "en": "Turn off all notifications"
+   },
+   "desc": {
+    "it": "Nessun avviso da app, posta e chat. Non vedrai nemmeno quelli utili.",
+    "en": "No alerts from apps, mail and chat. You will miss the useful ones too."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications",
+     "name": "ToastEnabled",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "sistema.sensorememoria",
+   "group": "sistema",
+   "title": {
+    "it": "Spegni Sensore memoria",
+    "en": "Turn off Storage Sense"
+   },
+   "desc": {
+    "it": "Windows non pulisce più da solo file temporanei e Cestino.",
+    "en": "Windows no longer cleans temporary files and the Recycle Bin by itself."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy",
+     "name": "01",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "sistema.ritardoavvio",
+   "group": "sistema",
+   "title": {
+    "it": "Programmi all'avvio senza attesa",
+    "en": "Startup programs without delay"
+   },
+   "desc": {
+    "it": "I programmi in avvio automatico partono subito dopo l'accesso.",
+    "en": "Programs that start automatically run right after sign-in."
+   },
+   "risk": "basso",
+   "profiles": [
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize",
+     "name": "StartupDelayInMSec",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "sistema.avviorapido",
+   "group": "sistema",
+   "title": {
+    "it": "Spegni l'avvio rapido",
+    "en": "Turn off fast startup"
+   },
+   "desc": {
+    "it": "Lo spegnimento è completo ogni volta: utile con più sistemi o driver capricciosi. L'accensione è più lenta.",
+    "en": "Every shutdown is complete: useful with several systems or fussy drivers. Turning on is slower."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power",
+     "name": "HiberbootEnabled",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "sistema.standbyrete",
+   "group": "sistema",
+   "title": {
+    "it": "Niente rete durante la sospensione",
+    "en": "No network while sleeping"
+   },
+   "desc": {
+    "it": "Il portatile consuma meno da sospeso; posta e download si fermano. Solo per i PC con standby moderno.",
+    "en": "The laptop uses less power while sleeping; mail and downloads stop. Only for PCs with modern standby."
+   },
+   "risk": "basso",
+   "profiles": [
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Power\\PowerSettings\\f15576e8-98b7-4186-b944-eafa664402d9",
+     "name": "ACSettingIndex",
+     "kind": "dword",
+     "value": 0
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Power\\PowerSettings\\f15576e8-98b7-4186-b944-eafa664402d9",
+     "name": "DCSettingIndex",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "update.riavvio",
+   "group": "update",
+   "title": {
+    "it": "Niente riavvii automatici mentre usi il PC",
+    "en": "No automatic restarts while you use the PC"
+   },
+   "desc": {
+    "it": "Gli aggiornamenti arrivano come prima, ma il riavvio aspetta te.",
+    "en": "Updates arrive as before, but the restart waits for you."
+   },
+   "risk": "basso",
+   "profiles": [
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+     "name": "NoAutoRebootWithLoggedOnUsers",
+     "kind": "dword",
+     "value": 1
+    },
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+     "name": "AUOptions",
+     "kind": "dword",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "id": "update.anteprime",
+   "group": "update",
+   "title": {
+    "it": "Niente novità in anticipo",
+    "en": "No early feature updates"
+   },
+   "desc": {
+    "it": "Spegne \"Ottieni gli ultimi aggiornamenti non appena disponibili\". Le correzioni di sicurezza continuano.",
+    "en": "Turns off \"Get the latest updates as soon as they are available\". Security fixes continue."
+   },
+   "risk": "basso",
+   "profiles": [
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings",
+     "name": "IsContinuousInnovationOptedIn",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "update.condivisione",
+   "group": "update",
+   "title": {
+    "it": "Non inviare aggiornamenti ad altri PC",
+    "en": "Do not send updates to other PCs"
+   },
+   "desc": {
+    "it": "Scarica solo da Microsoft e non usa la tua connessione per altri PC.",
+    "en": "Downloads only from Microsoft and does not use your connection for other PCs."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization",
+     "name": "DODownloadMode",
+     "kind": "dword",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "update.driver",
+   "group": "update",
+   "title": {
+    "it": "Driver esclusi da Windows Update",
+    "en": "Drivers excluded from Windows Update"
+   },
+   "desc": {
+    "it": "I driver li aggiorni tu: utile se Windows ti cambia quello video.",
+    "en": "You update drivers yourself: useful if Windows keeps replacing the graphics one."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+     "name": "ExcludeWUDriversInQualityUpdate",
+     "kind": "dword",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "update.appdispositivi",
+   "group": "update",
+   "title": {
+    "it": "Niente app automatiche dei dispositivi",
+    "en": "No automatic device apps"
+   },
+   "desc": {
+    "it": "Collegando mouse, cuffie o stampanti Windows non installa da solo le app del produttore.",
+    "en": "When you plug in a mouse, headset or printer, Windows does not install the maker's apps by itself."
+   },
+   "risk": "basso",
+   "profiles": [
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "reg",
+     "key": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Device Metadata",
+     "name": "PreventDeviceMetadataFromNetwork",
+     "kind": "dword",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "app.Microsoft.3DBuilder",
+   "group": "app",
+   "title": {
+    "it": "3D Builder",
+    "en": "3D Builder"
+   },
+   "desc": {
+    "it": "Software di base per la modellazione 3D (non più supportato).",
+    "en": "Basic 3D modeling software (discontinued)."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.3DBuilder"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.BingFinance",
+   "group": "app",
+   "title": {
+    "it": "MSN Money",
+    "en": "Money"
+   },
+   "desc": {
+    "it": "App di notizie finanziarie e monitoraggio dei mercati di Microsoft.",
+    "en": "Finance news and tracking app from Microsoft."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.BingFinance"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.BingFoodAndDrink",
+   "group": "app",
+   "title": {
+    "it": "MSN Food & Drink",
+    "en": "MSN Food & Drink"
+   },
+   "desc": {
+    "it": "Ricette e notizie sul cibo (discontinuato).",
+    "en": "Recipes and food news (discontinued)."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.BingFoodAndDrink"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.BingHealthAndFitness",
+   "group": "app",
+   "title": {
+    "it": "MSN Health & Fitness",
+    "en": "MSN Health & Fitness"
+   },
+   "desc": {
+    "it": "Monitoraggio e notizie su salute e fitness (discontinuato).",
+    "en": "Health and fitness tracking/news (discontinued)."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.BingHealthAndFitness"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.BingSports",
+   "group": "app",
+   "title": {
+    "it": "MSN Sports",
+    "en": "MSN Sports"
+   },
+   "desc": {
+    "it": "Notizie e risultati sportivi (discontinuato).",
+    "en": "Sports news and scores (discontinued)."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.BingSports"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.BingTranslator",
+   "group": "app",
+   "title": {
+    "it": "Microsoft Translator",
+    "en": "Microsoft Translator"
+   },
+   "desc": {
+    "it": "App di traduzione di Microsoft per Windows (discontinuata).",
+    "en": "Translation app from Microsoft (discontinued)."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.BingTranslator"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.BingTravel",
+   "group": "app",
+   "title": {
+    "it": "MSN Travel",
+    "en": "MSN Travel"
+   },
+   "desc": {
+    "it": "Pianificazione di viaggi e notizie (discontinuato).",
+    "en": "Travel planning and news (discontinued)."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.BingTravel"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.Windows.AIHub",
+   "group": "app",
+   "title": {
+    "it": "Copilot+ AI Hub",
+    "en": "Copilot+ AI Hub"
+   },
+   "desc": {
+    "it": "Scopri funzionalità e app IA per i PC Copilot+.",
+    "en": "Explore AI features and apps for Copilot+ PCs."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.Windows.AIHub"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.PCManager",
+   "group": "app",
+   "title": {
+    "it": "Microsoft PC Manager",
+    "en": "PC Manager"
+   },
+   "desc": {
+    "it": "Strumento Microsoft PC Manager per la pulizia e l'ottimizzazione del sistema (spesso preinstallato).",
+    "en": "Microsoft PC Manager system cleanup and optimization tool (often preinstalled)."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.PCManager"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.MicrosoftJournal",
+   "group": "app",
+   "title": {
+    "it": "Journal",
+    "en": "Journal"
+   },
+   "desc": {
+    "it": "Prendi appunti a mano e disegna schizzi con una penna digitale.",
+    "en": "Take handwritten notes and draw sketches with a digital pen."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.MicrosoftJournal"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.MicrosoftPowerBIForWindows",
+   "group": "app",
+   "title": {
+    "it": "Power BI",
+    "en": "Power BI"
+   },
+   "desc": {
+    "it": "Client del servizio di analisi aziendale (discontinuato).",
+    "en": "Business analytics service client (discontinued)."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.MicrosoftPowerBIForWindows"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.MicrosoftStickyNotes",
+   "group": "app",
+   "title": {
+    "it": "Memo",
+    "en": "Sticky Notes"
+   },
+   "desc": {
+    "it": "Crea note sul desktop e sincronizzale tra dispositivi.",
+    "en": "Create desktop notes and sync them across devices."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.MicrosoftStickyNotes"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.Office.Sway",
+   "group": "app",
+   "title": {
+    "it": "Sway",
+    "en": "Sway"
+   },
+   "desc": {
+    "it": "Crea e condividi presentazioni, report e storie interattive.",
+    "en": "Create and share interactive presentations, reports, and stories."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.Office.Sway"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.OneConnect",
+   "group": "app",
+   "title": {
+    "it": "Piani dati mobili",
+    "en": "Mobile Plans"
+   },
+   "desc": {
+    "it": "Scegli un piano dati mobili per un PC compatibile con una SIM supportata.",
+    "en": "Choose a mobile data plan for a compatible PC with a supported SIM."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.OneConnect"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.Print3D",
+   "group": "app",
+   "title": {
+    "it": "Print 3D",
+    "en": "Print 3D"
+   },
+   "desc": {
+    "it": "Prepara modelli 3D per la stampa (deprecato).",
+    "en": "Prepare 3D models for printing (deprecated)."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.Print3D"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.AdobeSystemsIncorporated.AdobeCreativeCloudExpress",
+   "group": "app",
+   "title": {
+    "it": "Adobe Express",
+    "en": "Adobe Express"
+   },
+   "desc": {
+    "it": "App di progettazione grafica di Adobe per creare post per i social media, volantini e video.",
+    "en": "Design app from Adobe for creating social media posts, flyers, and videos."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AdobeSystemsIncorporated.AdobeCreativeCloudExpress"
+    }
+   ],
+   "vendor": "terzi"
+  },
+  {
+   "id": "app.HULULLC.HULUPLUS",
+   "group": "app",
+   "title": {
+    "it": "Hulu",
+    "en": "Hulu"
+   },
+   "desc": {
+    "it": "App del servizio di streaming Hulu.",
+    "en": "Hulu streaming service app."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "HULULLC.HULUPLUS"
+    }
+   ],
+   "vendor": "terzi"
+  },
+  {
+   "id": "app.Facebook.Instagram",
+   "group": "app",
+   "title": {
+    "it": "Instagram",
+    "en": "Instagram"
+   },
+   "desc": {
+    "it": "App di social network Instagram.",
+    "en": "Instagram social media app."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Facebook.Instagram"
+    }
+   ],
+   "vendor": "terzi"
+  },
+  {
+   "id": "app.flaregamesGmbH.RoyalRevolt",
+   "group": "app",
+   "title": {
+    "it": "Royal Revolt! / Royal Revolt 2",
+    "en": "Royal Revolt! / Royal Revolt 2"
+   },
+   "desc": {
+    "it": "Guida truppe e lancia incantesimi per conquistare castelli in battaglie di azione e strategia.",
+    "en": "Lead troops and cast spells to conquer castles in action strategy battles."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "flaregamesGmbH.RoyalRevolt"
+    }
+   ],
+   "vendor": "terzi"
+  },
+  {
+   "id": "app.Sidia.LiveWallpaper",
+   "group": "app",
+   "title": {
+    "it": "Samsung Live Wallpaper",
+    "en": "Samsung Live Wallpaper"
+   },
+   "desc": {
+    "it": "Sfondi statici e animati per Samsung Galaxy Book.",
+    "en": "Static and animated wallpapers for Samsung Galaxy Books."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Sidia.LiveWallpaper"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.5319275A.WhatsAppDesktop",
+   "group": "app",
+   "title": {
+    "it": "WhatsApp",
+    "en": "WhatsApp"
+   },
+   "desc": {
+    "it": "App di messaggistica di Meta con chiamate vocali e videochiamate.",
+    "en": "Messaging app from Meta with voice and video calling."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "5319275A.WhatsAppDesktop"
+    }
+   ],
+   "vendor": "terzi"
+  },
+  {
+   "id": "app.Microsoft.M365Companions",
+   "group": "app",
+   "title": {
+    "it": "Microsoft 365 Companions",
+    "en": "Microsoft 365 Companions"
+   },
+   "desc": {
+    "it": "App della barra delle applicazioni per calendari, contatti e file di Microsoft 365 (in fase di ritiro).",
+    "en": "Taskbar companions for Microsoft 365 calendars, people, and files (retiring)."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.M365Companions"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.MSPaint",
+   "group": "app",
+   "title": {
+    "it": "Paint 3D",
+    "en": "Paint 3D"
+   },
+   "desc": {
+    "it": "App di disegno 3D (non più supportata).",
+    "en": "3D drawing app (discontinued)."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.MSPaint"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.MicrosoftCorporationII.Windows365",
+   "group": "app",
+   "title": {
+    "it": "Windows App",
+    "en": "Windows App"
+   },
+   "desc": {
+    "it": "Client per desktop remoti e Cloud PC (sostituisce l’app Desktop remoto).",
+    "en": "Remote desktop and cloud PC client (replaces the Remote Desktop app)."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "MicrosoftCorporationII.Windows365"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.RemoteDesktop",
+   "group": "app",
+   "title": {
+    "it": "Remote Desktop",
+    "en": "Remote Desktop"
+   },
+   "desc": {
+    "it": "App client di Desktop remoto (versione Microsoft Store; non più supportata).",
+    "en": "Remote Desktop client app (Microsoft Store version; discontinued)."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.RemoteDesktop"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.Whiteboard",
+   "group": "app",
+   "title": {
+    "it": "Microsoft Whiteboard",
+    "en": "Microsoft Whiteboard"
+   },
+   "desc": {
+    "it": "App di lavagna digitale collaborativa.",
+    "en": "Digital collaborative whiteboard app."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.Whiteboard"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.windowscommunicationsapps",
+   "group": "app",
+   "title": {
+    "it": "Posta e Calendario",
+    "en": "Mail and Calendar"
+   },
+   "desc": {
+    "it": "Suite di app Posta e Calendario (il supporto è terminato).",
+    "en": "Mail and Calendar app suite (discontinued)."
+   },
+   "risk": "basso",
+   "profiles": [
+    "consigliato",
+    "gaming",
+    "massimo"
+   ],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.windowscommunicationsapps"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.YourPhone",
+   "group": "app",
+   "title": {
+    "it": "Collegamento al telefono",
+    "en": "Phone Link"
+   },
+   "desc": {
+    "it": "Collega un telefono Android o un iPhone per ricevere notifiche, leggere messaggi ed effettuare chiamate dal PC.",
+    "en": "Connect an Android phone or iPhone to receive notifications, view messages, and make calls on your PC."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.YourPhone"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.Microsoft.ZuneMusic",
+   "group": "app",
+   "title": {
+    "it": "Lettore multimediale",
+    "en": "Media Player"
+   },
+   "desc": {
+    "it": "Riproduci file audio e video locali e organizza la tua raccolta musicale.",
+    "en": "Play local audio and video files and organize your music library."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "Microsoft.ZuneMusic"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.MicrosoftWindows.CrossDevice",
+   "group": "app",
+   "title": {
+    "it": "Dispositivi mobili",
+    "en": "Mobile devices"
+   },
+   "desc": {
+    "it": "Integrazione dei dispositivi mobili con Esplora file e le funzionalità della fotocamera.",
+    "en": "Mobile device integration with File Explorer and camera features."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "MicrosoftWindows.CrossDevice"
+    }
+   ],
+   "vendor": "microsoft"
+  },
+  {
+   "id": "app.AD2F1837.OMENCommandCenter",
+   "group": "app",
+   "title": {
+    "it": "HP OMEN Gaming Hub",
+    "en": "HP OMEN Gaming Hub"
+   },
+   "desc": {
+    "it": "Hub di gioco HP per monitorare le prestazioni e gestire le impostazioni del dispositivo.",
+    "en": "HP gaming hub for performance monitoring and device settings."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.OMENCommandCenter"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AcerIncorporated.AcerCareCenterS",
+   "group": "app",
+   "title": {
+    "it": "Acer Care Center",
+    "en": "Acer Care Center"
+   },
+   "desc": {
+    "it": "Informazioni sul dispositivo e strumenti di diagnostica e manutenzione Acer.",
+    "en": "Acer device information, diagnostics, and maintenance tools."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AcerIncorporated.AcerCareCenterS"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.B9ECED6F.ASUSPCAssistant",
+   "group": "app",
+   "title": {
+    "it": "MyASUS",
+    "en": "MyASUS"
+   },
+   "desc": {
+    "it": "Impostazioni, diagnostica e supporto per dispositivi ASUS, inclusi i controlli di batteria e ventole sui modelli supportati.",
+    "en": "ASUS device settings, diagnostics, and support, including battery and fan controls on supported models."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "B9ECED6F.ASUSPCAssistant"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.B9ECED6F.Glidex",
+   "group": "app",
+   "title": {
+    "it": "ASUS GlideX",
+    "en": "ASUS GlideX"
+   },
+   "desc": {
+    "it": "App ASUS per la condivisione dello schermo e il trasferimento di file tra dispositivi.",
+    "en": "ASUS app for screen sharing and file transfer between devices."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "B9ECED6F.Glidex"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.SAMSUNGELECTRONICSCoLtd.SamsungQuickShare",
+   "group": "app",
+   "title": {
+    "it": "Samsung Quick Share",
+    "en": "Samsung Quick Share"
+   },
+   "desc": {
+    "it": "App Samsung per la condivisione di file tra dispositivi nelle vicinanze.",
+    "en": "Samsung app for file sharing between nearby devices."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "SAMSUNGELECTRONICSCoLtd.SamsungQuickShare"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.9426MICRO-STARINTERNATION.MSICenter",
+   "group": "app",
+   "title": {
+    "it": "MSI Center",
+    "en": "MSI Center"
+   },
+   "desc": {
+    "it": "Impostazioni del dispositivo e monitoraggio delle prestazioni MSI.",
+    "en": "MSI device settings and performance monitoring."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "9426MICRO-STARINTERNATION.MSICenter"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.SAMSUNGELECTRONICSCO.LTD.PCGallery",
+   "group": "app",
+   "title": {
+    "it": "Samsung Gallery",
+    "en": "Samsung Gallery"
+   },
+   "desc": {
+    "it": "Galleria di foto e video Samsung.",
+    "en": "Samsung photo and video gallery."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "SAMSUNGELECTRONICSCO.LTD.PCGallery"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.SAMSUNGELECTRONICSCoLtd.SamsungFlux",
+   "group": "app",
+   "title": {
+    "it": "Samsung Flow",
+    "en": "Samsung Flow"
+   },
+   "desc": {
+    "it": "App Samsung per collegare telefono e PC, condividere file e sincronizzare le notifiche.",
+    "en": "Samsung phone-to-PC connectivity, file sharing, and notification syncing."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "SAMSUNGELECTRONICSCoLtd.SamsungFlux"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.SAMSUNGELECTRONICSCoLtd.SamsungNotes",
+   "group": "app",
+   "title": {
+    "it": "Samsung Notes",
+    "en": "Samsung Notes"
+   },
+   "desc": {
+    "it": "Note, scrittura a mano e annotazioni PDF sui Galaxy Book supportati.",
+    "en": "Notes, handwriting, and PDF annotation on supported Galaxy Books."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "SAMSUNGELECTRONICSCoLtd.SamsungNotes"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.B9ECED6F.ScreenPadMaster",
+   "group": "app",
+   "title": {
+    "it": "ASUS ScreenXpert",
+    "en": "ASUS ScreenXpert"
+   },
+   "desc": {
+    "it": "Gestione delle finestre ASUS e controlli ScreenPad sui modelli supportati.",
+    "en": "ASUS window management and ScreenPad controls on supported models."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "B9ECED6F.ScreenPadMaster"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.SAMSUNGELECTRONICSCO.LTD.SamsungStudio",
+   "group": "app",
+   "title": {
+    "it": "Samsung Studio",
+    "en": "Samsung Studio"
+   },
+   "desc": {
+    "it": "App di editing video Samsung.",
+    "en": "Samsung video editing app."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "SAMSUNGELECTRONICSCO.LTD.SamsungStudio"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.SAMSUNGELECTRONICSCO.LTD.SamsungScreenRecording",
+   "group": "app",
+   "title": {
+    "it": "Samsung Screen Recorder",
+    "en": "Samsung Screen recorder"
+   },
+   "desc": {
+    "it": "Registra lo schermo e la webcam sui Galaxy Book supportati.",
+    "en": "Record the screen and webcam on supported Galaxy Books."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "SAMSUNGELECTRONICSCO.LTD.SamsungScreenRecording"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.SAMSUNGELECTRONICSCO.LTD.Bixby",
+   "group": "app",
+   "title": {
+    "it": "Samsung Bixby",
+    "en": "Samsung Bixby"
+   },
+   "desc": {
+    "it": "Comandi vocali per app, file e impostazioni sui Galaxy Book supportati.",
+    "en": "Voice commands for apps, files, and settings on supported Galaxy Books."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "SAMSUNGELECTRONICSCO.LTD.Bixby"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.SAMSUNGELECTRONICSCO.LTD.SamsungWelcome",
+   "group": "app",
+   "title": {
+    "it": "Samsung Galaxy Book Experience",
+    "en": "Samsung Galaxy Book Experience"
+   },
+   "desc": {
+    "it": "App Samsung per avviare applicazioni e consultare guide alle funzionalità di Galaxy Book.",
+    "en": "Samsung app launcher and feature guides for Galaxy Book."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "SAMSUNGELECTRONICSCO.LTD.SamsungWelcome"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.SAMSUNGELECTRONICSCO.LTD.SmartThingsWindows",
+   "group": "app",
+   "title": {
+    "it": "Samsung SmartThings",
+    "en": "Samsung SmartThings"
+   },
+   "desc": {
+    "it": "App Samsung per connettere, monitorare e controllare i dispositivi della casa intelligente.",
+    "en": "Samsung app for connecting, monitoring, and controlling smart home devices."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "SAMSUNGELECTRONICSCO.LTD.SmartThingsWindows"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.SAMSUNGELECTRONICSCoLtd.MultiControl",
+   "group": "app",
+   "title": {
+    "it": "Samsung Multi control",
+    "en": "Samsung Multi control"
+   },
+   "desc": {
+    "it": "App Samsung per condividere tastiera e mouse tra dispositivi Galaxy compatibili.",
+    "en": "Samsung keyboard and mouse sharing across compatible Galaxy devices."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "SAMSUNGELECTRONICSCoLtd.MultiControl"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.SAMSUNGELECTRONICSCoLtd.SecondScreen",
+   "group": "app",
+   "title": {
+    "it": "Samsung Second Screen",
+    "en": "Samsung Second screen"
+   },
+   "desc": {
+    "it": "App Samsung per usare un tablet Galaxy compatibile come schermo aggiuntivo del PC.",
+    "en": "Samsung app for using a compatible Galaxy tablet as an additional PC display."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "SAMSUNGELECTRONICSCoLtd.SecondScreen"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.SAMSUNGELECTRONICSCO.LTD.PENUP",
+   "group": "app",
+   "title": {
+    "it": "Samsung PENUP",
+    "en": "Samsung PENUP"
+   },
+   "desc": {
+    "it": "App Samsung per disegnare e colorare.",
+    "en": "Samsung drawing and coloring app."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "SAMSUNGELECTRONICSCO.LTD.PENUP"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.9426MICRO-STARINTERNATION.BusinessCenter",
+   "group": "app",
+   "title": {
+    "it": "MSI Center Pro",
+    "en": "MSI Center Pro"
+   },
+   "desc": {
+    "it": "Impostazioni, diagnostica e ottimizzazione delle prestazioni dei dispositivi MSI.",
+    "en": "MSI device settings, diagnostics, and performance optimization."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "9426MICRO-STARINTERNATION.BusinessCenter"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AcerIncorporated.AcerRegistration",
+   "group": "app",
+   "title": {
+    "it": "Acer Product Registration",
+    "en": "Acer Product Registration"
+   },
+   "desc": {
+    "it": "App per la registrazione dei prodotti Acer.",
+    "en": "Acer product registration app."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AcerIncorporated.AcerRegistration"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.E0469640.SmartAppearance",
+   "group": "app",
+   "title": {
+    "it": "Lenovo Smart Appearance",
+    "en": "Lenovo Smart Appearance"
+   },
+   "desc": {
+    "it": "Effetti della fotocamera e miglioramenti delle videochiamate Lenovo.",
+    "en": "Lenovo camera effects and video call enhancements."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "E0469640.SmartAppearance"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.LGElectronics.LGMonitorApp",
+   "group": "app",
+   "title": {
+    "it": "LG Monitor App Installer",
+    "en": "LG Monitor App Installer"
+   },
+   "desc": {
+    "it": "Installa utilità per monitor LG compatibili. Windows Update può reinstallare l'app quando è collegato un monitor LG.",
+    "en": "Installs compatible LG monitor utilities. Windows Update may reinstall it when an LG monitor is connected."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "LGElectronics.LGMonitorApp"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPAIExperienceCenter",
+   "group": "app",
+   "title": {
+    "it": "HP AI Experience Center",
+    "en": "HP AI Experience Center"
+   },
+   "desc": {
+    "it": "App HP preinstallata su alcuni PC HP con IA.",
+    "en": "HP app preinstalled on select HP AI PCs."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPAIExperienceCenter"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPConnectedMusic",
+   "group": "app",
+   "title": {
+    "it": "HP Connected Music",
+    "en": "HP Connected Music"
+   },
+   "desc": {
+    "it": "App precedente di HP per musica locale, librerie iTunes e servizi di streaming.",
+    "en": "Legacy HP app for local music, iTunes libraries, and streaming services."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPConnectedMusic"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPConnectedPhotopoweredbySnapfish",
+   "group": "app",
+   "title": {
+    "it": "HP Connected Photo",
+    "en": "HP Connected Photo"
+   },
+   "desc": {
+    "it": "App precedente di HP per sincronizzare foto, condividerle con Snapfish e ordinare stampe.",
+    "en": "Legacy HP app for photo syncing, Snapfish sharing, and print orders."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPConnectedPhotopoweredbySnapfish"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPDesktopSupportUtilities",
+   "group": "app",
+   "title": {
+    "it": "HP Desktop Support Utilities",
+    "en": "HP Desktop Support Utilities"
+   },
+   "desc": {
+    "it": "Mostra modello, numero di serie e informazioni sul BIOS del PC HP.",
+    "en": "Displays the HP PC model, serial number, and BIOS information."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPDesktopSupportUtilities"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPEasyClean",
+   "group": "app",
+   "title": {
+    "it": "HP Easy Clean",
+    "en": "HP Easy Clean"
+   },
+   "desc": {
+    "it": "Disattiva temporaneamente i dispositivi di input per consentire la pulizia.",
+    "en": "Temporarily disables input devices for cleaning."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPEasyClean"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPJumpStarts",
+   "group": "app",
+   "title": {
+    "it": "HP JumpStarts",
+    "en": "HP JumpStarts"
+   },
+   "desc": {
+    "it": "Configurazione del PC HP, registrazione del prodotto e suggerimenti di app.",
+    "en": "HP PC setup, product registration, and app recommendations."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPJumpStarts"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPPCHardwareDiagnosticsWindows",
+   "group": "app",
+   "title": {
+    "it": "HP PC Hardware Diagnostics Windows",
+    "en": "HP PC Hardware Diagnostics Windows"
+   },
+   "desc": {
+    "it": "Testa l'hardware del PC, ad esempio memoria e unità di archiviazione, per diagnosticare guasti.",
+    "en": "Tests PC hardware, such as memory and storage, to help diagnose faults."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPPCHardwareDiagnosticsWindows"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPPowerManager",
+   "group": "app",
+   "title": {
+    "it": "HP Power Manager",
+    "en": "HP Power Manager"
+   },
+   "desc": {
+    "it": "Controlla lo stato della batteria e gestisci la ricarica sui portatili HP supportati.",
+    "en": "Monitor battery health and manage charging settings on supported HP laptops."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPPowerManager"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPPrinterControl",
+   "group": "app",
+   "title": {
+    "it": "HP Smart",
+    "en": "HP Smart"
+   },
+   "desc": {
+    "it": "Stampa, scansiona e gestisci le stampanti HP supportate.",
+    "en": "Print, scan, and manage supported HP printers."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPPrinterControl"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPPrivacySettings",
+   "group": "app",
+   "title": {
+    "it": "HP PC Privacy Settings",
+    "en": "HP PC Privacy Settings"
+   },
+   "desc": {
+    "it": "Gestisci le preferenze di privacy e condivisione dei dati per le app HP.",
+    "en": "Manage privacy and data-sharing preferences for HP apps."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPPrivacySettings"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPQuickDrop",
+   "group": "app",
+   "title": {
+    "it": "HP QuickDrop",
+    "en": "HP QuickDrop"
+   },
+   "desc": {
+    "it": "Software OEM HP per il trasferimento rapido di file tra dispositivi (non più supportato).",
+    "en": "HP OEM software for quick file transfer between devices (discontinued)."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPQuickDrop"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPRegistration",
+   "group": "app",
+   "title": {
+    "it": "HP Registration",
+    "en": "HP Registration"
+   },
+   "desc": {
+    "it": "Software OEM HP per la registrazione del prodotto.",
+    "en": "HP OEM software for product registration."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPRegistration"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPSupportAssistant",
+   "group": "app",
+   "title": {
+    "it": "HP Support Assistant",
+    "en": "HP Support Assistant"
+   },
+   "desc": {
+    "it": "Software OEM HP per supporto, aggiornamenti e risoluzione dei problemi.",
+    "en": "HP OEM software for support, updates, and troubleshooting."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPSupportAssistant"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPSystemInformation",
+   "group": "app",
+   "title": {
+    "it": "HP System Information",
+    "en": "HP System Information"
+   },
+   "desc": {
+    "it": "Mostra modello, numero di serie e informazioni sul BIOS del PC HP.",
+    "en": "Displays the HP PC model, serial number, and BIOS information."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPSystemInformation"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPWelcome",
+   "group": "app",
+   "title": {
+    "it": "HP Welcome",
+    "en": "HP Welcome"
+   },
+   "desc": {
+    "it": "App di benvenuto e assistenza HP.",
+    "en": "HP welcome and support app."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPWelcome"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.HPWorkWell",
+   "group": "app",
+   "title": {
+    "it": "HP WorkWell",
+    "en": "HP WorkWell"
+   },
+   "desc": {
+    "it": "Promemoria per le pause, esercizi di stretching e consigli per un uso più sano del PC (non più supportato).",
+    "en": "Break reminders, stretching exercises, and tips for healthier PC use (discontinued)."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.HPWorkWell"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.myHP",
+   "group": "app",
+   "title": {
+    "it": "HP",
+    "en": "HP"
+   },
+   "desc": {
+    "it": "Impostazioni dei dispositivi HP, supporto e funzioni di stampa sui dispositivi supportati.",
+    "en": "HP device settings, support, and printer features on supported devices."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.myHP"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.E046963F.LenovoCompanion",
+   "group": "app",
+   "title": {
+    "it": "Lenovo Vantage",
+    "en": "Lenovo Vantage"
+   },
+   "desc": {
+    "it": "Hub OEM Lenovo per impostazioni del dispositivo, aggiornamenti e supporto.",
+    "en": "Lenovo OEM hub app for device settings, updates, and support."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "E046963F.LenovoCompanion"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.LenovoCompanyLimited.LenovoVantageService",
+   "group": "app",
+   "title": {
+    "it": "Lenovo Vantage Service",
+    "en": "Lenovo Vantage Service"
+   },
+   "desc": {
+    "it": "Componente del servizio in background per Lenovo Vantage.",
+    "en": "Background service component for Lenovo Vantage."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "LenovoCompanyLimited.LenovoVantageService"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.DellInc.DellSupportAssistforPCs",
+   "group": "app",
+   "title": {
+    "it": "Dell SupportAssist",
+    "en": "Dell SupportAssist"
+   },
+   "desc": {
+    "it": "Strumento OEM Dell per supporto, diagnostica e aggiornamenti.",
+    "en": "Dell OEM support, diagnostic, and update tool."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "DellInc.DellSupportAssistforPCs"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.DellInc.DellDigitalDelivery",
+   "group": "app",
+   "title": {
+    "it": "Dell Digital Delivery",
+    "en": "Dell Digital Delivery"
+   },
+   "desc": {
+    "it": "Software OEM Dell per la distribuzione di software acquistato in precedenza (non più supportato).",
+    "en": "Dell OEM software for delivering pre-purchased software (discontinued)."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "DellInc.DellDigitalDelivery"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.DellInc.DellMobileConnect",
+   "group": "app",
+   "title": {
+    "it": "Dell Mobile Connect",
+    "en": "Dell Mobile Connect"
+   },
+   "desc": {
+    "it": "Collega telefoni Android e iPhone a un PC Dell (non più supportato).",
+    "en": "Connect Android phones and iPhones to a Dell PC (discontinued)."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "DellInc.DellMobileConnect"
+    }
+   ],
+   "vendor": "produttore"
+  },
+  {
+   "id": "app.AD2F1837.OMENLightStudio",
+   "group": "app",
+   "title": {
+    "it": "HP OMEN Light Studio",
+    "en": "HP OMEN Light Studio"
+   },
+   "desc": {
+    "it": "Luci di tastiera e accessori HP OMEN.",
+    "en": "Lights of HP OMEN keyboards and accessories."
+   },
+   "risk": "medio",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "appx",
+     "name": "AD2F1837.OMENLightStudio"
+    }
+   ],
+   "vendor": "produttore"
   }
  ]
 }

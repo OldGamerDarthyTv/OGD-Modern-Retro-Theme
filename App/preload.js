@@ -13,5 +13,7 @@ contextBridge.exposeInMainWorld('ogd', {
   onEvent: (fn) => ipcRenderer.on('engine:event', (_e, ev) => fn(ev)),
   openExternal: (url) => ipcRenderer.invoke('open:external', url),
   openPath: (which, p) => ipcRenderer.invoke('open:path', which, p),
+  saveChoices: (text) => ipcRenderer.invoke('choices:save', text),
+  loadChoices: () => ipcRenderer.invoke('choices:load'),
   win: (what) => ipcRenderer.invoke('win:ctl', what),
 });

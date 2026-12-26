@@ -5,6 +5,7 @@
 //   OGD-Start.exe                 resident Start menu (one instance; a second start just opens the menu)
 //   OGD-Start.exe --mostra        open the menu now (starts the resident instance if needed)
 //   OGD-Start.exe --impostazioni  open the "Impostazioni OGD" panel
+//   OGD-Start.exe --proprieta     open "Proprietà del computer" (ComputerWindow.cs)
 //   OGD-Start.exe --exit          close the resident instance (used by the patch's Rollback)
 //   OGD-Start.exe --selftest <f>  headless check for CI: writes a JSON report to <f>
 //   OGD-Start.exe --barre-dischi[-stop|-ripristina|-prova <dir>]  space bar on the drive icons (DriveBars.cs)
@@ -37,6 +38,12 @@ namespace OGD.Start
             {
                 if (EventWaitHandle.TryOpenExisting(ExitEvent, out var ev)) { ev.Set(); ev.Dispose(); }
                 return 0;
+            }
+
+            if (a0 == "--proprieta" || a0 == "--properties")
+            {
+                var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+                return app.Run(new ComputerWindow());
             }
 
             if (a0 == "--impostazioni" || a0 == "--settings")
@@ -190,7 +197,7 @@ namespace OGD.Start
             var pages = SettingsCatalog.Pages();
             var entries = pages.SelectMany(p => p.Items).ToList();
             Check("settings_pages", pages.Count >= 12, pages.Count);
-            Check("settings_links", entries.All(e => !string.IsNullOrWhiteSpace(e.Target) && (e.Target.StartsWith("ms-settings:") || e.Target.Contains('.'))),
+            Check("settings_links", entries.All(e => !string.IsNullOrWhiteSpace(e.Target) && (e.Target.StartsWith("ms-settings:") || e.Target == SettingsEntry.Computer || e.Target.Contains('.'))),
                   entries.Where(e => string.IsNullOrWhiteSpace(e.Target)).Select(e => e.Title).ToArray());
 
             // Apps from shell:AppsFolder (real Windows only).
@@ -228,7 +235,8 @@ namespace OGD.Start
                     Check("search_" + id, AppCatalog.Apps.Count == 0 || w.SearchForTest(AppCatalog.Apps[0].Name) > 0);
                     root.Measure(new Size(w.Width, w.Height)); root.Arrange(new Rect(0, 0, w.Width, w.Height)); root.UpdateLayout();
                     Check("skin_" + id, root.ActualWidth > 0 && root.ActualHeight > 0);
-                    void Shot(string name)
+                    void Shot(string name) => ShotOf(w, root, name);
+                    void ShotOf(Window w, FrameworkElement root, string name)
                     {
                         if (string.IsNullOrEmpty(shots)) return;
                         root.InvalidateMeasure(); root.Measure(new Size(w.Width, w.Height)); root.Arrange(new Rect(0, 0, w.Width, w.Height)); root.UpdateLayout();
@@ -246,6 +254,11 @@ namespace OGD.Start
                         using var fs = File.Create(Path.Combine(shots, "start-" + id + name + ".png")); enc.Save(fs);
                     }
                     Shot("");
+                    // 2.0.1.6: "Proprietà del computer" in the same theme.
+                    var c = new ComputerWindow(Theme.For(skin)); var keep = (w, root); root = (FrameworkElement)c.Content;
+                    root.Measure(new Size(c.Width, c.Height)); root.Arrange(new Rect(0, 0, c.Width, c.Height)); root.UpdateLayout();
+                    Check("computer_" + id, root.ActualWidth > 0 && ComputerWindow.LogoImage() != null && PcInfo.Windows().Length > 0 && PcInfo.Cpu().Length > 0);
+                    root = keep.root; ShotOf(c, (FrameworkElement)c.Content, "-computer"); c.Close();
                     w.AllForTest(); Shot("-tutte");
                     w.TypeForTest("mod"); Shot("-cerca");
                     w.Close();

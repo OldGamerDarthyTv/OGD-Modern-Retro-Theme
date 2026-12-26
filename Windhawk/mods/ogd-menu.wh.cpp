@@ -2,7 +2,7 @@
 // @id              ogd-menu
 // @name            OGD Menu ed Esplora file
 // @description     Menu, finestre e dialoghi di Esplora file piatti come Windows 10; menu contestuale classico e barra multifunzione, senza DLL
-// @version         2.0.1.5-dev
+// @version         2.0.1.7-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme

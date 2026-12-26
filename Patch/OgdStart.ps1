@@ -18,7 +18,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.1.5 DEV'
+$version = '2.0.1.7 DEV'
 $root = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Start'
 $bin = Join-Path $root 'bin'
 $exe = Join-Path $bin 'OGD-Start.exe'
@@ -31,6 +31,12 @@ $lnkDir = Join-Path $programs 'OGD Modern Retro Theme'
 $oldLnkDir = Join-Path $programs 'OGD RetroShell'   # name used up to 2.0.0.5: removed at Install and Rollback
 $lnkSettings = Join-Path $lnkDir 'Impostazioni OGD.lnk'
 $lnkStart = Join-Path $lnkDir 'OGD Start.lnk'
+# Built with a code: Windows PowerShell 5.1 reads this file without its accents.
+$pcName = 'Propriet' + [char]0xE0 + ' del computer'
+$lnkComputer = Join-Path $lnkDir ($pcName + '.lnk')
+# 2.0.1.6: one more entry in the right-click menu of This PC. The Properties entry of Windows is not touched.
+$pcKey = 'HKCU:\Software\Classes\CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}'
+$pcVerb = Join-Path $pcKey 'shell\OGD.Proprieta'
 $report = [ordered]@{ Version = $version; Action = $Action; Messages = @() }
 function V([string]$m) { [Console]::Out.WriteLine('[OGD Start] ' + $m); $script:report.Messages += $m }
 
@@ -133,6 +139,13 @@ switch ($Action) {
         $icoStart = Join-Path $bin 'icons\Modern\Comandi\Start.ico'
         New-Shortcut $lnkSettings $exe '--impostazioni' $icoSet 'Impostazioni OGD: pannello piatto che apre le pagine di Windows'
         New-Shortcut $lnkStart $exe '--mostra' $icoStart 'OGD Start: menu Start a categorie'
+        $icoPc = Join-Path $bin 'icons\Modern\Pannello\Sistema.ico'
+        New-Shortcut $lnkComputer $exe '--proprieta' $icoPc ($pcName + ': dati del PC e logo #OGD')
+        New-Item -Path (Join-Path $pcVerb 'command') -Force | Out-Null
+        Set-ItemProperty -LiteralPath $pcVerb -Name MUIVerb -Value ($pcName + ' (OGD)')
+        Set-ItemProperty -LiteralPath $pcVerb -Name Icon -Value $icoPc
+        Set-Item -LiteralPath (Join-Path $pcVerb 'command') -Value ('"' + $exe + '" --proprieta')
+        V 'Proprieta del computer: nel menu Start e nel tasto destro su Questo PC'
         V 'collegamenti "Impostazioni OGD" e "OGD Start" aggiunti al menu Start (cartella OGD Modern Retro Theme)'
         if (-not $NoStart) {
             try { Start-AsUser $exe '' } catch { V ('avvio non riuscito: ' + $_.Exception.Message) }
@@ -145,6 +158,11 @@ switch ($Action) {
     'Rollback' {
         Stop-OgdStart
         Remove-ItemProperty -LiteralPath $runKey -Name $runName -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $pcVerb) { Remove-Item -LiteralPath $pcVerb -Recurse -Force -ErrorAction SilentlyContinue }
+        foreach ($k in (Join-Path $pcKey 'shell'), $pcKey) {   # only if nothing else is in there
+            $x = Get-Item -LiteralPath $k -ErrorAction SilentlyContinue
+            if ($x -and -not $x.SubKeyCount -and -not $x.ValueCount) { Remove-Item -LiteralPath $k -Force -ErrorAction SilentlyContinue }
+        }
         if (Test-Path -LiteralPath $oldLnkDir) { Remove-Item -LiteralPath $oldLnkDir -Recurse -Force -ErrorAction SilentlyContinue }
         if (Test-Path -LiteralPath $lnkDir) { Remove-Item -LiteralPath $lnkDir -Recurse -Force -ErrorAction SilentlyContinue }
         if (Test-Path -LiteralPath $bin) { Remove-Item -LiteralPath $bin -Recurse -Force -ErrorAction SilentlyContinue }

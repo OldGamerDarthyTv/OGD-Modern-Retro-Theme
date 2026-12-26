@@ -54,6 +54,44 @@ namespace OGD.RetroShell.Engine
             return JsonNode.Parse(File.ReadAllText(f)).AsObject();
         }
 
+        // ------------------------------------------------------------------ choices and requirements (2.0.1.7)
+        /// <summary>Every action an item can do: its own, or those of all its choices (drop-down items).</summary>
+        public static IEnumerable<JsonObject> Acts(JsonNode it) =>
+            ((it["actions"] as JsonArray) ?? new JsonArray()).Concat(((it["choices"] as JsonArray) ?? new JsonArray()).SelectMany(c => c["actions"].AsArray())).Cast<JsonObject>();
+
+        /// <summary>Why an item makes no sense on this PC, or null: Windows too old, or the program it is for is not installed.</summary>
+        static string NotForThisPc(JsonObject it)
+        {
+            if (it["minBuild"] is JsonNode b && Environment.OSVersion.Version.Build < (int)b) return "serve una versione piu recente di Windows";
+            if (it["needs"] is JsonArray n && !n.Any(f => File.Exists(Environment.ExpandEnvironmentVariables((string)f)))) return "programma non installato";
+            return null;
+        }
+
+        /// <summary>The choice in use: the one whose values are all there; the Windows default when nothing was ever set; null when it is something else.</summary>
+        static string CurrentChoice(JsonObject it, Func<JsonObject, bool> equal, Func<JsonObject, bool> exists)
+        {
+            foreach (var c in it["choices"].AsArray()) if (c["actions"].AsArray().All(a => equal(a.AsObject()))) return (string)c["id"];
+            return Acts(it).Any(exists) ? null : (string)it["default"];
+        }
+
+        /// <summary>Turns "id" and "id=choice" into items with their actions; what is wrong goes to <paramref name="bad"/>.</summary>
+        static List<JsonObject> Resolve(JsonObject cat, IEnumerable<string> tokens, List<string> bad)
+        {
+            var want = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var t in tokens) { int i = t.IndexOf('='); want[i < 0 ? t : t[..i]] = i < 0 ? null : t[(i + 1)..]; }
+            var list = new List<JsonObject>();
+            foreach (JsonObject it in cat["items"].AsArray())
+            {
+                string id = (string)it["id"];
+                if (!want.TryGetValue(id, out var choice)) continue;
+                var actions = it["actions"] as JsonArray;
+                if (it["choices"] is JsonArray cs) actions = cs.FirstOrDefault(c => string.Equals((string)c["id"], choice, StringComparison.OrdinalIgnoreCase))?["actions"] as JsonArray;
+                if (actions == null) { bad.Add(id); continue; }
+                list.Add(new JsonObject { ["id"] = id, ["actions"] = actions.DeepClone() });
+            }
+            return list;
+        }
+
         // ------------------------------------------------------------------ registry helpers
         static RegistryKey Root(string key, out string sub)
         {
@@ -224,7 +262,15 @@ namespace OGD.RetroShell.Engine
             var activePlan = ActivePlan();
             foreach (JsonObject it in cat["items"].AsArray())
             {
-                int total = 0, done = 0; string note = null; bool available = true;
+                string no = NotForThisPc(it);
+                if (it["choices"] is JsonArray)
+                {
+                    it["choice"] = CurrentChoice(it, RegEquals, a => RegGet((string)a["key"], (string)a["name"]).exists);
+                    it["applied"] = false; it["partial"] = false; it["available"] = no == null;
+                    if (no != null) it["note"] = no;
+                    continue;
+                }
+                int total = 0, done = 0; string note = no; bool available = no == null;
                 foreach (JsonObject a in it["actions"].AsArray())
                 {
                     string t = (string)a["type"];
@@ -272,8 +318,9 @@ namespace OGD.RetroShell.Engine
         public static int Apply(IEnumerable<string> ids, bool restorePoint, bool dryRun)
         {
             var cat = LoadCatalog();
-            var want = new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase);
-            var items = cat["items"].AsArray().Cast<JsonObject>().Where(i => want.Contains((string)i["id"])).ToList();
+            var bad = new List<string>();
+            var items = Resolve(cat, ids, bad);
+            if (bad.Count > 0) { Program.Emit("error", new JsonObject { ["msg"] = "scelta non valida: " + string.Join(", ", bad) }); return 2; }
             Program.Emit("start", new JsonObject { ["count"] = items.Count, ["dryRun"] = dryRun });
             if (items.Count == 0) { Program.Emit("done", new JsonObject { ["ok"] = 0, ["errors"] = 0 }); return 0; }
             if (!dryRun && !Program.IsAdmin()) { Program.Emit("error", new JsonObject { ["msg"] = "serve l'amministratore" }); return 5; }
@@ -436,7 +483,7 @@ namespace OGD.RetroShell.Engine
             "appx" => "appx|" + (string)a["name"], "powerplan" => "powerplan", _ => "?",
         }).ToLowerInvariant();
         static HashSet<string> CatalogTargets(JsonObject cat) =>
-            cat["items"].AsArray().SelectMany(i => i["actions"].AsArray()).Select(a => Target(a.AsObject()))
+            cat["items"].AsArray().SelectMany(Acts).Select(Target)
                 // In the catalog of 1.6.0.0 only: its backups must still work.
                 .Append(@"reg|hkcu\software\microsoft\windows\currentversion\explorer\advanced|taskbarda").ToHashSet();
 
@@ -467,7 +514,7 @@ namespace OGD.RetroShell.Engine
         /// <summary>Checks of the rollback logic that change nothing in Windows (for "selftest").</summary>
         public static IEnumerable<string> SelfTest(JsonObject cat)
         {
-            var reg = cat["items"].AsArray().SelectMany(i => i["actions"].AsArray()).Where(a => (string)a["type"] == "reg").Take(3).Select(a => a.DeepClone()).ToArray();
+            var reg = cat["items"].AsArray().SelectMany(Acts).Where(a => (string)a["type"] == "reg").Take(3).Select(a => a.DeepClone()).ToArray();
             var fake = new JsonObject { ["type"] = "reg", ["key"] = "HKLM\\SOFTWARE\\OGD-prova", ["name"] = "x", ["before"] = new JsonObject() };
             var backup = new JsonObject { ["items"] = new JsonArray(
                 new JsonObject { ["id"] = "due", ["actions"] = new JsonArray(reg[0], reg[1]) },
@@ -479,6 +526,18 @@ namespace OGD.RetroShell.Engine
             if (undone.Count != 2 || undone.Contains(Target(fake))) yield return "ripristino: una voce non riuscita ha fermato le altre, o una estranea e stata applicata";
             if (left.Count != 2 || (string)left[0]["id"] != "due" || left[0]["actions"].AsArray().Count != 1 || Target(left[0]["actions"][0].AsObject()) != fails)
                 yield return "ripristino: nel backup non resta esattamente cio che non e riuscito";
+
+            // 2.0.1.7: drop-down items.
+            var drop = cat["items"].AsArray().Cast<JsonObject>().First(i => i["choices"] is JsonArray);
+            string id = (string)drop["id"], second = (string)drop["choices"][1]["id"];
+            var bad = new List<string>();
+            var one = Resolve(cat, new[] { id + "=" + second }, bad);
+            if (bad.Count != 0 || one.Count != 1 || one[0]["actions"].ToJsonString() != drop["choices"][1]["actions"].ToJsonString()) yield return "tendina: la scelta non diventa le sue azioni";
+            if (Resolve(cat, new[] { id, id + "=inventata" }, bad).Count != 0 || bad.Count != 1) yield return "tendina: accettata una scelta che non esiste";
+            string v2 = drop["choices"][1]["actions"][0]["value"].ToJsonString();
+            if (CurrentChoice(drop, a => a["value"].ToJsonString() == v2, _ => true) != second) yield return "tendina: scelta attuale non riconosciuta";
+            if (CurrentChoice(drop, _ => false, _ => false) != (string)drop["default"]) yield return "tendina: senza valori non vale quella di Windows";
+            if (CurrentChoice(drop, _ => false, _ => true) != null) yield return "tendina: un valore sconosciuto preso per buono";
         }
 
         public static IEnumerable<JsonObject> ListBackups()

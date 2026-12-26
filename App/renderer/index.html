@@ -153,22 +153,31 @@
 
         <!-- DEBLOATER -->
         <section class="page" id="page-debloat">
-          <div class="page-head">
-            <h2 data-t="profilesTitle">Scegli un profilo</h2>
-            <button class="btn small ghost" id="btnRefresh" data-t="refresh">Aggiorna stato</button>
-          </div>
-          <div class="profiles" id="profiles"></div>
-          <p class="profile-info hidden" id="profileInfo"></p>
-          <div class="tabs" id="tabs"></div>
-          <div class="toolbar">
-            <input id="filter" type="search" placeholder="Cerca una voce..." data-tp="search">
-            <button class="btn small ghost" id="selAll" data-t="selectAll">Seleziona tutto</button>
-            <button class="btn small ghost" id="selNone" data-t="selectNone">Nessuna</button>
+          <ol class="wiz" id="wiz"></ol>
+          <div id="dbPick">
+            <div class="page-head">
+              <h2 data-t="profilesTitle">Scegli un profilo</h2>
+              <div class="head-actions">
+                <button class="btn small ghost" id="btnImport" data-t="importChoices">Importa scelte</button>
+                <button class="btn small ghost" id="btnRefresh" data-t="refresh">Aggiorna stato</button>
+              </div>
+            </div>
+            <div class="profiles" id="profiles"></div>
+            <p class="profile-info hidden" id="profileInfo"></p>
+            <div class="toolbar">
+              <input id="filter" type="search" placeholder="Cerca una voce..." data-tp="search">
+              <label class="check slim" id="lblAbsent"><input type="checkbox" id="chkAbsent"><span data-t="showAbsent">Mostra anche quelle non presenti</span></label>
+              <button class="btn small ghost" id="selNone" data-t="clearSel">Togli le spunte</button>
+            </div>
           </div>
           <div class="items" id="items"><div class="loading" data-t="loading">Leggo lo stato del PC...</div></div>
           <div class="applybar">
+            <button class="btn ghost" id="dbBack" data-t="back">Indietro</button>
             <div class="count"><b id="selCount">0</b> <span data-t="selected">voci selezionate</span></div>
-            <label class="check"><input type="checkbox" id="chkRestore" checked><span data-t="restorePoint">Crea prima un punto di ripristino di Windows</span></label>
+            <label class="check" id="lblRestore"><input type="checkbox" id="chkRestore" checked><span data-t="restorePoint">Crea prima un punto di ripristino di Windows</span></label>
+            <span class="spacer"></span>
+            <button class="btn ghost" id="btnExport" data-t="exportChoices">Esporta scelte</button>
+            <button class="btn primary big" id="dbNext" data-t="next">Avanti</button>
             <button class="btn primary big act" id="btnApply" data-t="apply">Applica</button>
           </div>
         </section>

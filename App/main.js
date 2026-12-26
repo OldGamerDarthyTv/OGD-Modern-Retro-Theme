@@ -32,7 +32,7 @@ function writePrefs(p) {
 }
 
 let win = null, splash = null, working = 0, closeAsked = false;
-// 1.7.3.0: the full version text (e.g. "2.0.1.5 DEV") comes from the VERSIONE file through Build-All
+// 1.7.3.0: the full version text (e.g. "2.0.1.7 DEV") comes from the VERSIONE file through Build-All
 // (-c.extraMetadata.ogdVersionText); without it, the numeric version of package.json.
 function versionText() {
   try { const t = require('./package.json').ogdVersionText; if (t) return String(t); } catch { /* not fatal */ }
@@ -124,6 +124,21 @@ ipcMain.handle('open:path', (_e, which, p) => {
   const target = map[which] || p;
   if (target && fs.existsSync(target)) return shell.openPath(target);
   return 'not found';
+});
+// 2.0.1.7: the ticked debloater items, saved to a file and read back (on this PC or another one).
+const choicesFilter = [{ name: 'OGD Retro Debloater', extensions: ['json'] }];
+ipcMain.handle('choices:save', async (_e, text) => {
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), 'OGD-Debloater-scelte.json'), filters: choicesFilter });
+  if (r.canceled || !r.filePath) return { canceled: true };
+  try { fs.writeFileSync(r.filePath, String(text), 'utf8'); return { ok: true, file: r.filePath }; } catch (e) { return { ok: false, error: String(e.message || e) }; }
+});
+ipcMain.handle('choices:load', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: choicesFilter });
+  if (r.canceled || !r.filePaths[0]) return { canceled: true };
+  try {
+    if (fs.statSync(r.filePaths[0]).size > 1024 * 1024) return { ok: false, error: 'file > 1 MB' };
+    return { ok: true, text: fs.readFileSync(r.filePaths[0], 'utf8') };
+  } catch (e) { return { ok: false, error: String(e.message || e) }; }
 });
 ipcMain.handle('win:ctl', (_e, what) => {
   if (!win) return;
