@@ -2,8 +2,8 @@
 // Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 // SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
-const { spawn, spawnSync } = require('child_process');
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog } = require('electron');
+const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
@@ -31,8 +31,8 @@ function writePrefs(p) {
   try { fs.mkdirSync(path.dirname(prefFile), { recursive: true }); fs.writeFileSync(prefFile, JSON.stringify({ ...readPrefs(), ...p }, null, 2)); } catch { /* not fatal */ }
 }
 
-let win = null, splash = null, policyApplied = false;
-// 1.7.3.0: the full version text (e.g. "2.0.1.2 DEV") comes from the VERSIONE file through Build-All
+let win = null, splash = null, working = 0, closeAsked = false;
+// 1.7.3.0: the full version text (e.g. "2.0.1.5 DEV") comes from the VERSIONE file through Build-All
 // (-c.extraMetadata.ogdVersionText); without it, the numeric version of package.json.
 function versionText() {
   try { const t = require('./package.json').ogdVersionText; if (t) return String(t); } catch { /* not fatal */ }
@@ -53,6 +53,21 @@ function createWindows() {
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.once('ready-to-show', () => setTimeout(() => { win.show(); if (splash && !splash.isDestroyed()) splash.close(); splash = null; }, 1400));
+  // 2.0.1.3: closing while something is being changed asks first. The engine goes on to its end anyway.
+  win.on('close', (e) => {
+    if (!working) return;
+    e.preventDefault();
+    if (closeAsked) return;
+    closeAsked = true;
+    const it = readPrefs().Language !== 'en';
+    dialog.showMessageBox(win, {
+      type: 'warning', noLink: true, defaultId: 0, cancelId: 0, title: 'OGD Modern Retro Theme',
+      message: it ? 'Il lavoro non è ancora finito.' : 'The work is not finished yet.',
+      detail: it ? 'Se chiudi adesso, le modifiche in corso continuano da sole fino alla fine, ma non vedrai se qualcosa non riesce.'
+        : 'If you close now, the changes in progress go on by themselves to the end, but you will not see if something fails.',
+      buttons: it ? ['Resta aperta', 'Chiudi lo stesso'] : ['Keep it open', 'Close anyway'],
+    }).then(({ response }) => { closeAsked = false; if (response === 1 && win && !win.isDestroyed()) win.destroy(); });
+  });
   // Links never open inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^(https:|ms-windows-store:)/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -87,7 +102,12 @@ const lastEvent = (out, type) => out.split(/\r?\n/).filter((l) => l.startsWith('
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), versionText: versionText(), engine: fs.existsSync(enginePath()), prefs: readPrefs() }));
 ipcMain.handle('prefs:set', (_e, p) => { writePrefs(p); return readPrefs(); });
 // Generic engine call with live events (patch, debloater, measure...).
-ipcMain.handle('engine:run', async (_e, args) => { const r = await runEngine(args, true); return { code: r.code, err: r.err.slice(0, 4000) }; });
+ipcMain.handle('engine:run', async (_e, args) => {
+  // Reading the state of the PC changes nothing: closing is free meanwhile.
+  const changes = !['patch-stato', 'stato'].includes(args[0]);
+  if (changes) working++;
+  try { const r = await runEngine(args, true); return { code: r.code, err: r.err.slice(0, 4000) }; } finally { if (changes) working--; }
+});
 // Engine call that returns one result event (state of the debloater, disclaimer, label...).
 ipcMain.handle('engine:get', async (_e, args, type) => {
   const r = await runEngine(args, false);
@@ -95,8 +115,9 @@ ipcMain.handle('engine:get', async (_e, args, type) => {
   const ev = lastEvent(r.out, type);
   return ev ? { ok: true, data: ev } : { ok: false, error: (r.err || r.out || 'motore non avviato').slice(0, 2000) };
 });
-// PowerShell limits lifted while the app is open; the engine also starts a guardian that waits for this process.
-ipcMain.handle('policy:apply', async () => { const r = await runEngine(['policy-applica', '--pid', String(process.pid)], true); policyApplied = r.code === 0; return policyApplied; });
+// 2.0.1.3: the PowerShell limits are not lifted any more (every module is started with its own Bypass). Only the leftovers
+// of an older version closed badly are put right.
+ipcMain.handle('policy:check', async () => (await runEngine(['policy-controlla'], true)).code === 0);
 ipcMain.handle('open:external', (_e, url) => { if (/^(https:|ms-windows-store:)/.test(url)) shell.openExternal(url); });
 ipcMain.handle('open:path', (_e, which, p) => {
   const map = { debloater: path.join(process.env.ProgramData || 'C:\\ProgramData', 'OGD', 'RetroShell', 'Debloater') };
@@ -115,8 +136,3 @@ ipcMain.handle('win:ctl', (_e, what) => {
 app.whenReady().then(createWindows);
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => app.quit());
-// Closing: put the PowerShell limits back as they were (the guardian does it anyway if the app is killed).
-app.on('will-quit', () => {
-  if (!policyApplied) return;
-  try { spawnSync(enginePath(), ['policy-ripristina'], { windowsHide: true, timeout: 30000 }); } catch { /* guardian */ }
-});

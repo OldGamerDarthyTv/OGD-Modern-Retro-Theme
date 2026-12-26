@@ -22,7 +22,7 @@ if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProces
 $script:itemErrors = @()
 $script:skipped = @()
 $script:finalExit = 0
-$version = '2.0.1.2 DEV'
+$version = '2.0.1.5 DEV'
 $userStateFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Performance\original-state.json'
 $machineStateFile = Join-Path $env:ProgramData 'OGD\RetroShell\Performance\original-state-machine.json'
 
@@ -215,11 +215,16 @@ function Get-RecallFast {
 }
 switch ($Action) {
     'Inspect' {
-        foreach ($d in $userValues + $machineValues) { $report.Items += [ordered]@{ Setting = "$($d.Path)\$($d.Name)"; Current = (Current $d); Target = $d.Value; Why = $d.Why } }
+        foreach ($d in $userValues + $machineValues) {
+            $cur = Current $d; $ok = "$cur" -eq "$($d.Value)"
+            # 2.0.1.3: a value that is already better than the profile is fine (Applica leaves it alone).
+            if (-not $ok -and $d.OnlyLower) { $n = 0; $ok = [int]::TryParse([string]$cur, [ref]$n) -and $n -le [int]$d.Value }
+            $report.Items += [ordered]@{ Setting = "$($d.Path)\$($d.Name)"; Current = $cur; Target = $d.Value; Ok = $ok; Why = $d.Why }
+        }
         foreach ($s in $spiSwitches) { $report.Items += [ordered]@{ Setting = "SPI $($s.Name)"; Current = (Get-Spi $s); Target = $s.Target; Why = $s.Why } }
         $report.Items += [ordered]@{ Setting = 'SPI MinMaxAnimation'; Current = (Get-MinMaxAnimation); Target = 0; Why = 'Animazione riduci/ingrandisci' }
         $rf = Get-RecallFast
-        $report.Items += [ordered]@{ Setting = 'Funzionalita Recall'; Current = $(if ($rf -eq 'NotPresent') { 'Non presente su questo PC' } else { $rf }); Target = 'Disabled'; Why = 'Recall disinstallato' }
+        $report.Items += [ordered]@{ Setting = 'Funzionalita Recall'; Current = $(if ($rf -eq 'NotPresent') { 'Non presente su questo PC' } else { $rf }); Target = 'Disabled'; Ok = ($rf -in 'NotPresent', 'Disabled'); Why = 'Recall disinstallato' }
         $report.UserBackupPresent = Test-Path -LiteralPath $userStateFile
         $report.MachineBackupPresent = Test-Path -LiteralPath $machineStateFile
     }

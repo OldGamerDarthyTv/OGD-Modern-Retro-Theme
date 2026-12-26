@@ -18,7 +18,7 @@ param(
     [string]$DetailLog
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.1.2 DEV'
+$version = '2.0.1.5 DEV'
 $assetRoot = Join-Path $PSScriptRoot 'Assets\Win10'
 $target = Join-Path $env:WINDIR 'Resources\Themes\OGD-Windows10'
 $msstyles = Join-Path $target 'aero.msstyles'
@@ -109,6 +109,7 @@ function Get-FolderWindows {
     return , $list
 }
 function Test-FolderWindow {
+    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { return $false }   # 2.0.1.5: never start the shell from here
     $before = Get-FolderWindows
     Start-Process explorer.exe -ArgumentList $env:WINDIR
     $t0 = Get-Date; $new = $null

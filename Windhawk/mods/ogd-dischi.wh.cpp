@@ -2,7 +2,7 @@
 // @id              ogd-dischi
 // @name            OGD Dischi
 // @description     Grafico dello spazio nelle proprieta del disco in stile #OGD: quadrante a tacche verde, giallo e rosso
-// @version         2.0.1.2-dev
+// @version         2.0.1.5-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
@@ -94,8 +94,13 @@ constexpr COLORREF kOrangeRed = RGB(0xE8, 0x5A, 0x24);
 constexpr COLORREF kFree = RGB(0xE6, 0xE6, 0xE6);
 constexpr COLORREF kEdge = RGB(0x8C, 0x8C, 0x8C);
 
-// The last value drawn: the legend squares follow it (red when almost full).
-static DWORD g_lastPer1000 = 0;
+// The last value drawn in each properties page (+ 1, 0 = none yet): its legend squares follow it. 2.0.1.3: one per page,
+// or two drives open together would take each other's colour.
+static constexpr wchar_t kPer1000Prop[] = L"OGD.Dischi.Usato";
+static DWORD LastPer1000(HWND page) {
+    DWORD v = (DWORD)(UINT_PTR)GetPropW(page, kPer1000Prop);
+    return v ? v - 1 : 0;
+}
 
 static COLORREF UsedColor(DWORD per1000) {
     if (per1000 > 900) return kRed;   // less than 10% free, like the bars on the drive icons
@@ -294,10 +299,10 @@ using DrawPie_t = int(__fastcall*)(HDC, LPRECT, DWORD, DWORD);
 static DrawPie_t DrawPie_Original;
 static int __fastcall DrawPie_Hook(HDC hdc, LPRECT prc, DWORD per1000, DWORD perCache1000) {
     if (per1000 > 1000) per1000 = 1000;
-    g_lastPer1000 = per1000;
     HWND wnd = WindowFromDC(hdc);
     HWND parent = wnd ? GetParent(wnd) : nullptr;
     if (!parent) return DrawPie_Original(hdc, prc, per1000, perCache1000);
+    SetPropW(parent, kPer1000Prop, (HANDLE)(UINT_PTR)(per1000 + 1));   // a number, nothing to free
 
     HDC pdc = GetDC(parent);
     if (!pdc) return DrawPie_Original(hdc, prc, per1000, perCache1000);
@@ -328,7 +333,7 @@ static DrvPrshtDrawItem_t DrvPrshtDrawItem_Original;
 static void __fastcall DrvPrshtDrawItem_Hook(void* page, LPDRAWITEMSTRUCT di) {
     COLORREF c;
     switch (di->CtlID) {
-        case kIdUsedColor: case kIdCacheColor: c = UsedColor(g_lastPer1000); break;
+        case kIdUsedColor: case kIdCacheColor: c = UsedColor(LastPer1000(GetParent(di->hwndItem))); break;
         case kIdFreeColor: c = kFree; break;
         default: DrvPrshtDrawItem_Original(page, di); return;
     }

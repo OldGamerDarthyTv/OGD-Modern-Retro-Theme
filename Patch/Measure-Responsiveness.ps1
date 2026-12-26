@@ -30,6 +30,8 @@ function Close-NewWindows($before) {
 function Measure-WindowOpen([string]$argument) {
     $times = @()
     for ($i = 0; $i -lt $Runs; $i++) {
+        # 2.0.1.5: without a running shell this would start one, as administrator when the app is.
+        if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { $times += -1; continue }
         $before = Get-ExplorerWindows
         $sw = [Diagnostics.Stopwatch]::StartNew()
         if ($argument) { Start-Process explorer.exe -ArgumentList $argument } else { Start-Process explorer.exe }

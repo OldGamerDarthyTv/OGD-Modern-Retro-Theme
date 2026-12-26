@@ -17,7 +17,7 @@ param(
     [switch]$Quiet
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.1.2 DEV'
+$version = '2.0.1.5 DEV'
 $stateFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\PowerShellPolicy\original-state.json'
 function V([string]$m) { if (-not $Quiet) { [Console]::Out.WriteLine('[PowerShell] ' + $m) } }
 
@@ -44,6 +44,9 @@ function Get-Hosts {
     }
     return $list
 }
+# 2.0.1.3: the policy really in force, read from the scopes: this script runs its commands with "-ExecutionPolicy Bypass",
+# so Get-ExecutionPolicy alone always answered "Bypass".
+$effectiveCmd = 'foreach ($s in "MachinePolicy","UserPolicy","CurrentUser","LocalMachine") { $p = (Get-ExecutionPolicy -Scope $s).ToString(); if ($p -ne "Undefined") { break } }; if ($p -eq "Undefined") { "Restricted" } else { $p }'
 # Runs a short command in the given host and returns its last output line.
 function Invoke-In($exe, [string]$command) {
     $ErrorActionPreference = 'Continue'   # stderr of the child must not become a terminating error here
@@ -74,7 +77,7 @@ switch ($Action) {
         } else { V 'criteri originali gia salvati in precedenza: non sovrascritti' }
         foreach ($h in $hosts) {
             # 1.4.5.1: one start per PowerShell (read, change only if needed, read the effective policy).
-            $one = Invoke-In $h.Exe "`$b = (Get-ExecutionPolicy -Scope CurrentUser).ToString(); if (`$b -eq '$Policy') { `$r = 'gia impostato' } else { try { Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy $Policy -Force -ErrorAction Stop; `$r = 'ok' } catch { `$r = 'ERRORE: ' + `$_.Exception.Message } }; `$b + '|' + `$r + '|' + (Get-ExecutionPolicy).ToString()"
+            $one = Invoke-In $h.Exe "`$b = (Get-ExecutionPolicy -Scope CurrentUser).ToString(); if (`$b -eq '$Policy') { `$r = 'gia impostato' } else { try { Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy $Policy -Force -ErrorAction Stop; `$r = 'ok' } catch { `$r = 'ERRORE: ' + `$_.Exception.Message } }; `$b + '|' + `$r + '|' + `$( $effectiveCmd )"
             $parts = $one -split '\|', 3
             $before = $parts[0]; $res = $(if ($parts.Count -ge 2) { $parts[1] } else { $one }); $after = $(if ($parts.Count -ge 3) { $parts[2] } else { '?' })
             V ("{0}: CurrentUser {1} -> {2}, effettivo ora: {3} ({4})" -f $h.Name, $before, $Policy, $after, $res)
@@ -95,7 +98,7 @@ switch ($Action) {
             if (-not (Test-Path -LiteralPath $s.Exe)) { V ("{0}: non piu installato, saltato" -f $s.Name); continue }
             $target = if ($s.CurrentUser -match '^(Undefined|Restricted|AllSigned|RemoteSigned|Unrestricted|Bypass)$') { $s.CurrentUser } else { 'Undefined' }
             $res = Invoke-In $s.Exe "try { Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy $target -Force -ErrorAction Stop; 'ok' } catch { 'ERRORE: ' + `$_.Exception.Message }"
-            V ("{0}: CurrentUser riportato a {1} ({2}), effettivo ora: {3}" -f $s.Name, $target, $res, (Invoke-In $s.Exe '(Get-ExecutionPolicy).ToString()'))
+            V ("{0}: CurrentUser riportato a {1} ({2}), effettivo ora: {3}" -f $s.Name, $target, $res, (Invoke-In $s.Exe $effectiveCmd))
             $report.Hosts += [ordered]@{ Name = $s.Name; RestoredTo = $target; Result = $res }
         }
         Rename-Item -LiteralPath $stateFile -NewName ('original-state.restored-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.json')

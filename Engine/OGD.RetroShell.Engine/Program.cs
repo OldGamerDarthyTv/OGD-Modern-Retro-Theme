@@ -21,7 +21,7 @@ namespace OGD.RetroShell.Engine
         static readonly object gate = new();
         public static string Version => (System.Reflection.Assembly.GetExecutingAssembly()
             .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-            .FirstOrDefault() as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion?.Split('+')[0] ?? "1.7.2.1 PRE-ALPHA";
+            .FirstOrDefault() as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion?.Split('+')[0] ?? "?";
 
         static int Main(string[] args)
         {
@@ -29,6 +29,16 @@ namespace OGD.RetroShell.Engine
             string cmd = args.Length > 0 ? args[0].ToLowerInvariant() : "";
             try
             {
+                // 2.0.1.3: before anything is read from the shared folder as administrator, nobody else must be able to write there.
+                if (IsAdmin() && SecureData.Protect() is string why)
+                {
+                    Log("cartella dei dati non protetta: " + why);
+                    if (cmd is "applica" or "apply" or "ripristina" or "rollback" or "patch-applica" or "patch-rimuovi")
+                    {
+                        Emit("error", new JsonObject { ["msg"] = "cartella dei dati non sicura, niente e stato modificato: " + why });
+                        return 6;
+                    }
+                }
                 switch (cmd)
                 {
                     case "stato":
@@ -66,8 +76,8 @@ namespace OGD.RetroShell.Engine
                     case "misura-etichetta":
                         Emit("etichetta", new JsonObject { ["label"] = PatchEngine.SuggestedLabel(Version) });
                         return 0;
-                    case "policy-applica":
-                        return PatchEngine.PolicyApply(int.Parse(Arg(args, "--pid") ?? "0"));
+                    case "policy-controlla":
+                        return PatchEngine.PolicyCheck();
                     case "policy-ripristina":
                         return PatchEngine.PolicyRollback();
                     case "liberatoria":
@@ -76,7 +86,7 @@ namespace OGD.RetroShell.Engine
                         Emit("versione", new JsonObject { ["version"] = Version, ["modules"] = PatchEngine.ModulesDir });
                         return 0;
                     default:
-                        Console.Error.WriteLine("uso: stato | applica --voci a,b [--senza-ripristino] [--prova] | ripristina --file x | selftest | patch-stato | patch-applica --opzioni <base64> | patch-rimuovi | explorer | misura --etichetta x | policy-applica --pid n | policy-ripristina | liberatoria stato|accetta");
+                        Console.Error.WriteLine("uso: stato | applica --voci a,b [--senza-ripristino] [--prova] | ripristina --file x | selftest | patch-stato | patch-applica --opzioni <base64> | patch-rimuovi | explorer | misura --etichetta x | policy-controlla | policy-ripristina | liberatoria stato|accetta");
                         return 2;
                 }
             }
@@ -97,8 +107,9 @@ namespace OGD.RetroShell.Engine
         public static void Emit(string type, JsonObject data)
         {
             data["type"] = type;
-            lock (gate) { Console.WriteLine(data.ToJsonString()); Console.Out.Flush(); }
-            Log(type + " " + data.ToJsonString());
+            // 2.0.1.3: the window may have been closed meanwhile (no one reads any more): the work must still get to its end.
+            lock (gate) { try { Console.WriteLine(data.ToJsonString()); Console.Out.Flush(); } catch (IOException) { } }
+            if (type != "v") Log(type + " " + data.ToJsonString());   // "v" lines are in the verbose file already
         }
 
         public static void Log(string msg)
@@ -106,7 +117,10 @@ namespace OGD.RetroShell.Engine
             try
             {
                 Directory.CreateDirectory(Debloater.DataDir);
-                File.AppendAllText(Path.Combine(Debloater.DataDir, "debloater.log"), DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + msg + Environment.NewLine);
+                string f = Path.Combine(Debloater.DataDir, "debloater.log");
+                // 2.0.1.3: at most 1 MB, plus the previous one.
+                if (File.Exists(f) && new FileInfo(f).Length > 1024 * 1024) File.Move(f, f + ".1", true);
+                File.AppendAllText(f, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + msg + Environment.NewLine);
             }
             catch { }
         }
@@ -159,6 +173,7 @@ namespace OGD.RetroShell.Engine
             if (clean != "Remove-AppxPackage : Accesso negato.") Bad("CLIXML non ripulito: " + clean);
             // The widget item must not touch TaskbarDa (protected by Windows UCPD: always refused).
             if (cat["items"].ToJsonString().Contains("TaskbarDa")) Bad("TaskbarDa nel catalogo: Windows lo blocca");
+            foreach (var m in Debloater.SelfTest(cat)) Bad(m);
             // The patch modules must be found next to the engine (installed) or in Patch\ (development).
             var miss = PatchEngine.Missing().ToList();
             if (miss.Count > 0) Bad("moduli della patch non trovati (" + PatchEngine.ModulesDir + "): " + string.Join(", ", miss));

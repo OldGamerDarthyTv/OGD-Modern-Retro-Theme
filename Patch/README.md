@@ -1,4 +1,4 @@
-# OGD Modern Retro Theme 2.0.1.2 DEV
+# OGD Modern Retro Theme 2.0.1.5 DEV
 
 Obiettivo: **tema di Windows 10 su Windows 11, leggero e piatto**, senza spostare niente.
 Menu, Start, taskbar e opzioni di Windows 11 restano dove sono: cambia solo l'aspetto.
@@ -35,7 +35,7 @@ Menu, Start, taskbar e opzioni di Windows 11 restano dove sono: cambia solo l'as
 | File | Ruolo |
 |---|---|
 | `Remove-All.ps1` | "Rimuovi tutto" senza finestra, usato dalla disinstallazione (1.6.1.0) |
-| `Set-PowerShellPolicy.ps1`, `RIPRISTINA-POWERSHELL.cmd` | Toglie i limiti agli script (Bypass per l'utente, PowerShell 5.1 e 7.x) e sblocca i file; lanciato dall'app all'apertura e rimesso com'era alla chiusura (anche se l'app viene chiusa a forza). Il .cmd rimette i criteri originali |
+| `Set-PowerShellPolicy.ps1`, `RIPRISTINA-POWERSHELL.cmd` | Toglie i limiti agli script (Bypass per l'utente, PowerShell 5.1 e 7.x) e sblocca i file. Dalla 2.0.1.3 l'app non lo lancia piu: ogni modulo parte gia con il suo `-ExecutionPolicy Bypass`. Resta per rimettere i criteri originali lasciati da una versione precedente (lo fa l'app all'apertura, o il .cmd) |
 | `Install-FlatTheme.ps1` | Tema di aiuto "Piatto" chiaro/scuro: stile di Windows 11, sfondo e blu di Windows 10, trasparenze spente |
 | `Startup-UI.ps1` | Splash, liberatoria obbligatoria (`LEGGIMI-PRIMA.txt` / `README-FIRST.txt`, accettazione salvata in HKCU) e crediti |
 | `Win10Icons.ps1` | Icone stile Windows 10 modernizzato (desktop, cartelle speciali e Pannello di controllo per l'utente; cartella e unita con UAC). 1.4.3.5: `-SystemWide` (tipi di file, altri elementi del Pannello, Home, unita di rete, freccia dei collegamenti) e `-Style Modern|Light` |

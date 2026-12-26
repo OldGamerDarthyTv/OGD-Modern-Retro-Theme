@@ -294,7 +294,7 @@ namespace OGD.RetroShell.Engine
             {
                 string id = (string)it["id"];
                 var done = new JsonArray();
-                var problems = new List<string>(); int tried = 0;
+                var problems = new List<string>(); bool failed = false;
                 foreach (JsonObject a in it["actions"].AsArray())
                 {
                     if (AppGone(a)) { problems.Add("non serve: " + (string)a["ifApp"] + " e gia disinstallata"); continue; }
@@ -302,19 +302,19 @@ namespace OGD.RetroShell.Engine
                     {
                         var before = Snapshot(a);
                         if (before == null) continue;   // not present on this PC
-                        tried++;
                         string note = dryRun ? null : Do(a);
                         var rec = a.DeepClone().AsObject(); rec["before"] = before; done.Add(rec);
                         if (note != null) problems.Add(note);
                     }
-                    catch (NotPresentException) { tried--; problems.Add(Describe(a) + ": non presente su questo PC, niente da fare"); }
+                    catch (NotPresentException) { problems.Add(Describe(a) + ": non presente su questo PC, niente da fare"); }
                     catch (Exception ex)
                     {
                         // One blocked setting (e.g. protected by Windows) must not stop the others of the same item.
+                        failed = true;
                         problems.Add(Describe(a) + ": " + (ex is UnauthorizedAccessException ? "bloccato da Windows (valore protetto)" : ex.Message));
                     }
                 }
-                bool itemOk = done.Count > 0 || tried == 0;
+                bool itemOk = done.Count > 0 || !failed;
                 bool onlyInfo = itemOk && problems.All(x => x.StartsWith("non serve") || x.Contains("non presente su questo PC"));
                 if (itemOk) ok2++; else err++;
                 var ev = new JsonObject { ["id"] = id, ["ok"] = itemOk };
@@ -377,45 +377,108 @@ namespace OGD.RetroShell.Engine
         public static int Rollback(string file)
         {
             if (!Program.IsAdmin()) { Program.Emit("error", new JsonObject { ["msg"] = "serve l'amministratore" }); return 5; }
+            // 2.0.1.3: only our own backups, from the protected folder.
+            if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(file)), Path.GetFullPath(DataDir), StringComparison.OrdinalIgnoreCase))
+            { Program.Emit("error", new JsonObject { ["msg"] = "il backup non e nella cartella dell'app: " + file }); return 6; }
             var b = JsonNode.Parse(File.ReadAllText(file)).AsObject();
-            var items = b["items"].AsArray().Cast<JsonObject>().Reverse().ToList();
-            Program.Emit("start", new JsonObject { ["count"] = items.Count, ["backup"] = file });
-            int ok = 0, err = 0;
+            var known = CatalogTargets(LoadCatalog());
+            Program.Emit("start", new JsonObject { ["count"] = b["items"].AsArray().Count, ["backup"] = file });
             var reinstall = new JsonArray();
-            foreach (var it in items)
-            {
-                try
-                {
-                    foreach (JsonObject a in it["actions"].AsArray().Cast<JsonObject>().Reverse())
-                    {
-                        var bf = a["before"].AsObject();
-                        switch ((string)a["type"])
-                        {
-                            case "reg":
-                                if ((bool)bf["exists"]) RegSet((string)a["key"], (string)a["name"], (string)bf["kind"] ?? "string", bf["value"]);
-                                else RegDelete((string)a["key"], (string)a["name"]);
-                                break;
-                            case "service":
-                                SvcSet((string)a["name"], (int)bf["start"], (bool)bf["delayed"]);
-                                if ((int)bf["start"] == 2) Run("sc.exe", $"start \"{a["name"]}\"");
-                                break;
-                            case "task": if ((bool)bf["enabled"]) TaskSet((string)a["path"], true); break;
-                            case "powerplan": if (bf["plan"] != null) SetPlan((string)bf["plan"]); break;
-                            case "appx":
-                                // A removed app cannot be "put back" from a backup: it is reinstalled from the Microsoft Store.
-                                reinstall.Add(new JsonObject { ["name"] = (string)a["name"], ["family"] = (string)bf["family"],
-                                    ["store"] = bf["family"] == null ? null : "ms-windows-store://pdp/?PFN=" + (string)bf["family"] });
-                                break;
-                        }
-                    }
-                    ok++; Program.Emit("item", new JsonObject { ["id"] = (string)it["id"], ["ok"] = true });
-                }
-                catch (Exception ex) { err++; Program.Emit("item", new JsonObject { ["id"] = (string)it["id"], ["ok"] = false, ["msg"] = ex.Message }); }
-            }
+            var (ok, err, left) = RollbackItems(b, known, a => Undo(a, reinstall), ev => Program.Emit("item", ev));
             Run("rundll32.exe", "user32.dll,UpdatePerUserSystemParameters");
-            try { File.Move(file, file + ".ripristinato", true); } catch { }
-            Program.Emit("done", new JsonObject { ["ok"] = ok, ["errors"] = err, ["reinstall"] = reinstall });
+            // 2.0.1.3: what could not be put back stays in the backup, so "Ripristina" can be tried again. The whole one is kept too.
+            if (err == 0) { try { File.Move(file, file + ".ripristinato", true); } catch { } }
+            else
+            {
+                if (!File.Exists(file + ".completo")) File.Copy(file, file + ".completo");
+                b["items"] = left;
+                Save(file, b);
+            }
+            Program.Emit("done", new JsonObject { ["ok"] = ok, ["errors"] = err, ["reinstall"] = reinstall, ["kept"] = err > 0 });
             return err == 0 ? 0 : 1;
+        }
+
+        /// <summary>Undoes every action by itself (one that fails does not stop the others) and returns what is left to undo.</summary>
+        static (int ok, int err, JsonArray left) RollbackItems(JsonObject backup, HashSet<string> known, Action<JsonObject> undo, Action<JsonObject> tell)
+        {
+            int ok = 0, err = 0;
+            var left = new List<JsonNode>();
+            foreach (var it in backup["items"].AsArray().Cast<JsonObject>().Reverse())
+            {
+                var bad = new List<JsonNode>(); var why = new List<string>();
+                foreach (JsonObject a in it["actions"].AsArray().Cast<JsonObject>().Reverse())
+                {
+                    try
+                    {
+                        if (!known.Contains(Target(a))) throw new Exception("non e una voce del Debloater, ignorata");
+                        undo(a);
+                    }
+                    catch (NotPresentException) { }   // the service is gone: nothing to put back
+                    catch (Exception ex) { bad.Insert(0, a.DeepClone()); why.Add(Describe(a) + ": " + ex.Message); }
+                }
+                var ev = new JsonObject { ["id"] = (string)it["id"], ["ok"] = bad.Count == 0 };
+                if (bad.Count == 0) ok++;
+                else
+                {
+                    err++; ev["msg"] = string.Join(" | ", why);
+                    left.Insert(0, new JsonObject { ["id"] = (string)it["id"], ["actions"] = new JsonArray(bad.ToArray()) });
+                }
+                tell(ev);
+            }
+            return (ok, err, new JsonArray(left.ToArray()));
+        }
+
+        // What an action touches, without its values. A backup may only name things that are in the catalog.
+        static string Target(JsonObject a) => ((string)a["type"] switch
+        {
+            "reg" => "reg|" + (string)a["key"] + "|" + (string)a["name"],
+            "service" => "service|" + (string)a["name"], "task" => "task|" + (string)a["path"],
+            "appx" => "appx|" + (string)a["name"], "powerplan" => "powerplan", _ => "?",
+        }).ToLowerInvariant();
+        static HashSet<string> CatalogTargets(JsonObject cat) =>
+            cat["items"].AsArray().SelectMany(i => i["actions"].AsArray()).Select(a => Target(a.AsObject()))
+                // In the catalog of 1.6.0.0 only: its backups must still work.
+                .Append(@"reg|hkcu\software\microsoft\windows\currentversion\explorer\advanced|taskbarda").ToHashSet();
+
+        static void Undo(JsonObject a, JsonArray reinstall)
+        {
+            var bf = a["before"].AsObject();
+            switch ((string)a["type"])
+            {
+                case "reg":
+                    if ((bool)bf["exists"]) RegSet((string)a["key"], (string)a["name"], (string)bf["kind"] ?? "string", bf["value"]);
+                    else RegDelete((string)a["key"], (string)a["name"]);
+                    break;
+                case "service":
+                    if (Protected.Service((string)a["name"])) throw new Exception("servizio protetto");
+                    SvcSet((string)a["name"], (int)bf["start"], (bool)bf["delayed"]);
+                    if ((int)bf["start"] == 2) Run("sc.exe", $"start \"{a["name"]}\"");
+                    break;
+                case "task": if ((bool)bf["enabled"]) TaskSet((string)a["path"], true); break;
+                case "powerplan": if (bf["plan"] != null) { if (!Guid.TryParse((string)bf["plan"], out var g)) throw new Exception("piano non valido"); SetPlan(g.ToString()); } break;
+                case "appx":
+                    // A removed app cannot be "put back" from a backup: it is reinstalled from the Microsoft Store.
+                    reinstall.Add(new JsonObject { ["name"] = (string)a["name"], ["family"] = (string)bf["family"],
+                        ["store"] = bf["family"] == null ? null : "ms-windows-store://pdp/?PFN=" + (string)bf["family"] });
+                    break;
+            }
+        }
+
+        /// <summary>Checks of the rollback logic that change nothing in Windows (for "selftest").</summary>
+        public static IEnumerable<string> SelfTest(JsonObject cat)
+        {
+            var reg = cat["items"].AsArray().SelectMany(i => i["actions"].AsArray()).Where(a => (string)a["type"] == "reg").Take(3).Select(a => a.DeepClone()).ToArray();
+            var fake = new JsonObject { ["type"] = "reg", ["key"] = "HKLM\\SOFTWARE\\OGD-prova", ["name"] = "x", ["before"] = new JsonObject() };
+            var backup = new JsonObject { ["items"] = new JsonArray(
+                new JsonObject { ["id"] = "due", ["actions"] = new JsonArray(reg[0], reg[1]) },
+                new JsonObject { ["id"] = "una", ["actions"] = new JsonArray(reg[2]) },
+                new JsonObject { ["id"] = "falsa", ["actions"] = new JsonArray(fake) }) };
+            var undone = new List<string>(); string fails = Target(reg[1].AsObject());
+            var (ok, err, left) = RollbackItems(backup, CatalogTargets(cat), a => { if (Target(a) == fails) throw new Exception("prova"); undone.Add(Target(a)); }, _ => { });
+            if (ok != 1 || err != 2) yield return $"ripristino: attesi 1 riuscito e 2 con errori, trovati {ok} e {err}";
+            if (undone.Count != 2 || undone.Contains(Target(fake))) yield return "ripristino: una voce non riuscita ha fermato le altre, o una estranea e stata applicata";
+            if (left.Count != 2 || (string)left[0]["id"] != "due" || left[0]["actions"].AsArray().Count != 1 || Target(left[0]["actions"][0].AsObject()) != fails)
+                yield return "ripristino: nel backup non resta esattamente cio che non e riuscito";
         }
 
         public static IEnumerable<JsonObject> ListBackups()

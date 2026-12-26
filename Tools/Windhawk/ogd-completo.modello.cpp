@@ -1,123 +1,15 @@
-"""Builds Windhawk/ogd-completo.wh.cpp: the seven #OGD mods in one file ("OGD Modern Retro Theme", id ogd-completo; called "OGD Completo" until 22/12/2026).
-
-Each mod's code goes in its own namespace; its settings become a group (finestre.angoli, dischi.stile, ...)
-with an "attivo" switch; a dispatcher runs in each process only the parts that belong there:
-  dwm.exe      -> Finestre
-  explorer.exe -> Dischi, Barra, Desktop, Volume, Stile, Menu (the clock runs in the taskbar's explorer, not as a tool process)
-Changing any setting reloads the whole mod (Wh_ModSettingsChanged with bReload), so the switches apply at once.
-
-Usage: python Tools/Windhawk/Unisci-Mod.py   (from anywhere; paths are relative to this file)
-"""
-import pathlib
-import re
-
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-MODS = ROOT / 'Windhawk' / 'mods'
-OUT = ROOT / 'Windhawk' / 'ogd-completo.wh.cpp'
-
-# (file, namespace, settings group, process, group title)
-PARTS = [
-    ('ogd-finestre.wh.cpp', 'Finestre', 'finestre', 'dwm', 'Finestre (angoli e bordi, in dwm.exe)'),
-    ('ogd-dischi.wh.cpp', 'Dischi', 'dischi', 'explorer', 'Proprieta dei dischi (grafico #OGD)'),
-    ('ogd-barra.wh.cpp', 'Barra', 'barra', 'explorer', 'Barra delle applicazioni (CPU, RAM, dischi)'),
-    ('ogd-desktop.wh.cpp', 'Desktop', 'desktop', 'explorer', 'Orologio sul desktop'),
-    ('ogd-volume.wh.cpp', 'Volume', 'volume', 'explorer', 'Icona del volume nella barra'),
-    ('ogd-stile.wh.cpp', 'Stile', 'stile', 'explorer', 'Stile della barra nel tema scelto (motore OGD)'),
-    # 2.0.0.8: what the old OGD Modern Retro Theme DLL (C:\\Windows\\dxgi.dll) did, now without a DLL in Windows.
-    ('ogd-menu.wh.cpp', 'Menu', 'menu', 'explorer', 'Menu ed Esplora file (finestre piatte, menu classico, barra multifunzione)'),
-]
-
-
-def block(text, name):
-    m = re.search(r'// ==%s==\n/\*\n(.*?)\*/\n// ==/%s==' % (name, name), text, re.S)
-    if not m:
-        raise SystemExit('blocco %s mancante' % name)
-    return m.group(1), m.end()
-
-
-def part_code(text, ns, group):
-    _, end = block(text, 'WindhawkModSettings')
-    code = text[end:]
-    # The tool-mod launcher of ogd-desktop is not needed: in the single file the clock runs in explorer.
-    cut = code.find('// Windhawk tool mod implementation')
-    if cut >= 0:
-        code = code[:code.rfind('\n', 0, code.rfind('////', 0, cut)) + 1]
-        code = code.replace('WhTool_ModInit', 'Init').replace('WhTool_ModSettingsChanged', 'SettingsChanged') \
-                   .replace('WhTool_ModUninit', 'Uninit')
-    code = re.sub(r'^#include .*\n', '', code, flags=re.M)
-    code = code.replace('using namespace Gdiplus;\n', '')
-    code = re.sub(r'\bBOOL Wh_ModInit\(\)', 'BOOL Init()', code)
-    code = re.sub(r'\bvoid Wh_ModAfterInit\(\)', 'void AfterInit()', code)
-    code = re.sub(r'\bvoid Wh_ModSettingsChanged\(\)', 'void SettingsChanged()', code)
-    code = re.sub(r'\bvoid Wh_ModUninit\(\)', 'void Uninit()', code)
-    if re.search(r'\bWh_Mod\w+\(', code):
-        raise SystemExit('%s: callback Windhawk non convertito' % ns)
-    code = re.sub(r'Wh_Get(Int|String)Setting\(L"', lambda m: 'Wh_Get%sSetting(L"%s.' % (m.group(1), group), code)
-    return 'namespace %s {\n%s\n}  // namespace %s\n' % (ns, code.strip('\n'), ns)
-
-
-# The "tema" setting is the same in every part that has it: in the single file it is one, on top, outside the groups
-# (the code reads it through kThemeSetting, which gets no group prefix).
-TEMA = re.compile(r'^- tema:.*?(?=^- )', re.S | re.M)
-
-
-def part_settings(text, group, title):
-    body, _ = block(text, 'WindhawkModSettings')
-    body = TEMA.sub('', body)
-    # The taskbar part starts off: on a full taskbar its text would sit on the buttons (CPU and RAM are on the clock).
-    on = 'false' if group == 'barra' else 'true'
-    lines = ['- %s:' % group, '  - attivo: %s' % on, '    $name: Attiva questa parte']
-    lines += ['  ' + l if l.strip() else l for l in body.rstrip('\n').split('\n')]
-    lines.append('  $name: %s' % title)
-    return '\n'.join(lines)
-
-
-def main():
-    settings, codes, includes = [], [], set()
-    temas = {m.group(0) for f, *_ in PARTS for m in [TEMA.search(block((MODS / f).read_text(encoding='utf-8'), 'WindhawkModSettings')[0])] if m}
-    if len(temas) != 1:
-        raise SystemExit("l'impostazione \"tema\" deve essere uguale nelle parti che la usano")
-    settings.append(temas.pop().rstrip('\n'))
-    has = {}   # namespace -> callbacks it defines
-    for f, ns, group, proc, title in PARTS:
-        text = (MODS / f).read_text(encoding='utf-8')
-        includes.update(re.findall(r'^#include (.*)$', text, re.M))
-        settings.append(part_settings(text, group, title))
-        codes.append(part_code(text, ns, group))
-        has[ns] = {fn for fn in ('AfterInit', 'Uninit') if re.search(r'\bvoid %s\(\)' % fn, codes[-1])}
-    includes.discard('<windhawk_utils.h>')
-    plain = sorted(i for i in includes if not i.startswith('<winrt/'))
-    winrt = sorted(i for i in includes if i.startswith('<winrt/'))
-    inc = '#include <windhawk_utils.h>\n\n' + '\n'.join('#include %s' % i for i in plain) + '\n'
-    if winrt:   # winbase.h defines GetCurrentTime() as a macro, which breaks the XAML headers
-        inc += '\n#undef GetCurrentTime\n' + '\n'.join('#include %s' % i for i in winrt) + '\n'
-
-    def calls(proc, fn):
-        return ''.join('        if (On(L"%s")) %s::%s();\n' % (g, ns, fn) for _, ns, g, p, _ in PARTS if p == proc)
-
-    init = []
-    for proc in ('dwm', 'explorer'):
-        lines = ''
-        for _, ns, g, p, _ in PARTS:
-            if p == proc:
-                lines += ('        if (On(L"%s")) {\n            if (%s::Init()) g_running[%d] = true;\n'
-                          '            else Wh_Log(L"%s: non avviata");\n        }\n') % (g, ns, [x[1] for x in PARTS].index(ns), ns)
-        init.append(lines)
-    after = ''.join('    if (g_running[%d]) %s::AfterInit();\n' % (i, p[1]) for i, p in enumerate(PARTS) if 'AfterInit' in has[p[1]])
-    uninit = ''.join('    if (g_running[%d]) %s::Uninit();\n' % (i, p[1]) for i, p in reversed(list(enumerate(PARTS))) if 'Uninit' in has[p[1]])
-
-    out = '''// ==WindhawkMod==
+// ==WindhawkMod==
 // @id              ogd-completo
 // @name            OGD Modern Retro Theme
 // @description     Il tema #OGD per Windows 11 in un mod solo: quattro temi (Windows 10, 8, 7 e XP) per barra, Start e finestre, menu classico, orologio sul desktop, dischi e volume #OGD
-// @version         2.0.1.2-dev
+// @version         2.0.1.5-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
 // @include         dwm.exe
 // @include         explorer.exe
 // @architecture    x86-64
-// @compilerOptions -lgdi32 -luser32 -lshell32 -lgdiplus -ladvapi32 -lole32 -loleaut32 -lruntimeobject -ldwmapi
+// @compilerOptions -lgdi32 -luser32 -lshell32 -lgdiplus -ladvapi32 -lole32 -loleaut32 -lruntimeobject -ldwmapi -luuid
 // @license         GPL-3.0-or-later
 // ==/WindhawkMod==
 
@@ -141,7 +33,7 @@ questo file. Ogni parte si accende e si spegne da sola, con il suo interruttore
 ricarica il mod: l'effetto è immediato, e spegnendo una parte (o tutto il mod)
 ogni cosa torna com'era.
 
-## Le sette parti in breve
+## Le otto parti in breve
 
 | Parte | Dove lavora | Cosa fa |
 |---|---|---|
@@ -152,6 +44,7 @@ ogni cosa torna com'era.
 | Volume | explorer.exe, solo il processo della barra | Icona del volume a quadrante: rotellina, clic = mixer, clic destro = muto |
 | Stile | explorer.exe, solo il processo della barra | Barra e pulsante Start nel tema scelto, logo #OGD, Start che apre OGD Start |
 | Menu ed Esplora file | explorer.exe | Finestre, dialoghi e menu piatti; menu contestuale classico; barra multifunzione |
+| Spazio nelle cartelle | explorer.exe | In basso a destra in ogni finestra: spazio libero del disco che stai guardando, con barretta colorata |
 
 Il mod entra **solo** in `dwm.exe` (per le finestre) e in `explorer.exe`:
 nessun altro programma e nessun gioco viene toccato.
@@ -257,7 +150,7 @@ compaiono e ne cambia le proprietà; quando la parte si spegne rimette ogni
 proprietà com'era. L'opzione *Salva la struttura della barra* serve solo per le prove.
 
 ## 7. Menu ed Esplora file (senza DLL)
-Prende il posto della vecchia DLL di OGD RetroShell (`C:\\Windows\\dxgi.dll`):
+Prende il posto della vecchia DLL di OGD RetroShell (`C:\Windows\dxgi.dll`):
 fa le stesse cose da dentro Windhawk, e spegnendo la parte tutto torna com'era.
 - **Finestre piatte** (finestre di explorer.exe): angoli del **tema** e niente
   effetto **Mica** per Esplora file, i dialoghi (Proprietà, Esegui, conferme) e
@@ -299,7 +192,7 @@ chiedi tu). Il setup si scarica dalla pagina *Releases* del progetto:
 [github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme/releases](https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme/releases)
 
 ## Per chi lo modifica
-Generato da `Tools/Windhawk/Unisci-Mod.py` partendo dai sette mod singoli in
+Generato da `Tools/Windhawk/Unisci-Mod.mjs` partendo dagli otto mod singoli in
 `Windhawk/mods/`: correggi quelli e rigenera, non questo file. L'identificativo
 resta `ogd-completo` (il nome di prima era *OGD Completo*), così chi lo ha già
 installato riceve gli aggiornamenti e tiene le sue impostazioni.
@@ -322,41 +215,41 @@ ufficiale di Windhawk (Ramen Software).
 
 // ==WindhawkModSettings==
 /*
-''' + '\n'.join(settings) + '''
+{{SETTINGS}}
 */
 // ==/WindhawkModSettings==
 
-// Generated by Tools/Windhawk/Unisci-Mod.py: edit the single mods in Windhawk/mods and regenerate.
+// Generated by Tools/Windhawk/Unisci-Mod.mjs: edit the single mods in Windhawk/mods and regenerate.
 
-''' + inc + '''
+{{INCLUDES}}
 using namespace Gdiplus;
 
-''' + '\n'.join(codes) + '''
+{{CODES}}
 // ---------------- dispatcher ----------------
 
-static bool g_running[%d];
+static bool g_running[{{COUNT}}];
 
 static bool On(PCWSTR group) {
-    return Wh_GetIntSetting(L"%%s.attivo", group) != 0;
+    return Wh_GetIntSetting(L"%s.attivo", group) != 0;
 }
 
 static bool IsProcess(PCWSTR exe) {
     WCHAR path[MAX_PATH];
     DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
     if (!n || n == MAX_PATH) return false;
-    PCWSTR name = wcsrchr(path, L'\\\\');
+    PCWSTR name = wcsrchr(path, L'\\');
     return _wcsicmp(name ? name + 1 : path, exe) == 0;
 }
 
 BOOL Wh_ModInit() {
     if (IsProcess(L"dwm.exe")) {
-''' % len(PARTS) + init[0] + '''    } else if (IsProcess(L"explorer.exe")) {
-''' + init[1] + '''    }
+{{INIT_DWM}}    } else if (IsProcess(L"explorer.exe")) {
+{{INIT_EXPLORER}}    }
     return TRUE;
 }
 
 void Wh_ModAfterInit() {
-''' + after + '''}
+{{AFTER}}}
 
 // Any change (a switch or an option) reloads the mod, so the parts start and stop cleanly.
 BOOL Wh_ModSettingsChanged(BOOL* bReload) {
@@ -365,18 +258,4 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
 }
 
 void Wh_ModUninit() {
-''' + uninit + '''}
-'''
-    # 22/12/2026: a version change once turned "#5B89B0@0" into "#5B89B02.0.1.0": every colour of a gradient needs @<0..1>.
-    for grad in __import__('re').findall(r'=grad ([^;"]+)', out):
-        for part in grad.split():
-            if not __import__('re').fullmatch(r'#[0-9A-F]{6}@(0(\.\d+)?|1)', part):
-                raise SystemExit('sfumatura non valida: ' + grad)
-    OUT.write_text(out, encoding='utf-8', newline='\n')
-    print('scritto %s (%d righe)' % (OUT, out.count('\n')))
-    # 2.0.0.0: the app installs OGD Completo in Windhawk by itself (Patch\WindhawkTheme.ps1): the same file goes in the setup.
-    (ROOT / 'Patch' / 'Assets' / 'Windhawk' / 'ogd-completo.wh.cpp').write_text(out, encoding='utf-8', newline='\n')
-
-
-if __name__ == '__main__':
-    main()
+{{UNINIT}}}

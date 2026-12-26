@@ -71,7 +71,8 @@ namespace OGD.RetroShell.Engine
                 if (Environment.GetEnvironmentVariable("OGD_RETROSHELL_PS") == "5") return pwsh = "";
                 var c = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell", "7", "pwsh.exe");
                 if (File.Exists(c)) return pwsh = c;
-                foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'))
+                // 2.0.1.3: PATH also has folders of the user: as administrator only the copy in Program Files is trusted.
+                if (!Program.IsAdmin()) foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'))
                     try { var f = Path.Combine(dir.Trim(), "pwsh.exe"); if (dir.Length > 0 && File.Exists(f)) return pwsh = f; } catch { }
                 return pwsh = "";
             }
@@ -119,7 +120,10 @@ namespace OGD.RetroShell.Engine
             psi.Environment.Remove("PSModulePath");
             V("> " + script + " " + string.Join(" ", args.Select(x => x.Contains(' ') ? "\"" + x + "\"" : x)) + "   [" + (exe == Ps51 ? "PowerShell 5.1" : "PowerShell 7") + "]");
             var r = new ModuleResult();
-            if (!File.Exists(file)) { r.Code = 99; r.Err = "modulo mancante: " + script; V("ERR " + r.Err); return r; }
+            if (!File.Exists(file)) { r.Code = 99; r.Err = "modulo mancante: " + script; V("ERR " + r.Err); Fail(script); return r; }
+            // 2.0.1.3: the report of the previous run goes away first, or a module that fails would leave the old one to be read as new.
+            int rp = Array.IndexOf(args, "-ReportPath");
+            if (rp >= 0 && rp + 1 < args.Length) try { File.Delete(args[rp + 1]); } catch (Exception ex) { V("rapporto precedente non cancellato: " + ex.Message); }
             var outB = new StringBuilder(); var errB = new StringBuilder();
             bool inJson = false;
             using var p = new Process { StartInfo = psi };
@@ -132,7 +136,19 @@ namespace OGD.RetroShell.Engine
                 if (!inJson && e.Data.Trim().Length > 0) V(e.Data);
             };
             p.ErrorDataReceived += (_, e) => { if (e.Data == null) return; lock (errB) errB.AppendLine(e.Data); if (e.Data.Trim().Length > 0) V("ERR " + e.Data); };
-            p.Start(); p.BeginOutputReadLine(); p.BeginErrorReadLine();
+            try { p.Start(); }
+            catch (Exception ex)
+            {
+                // 2.0.1.3: PowerShell 7 is there but does not start (e.g. set to "run as administrator"): the one of Windows does.
+                if (exe != Ps51)
+                {
+                    V("PowerShell 7 non parte (" + ex.Message + "): uso PowerShell 5.1");
+                    pwsh = "";
+                    try { psi.FileName = Ps51; p.Start(); ex = null; } catch (Exception ex2) { ex = ex2; }
+                }
+                if (ex != null) { r.Code = 98; r.Err = ex.Message; V("ERR " + ex.Message); Fail(script); return r; }
+            }
+            p.BeginOutputReadLine(); p.BeginErrorReadLine();
             p.WaitForExit();
             r.Code = p.ExitCode; r.Out = outB.ToString(); r.Err = errB.ToString();
             V("< " + script + " exit " + r.Code);
@@ -140,9 +156,14 @@ namespace OGD.RetroShell.Engine
             {
                 var first = string.Join(" / ", r.Err.Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0).Take(3));
                 LogText($"{script}: exit {r.Code} {Debloater.Clean(first)}".Trim());
+                Fail(script);
             }
             return r;
         }
+        // 2.0.1.3: the modules that failed in this run: "Applica" and "Rimuovi tutto" say so at the end instead of "fatto".
+        static readonly List<string> failed = new();
+        static void Fail(string script) { lock (failed) if (!failed.Contains(script)) failed.Add(script); }
+        static string Failed() { lock (failed) return string.Join(", ", failed); }
         static string RP(string name) => Path.Combine(Reports, name);
         static JsonNode Report(string name)
         {
@@ -186,6 +207,9 @@ namespace OGD.RetroShell.Engine
                 ("UxTheme-Compat.ps1", new[] { "-ReportPath", RP("check-uxtheme.json") }),
             };
             Parallel.ForEach(checks, new ParallelOptions { MaxDegreeOfParallelism = 4 }, c => Run(c.script, c.args));
+            var unread = checks.Where(c => Report(Path.GetFileName(c.args[^1])) == null).Select(c => c.script).ToList();
+            data["unread"] = new JsonArray(unread.Select(x => (JsonNode)JsonValue.Create(x)).ToArray());
+            if (unread.Count > 0) Log("CheckUnread", string.Join(", ", unread));
 
             var fl = Report("check-flat.json");
             data["flat"] = new JsonObject { ["active"] = B(fl?["FlatActive"]), ["mode"] = S(fl?["ModeNow"]) };
@@ -200,12 +224,16 @@ namespace OGD.RetroShell.Engine
             data["windhawk"] = new JsonObject
             {
                 ["installed"] = B(wh?["WindhawkInstalled"]), ["applied"] = B(wh?["Applied"]), ["canInstall"] = B(wh?["CanInstallWindhawk"]),
+                ["space"] = wh?["SpaceInWindows"] == null || B(wh["SpaceInWindows"]),
                 ["missing"] = new JsonArray(((wh?["Missing"] as JsonArray)?.Select(x => (JsonNode)S(x)) ?? Enumerable.Empty<JsonNode>()).ToArray()),
                 ["conflicts"] = new JsonArray(((wh?["ConflictsOn"] as JsonArray)?.Select(x => (JsonNode)S(x)) ?? Enumerable.Empty<JsonNode>()).ToArray()),
             };
+            // 2.0.1.3: ExplorerPatcher works on the same taskbar and windows as our mod: the app says so.
+            string epFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "ExplorerPatcher", "ep_setup.exe");
+            data["ep"] = File.Exists(epFile) ? FileVersionInfo.GetVersionInfo(epFile).ProductVersion ?? "?" : "";
             var p = Report("check-performance.json");
             var items = (p?["Items"] as JsonArray)?.ToList() ?? new List<JsonNode>();
-            int diff = items.Count(i => S(i?["Current"]) != S(i?["Target"]));
+            int diff = items.Count(i => i?["Ok"] != null ? !B(i["Ok"]) : S(i?["Current"]) != S(i?["Target"]));
             data["perf"] = new JsonObject { ["match"] = items.Count - diff, ["total"] = items.Count, ["backup"] = B(p?["UserBackupPresent"]) };
             object sacV = null;
             try { using var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CI\Policy"); sacV = k?.GetValue("VerifiedAndReputablePolicyState"); } catch { }
@@ -328,15 +356,19 @@ namespace OGD.RetroShell.Engine
             {
                 var sr = Run("OgdStart.ps1", "-Action", "Install", "-ReportPath", RP("start-install.json"));
                 var sj = Report("start-install.json");
+                if (S(sj?["Error"]) != "") Fail("OgdStart.ps1");
                 if (S(sj?["Error"]) == "RuntimeMissing") Log("StartNoRuntime");
                 else if (S(sj?["Error"]) == "PackageMissing") Log("StartNotBuilt");
+                else if (S(sj?["Error"]) == "NotStarted") Log("StartNotStarted");
                 else Log(sr.Code == 0 ? "StartApplied" : "Failed", "OgdStart.ps1");
             }
             // 1.7.3.0: space bar on the drive icons. Unticked while installed = taken away (original icons back).
             if (O("drivebars"))
             {
                 var dr = Run("DriveBars.ps1", "-Action", "Install", "-ReportPath", RP("drivebars-install.json"));
-                Log(S(Report("drivebars-install.json")?["Error"]) == "PackageMissing" ? "StartNotBuilt" : dr.Code == 0 ? "DriveBarsApplied" : "Failed", "DriveBars.ps1");
+                string de = S(Report("drivebars-install.json")?["Error"]);
+                if (de != "") Fail("DriveBars.ps1");
+                Log(de == "PackageMissing" ? "StartNotBuilt" : de == "NotStarted" ? "DriveBarsNotStarted" : dr.Code == 0 ? "DriveBarsApplied" : "Failed", "DriveBars.ps1");
             }
             else if (barsOn && barsOff) Log("DriveBarsRemoved");
             else if (barsOn && Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0) Log("DriveBarsRemoved");
@@ -347,6 +379,7 @@ namespace OGD.RetroShell.Engine
                 // HF1: Windhawk itself is installed only with the user's own tick (whInstall, off by default).
                 var wargs = new List<string> { "-Action", "Install", "-ReportPath", RP("windhawk-install.json") };
                 if (O("whInstall")) wargs.Add("-InstallWindhawk");
+                wargs.AddRange(new[] { "-SpazioFinestre", O("space") ? "1" : "0" });
                 var wr = Run("WindhawkTheme.ps1", wargs.ToArray());
                 var wj = Report("windhawk-install.json");
                 var we = S(wj?["Error"]);
@@ -423,8 +456,7 @@ namespace OGD.RetroShell.Engine
                 else Log(B(Report("shell-verify.json")?["Loaded"]) ? "DllOk" : "DllUnknown");
             }
             Log("AfterApply");
-            Done(true);
-            return 0;
+            return End("EndWithErrors", null);
         }
 
         // ------------------------------------------------------------------ Aero Lite leftovers (removed feature)
@@ -467,14 +499,11 @@ namespace OGD.RetroShell.Engine
             if (oldDll)
             {
                 Run("Shell-Patch.ps1", "-Action", "Configure", "-Profile", "Windows11");
-                Run("Shell-Patch.ps1", "-Action", "Uninstall", "-ReportPath", RP("old-dll-removal.json"));
-                Log("DllRemoved");
+                if (Run("Shell-Patch.ps1", "-Action", "Uninstall", "-ReportPath", RP("old-dll-removal.json")).Code == 0) Log("DllRemoved");
             }
             try { using var k = Registry.CurrentUser.OpenSubKey(SkinKey, true); k?.DeleteValue("Skin", false); } catch { }
             RestartExplorer("-RestoreViews", "-RebuildIconCache");
-            Log("Removed");
-            Done(true);
-            return 0;
+            return End("RemovedPartly", "Removed");
         }
 
         // ------------------------------------------------------------------ File Explorer
@@ -493,10 +522,15 @@ namespace OGD.RetroShell.Engine
                 if (Program.IsAdmin())
                     Debloater.PowerShell("$t='OGD RetroShell - Esplora risorse';" +
                         "Register-ScheduledTask -TaskName $t -Action (New-ScheduledTaskAction -Execute (Join-Path $env:WINDIR 'explorer.exe')) " +
-                        "-Principal (New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited) -Force | Out-Null;" +
+                        "-Principal (New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited) " +
+                        // 2.0.1.4: without these settings the task does not start on battery power.
+                        "-Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)) -Force | Out-Null;" +
                         "Start-ScheduledTask -TaskName $t; Start-Sleep -Seconds 2; Unregister-ScheduledTask -TaskName $t -Confirm:$false -ErrorAction SilentlyContinue");
                 else Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe")) { UseShellExecute = true });
-                V("explorer.exe riavviato dal motore");
+                t0 = DateTime.Now;
+                while (!Running() && (DateTime.Now - t0).TotalSeconds < 5) Thread.Sleep(100);
+                if (Running()) V("explorer.exe riavviato dal motore");
+                else { V("explorer.exe non e ripartito"); Fail("Explorer-Restart.ps1"); Log("ExplorerNotStarted"); }
             }
             if (xr.Code != 0) Log("Failed", "Explorer-Restart.ps1");
         }
@@ -526,27 +560,14 @@ namespace OGD.RetroShell.Engine
             return (applied ? "dopo" : "prima") + "-" + version.Split(' ')[0] + "-" + DateTime.Now.ToString("HHmm");
         }
 
-        // ------------------------------------------------------------------ PowerShell limits while the app is open
-        /// <summary>Lifts the PowerShell limits and starts the guardian: a hidden Windows PowerShell that waits for the
-        /// app (pid) to end in ANY way (closed, killed, crash) and then puts the original limits back.</summary>
-        public static int PolicyApply(int pid)
-        {
-            V("== Limiti di PowerShell tolti finche l'app e aperta...");
-            var r = Run("Set-PowerShellPolicy.ps1", "-Action", "Apply", "-ReportPath", RP("powershell-apply.json"));
-            if (r.Code != 0) return r.Code;
-            string script = Path.Combine(ModulesDir, "Set-PowerShellPolicy.ps1").Replace("'", "''");
-            string guard = $"try {{ Wait-Process -Id {pid} -ErrorAction SilentlyContinue }} catch {{ }}; Start-Sleep -Seconds 2; & '{script}' -Action Rollback -Quiet";
-            // 22/12/2026: through the shell, so the guardian does NOT inherit our output pipe. It lives as long as the app: with
-            // the pipe in its hands the app waited forever for this command and never made its first check of the PC.
-            var psi = new ProcessStartInfo(Ps51) { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden };
-            foreach (var a in new[] { "-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-Command", guard }) psi.ArgumentList.Add(a);
-            try { Process.Start(psi); V("== Guardiano attivo: i limiti di PowerShell tornano come prima anche se l'app viene chiusa a forza."); }
-            catch (Exception ex) { V("guardiano non avviato: " + ex.Message); }
-            return 0;
-        }
+        // ------------------------------------------------------------------ PowerShell limits
+        /// <summary>2.0.1.3: the app no longer lifts the PowerShell limits: every module is started with its own
+        /// "-ExecutionPolicy Bypass", which is enough. Only the leftovers of an older version that was cut short are put right.</summary>
+        public static int PolicyCheck() =>
+            File.Exists(Path.Combine(OgdData, "PowerShellPolicy", "original-state.json")) ? PolicyRollback() : 0;
         public static int PolicyRollback()
         {
-            V("== Chiusura: ripristino dei limiti di PowerShell originali...");
+            V("== Limiti di PowerShell: rimessi quelli originali...");
             return Run("Set-PowerShellPolicy.ps1", "-Action", "Rollback", "-ReportPath", RP("powershell-rollback.json")).Code;
         }
 
@@ -580,6 +601,14 @@ namespace OGD.RetroShell.Engine
             return 0;
         }
 
+        /// <summary>The honest end of a run: with the names of the modules that failed, if any.</summary>
+        static int End(string badKey, string okKey)
+        {
+            string bad = Failed();
+            if (bad.Length > 0) Log(badKey, bad); else if (okKey != null) Log(okKey);
+            Done(bad.Length == 0);
+            return bad.Length == 0 ? 0 : 1;
+        }
         static void Done(bool ok) => Program.Emit("done", new JsonObject { ["ok"] = ok });
     }
 }

@@ -41,16 +41,11 @@ $planBefore = ((powercfg /getactivescheme) -replace '.*?([0-9a-f-]{36}).*', '$1'
 Write-Host "prima: HideFileExt=$extBefore AllowTelemetry=$telBefore $svc=$svcBefore task=$taskBefore piano=$planBefore"
 
 # 1.7.0.0: the patch commands (what the old launcher did) - state of the PC with every module, live verbose lines.
-# 22/12/2026: the app reads this command through a pipe. The guardian it leaves running must not keep the pipe open:
-# the app waited forever and never made its first check of the PC (DLL and options locked until the first Apply).
-$app = Start-Process powershell.exe -ArgumentList '-NoProfile', '-Command', 'Start-Sleep 90' -PassThru -WindowStyle Hidden   # stands for the app
-$pi = New-Object Diagnostics.ProcessStartInfo $eng; $pi.Arguments = "policy-applica --pid $($app.Id)"; $pi.UseShellExecute = $false; $pi.RedirectStandardOutput = $true
-$pa = [Diagnostics.Process]::Start($pi); $read = $pa.StandardOutput.ReadToEndAsync()
-$ended = $read.Wait(60000)
-Check 'Avvio: i limiti di PowerShell non bloccano l app' ($ended -and -not $app.HasExited) "(uscita chiusa: $ended)"
-if ($ended) { Check 'Avvio: guardiano attivo' ($read.Result -match 'Guardiano attivo') }
-try { $app.Kill() } catch { }
-Start-Sleep -Seconds 12   # the guardian puts the limits back
+# 2.0.1.3: opening the app does not touch the PowerShell limits any more, and must answer at once.
+$cuBefore = (Get-ItemProperty 'HKCU:\Software\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell' -ErrorAction SilentlyContinue).ExecutionPolicy
+$pa = Start-Process -FilePath $eng -ArgumentList 'policy-controlla' -NoNewWindow -Wait -PassThru
+$cuAfter = (Get-ItemProperty 'HKCU:\Software\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell' -ErrorAction SilentlyContinue).ExecutionPolicy
+Check 'Avvio: limiti di PowerShell lasciati com erano' ($pa.ExitCode -eq 0 -and $cuBefore -eq $cuAfter) "(exit $($pa.ExitCode), $cuBefore -> $cuAfter)"
 $sf = Join-Path $out 'patch-stato.txt'
 $pp = Start-Process -FilePath $eng -ArgumentList 'patch-stato' -RedirectStandardOutput $sf -NoNewWindow -Wait -PassThru
 $evs = @(Get-Content $sf | Where-Object { $_ -like '{*' } | ForEach-Object { $_ | ConvertFrom-Json })

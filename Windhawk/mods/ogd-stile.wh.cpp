@@ -2,7 +2,7 @@
 // @id              ogd-stile
 // @name            OGD Stile
 // @description     Motore di stile #OGD: ridisegna la barra di Windows 11 in stile Windows 10, senza altri mod
-// @version         2.0.1.2-dev
+// @version         2.0.1.5-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme

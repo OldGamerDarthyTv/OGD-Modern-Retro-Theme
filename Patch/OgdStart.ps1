@@ -18,7 +18,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.1.2 DEV'
+$version = '2.0.1.5 DEV'
 $root = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Start'
 $bin = Join-Path $root 'bin'
 $exe = Join-Path $bin 'OGD-Start.exe'
@@ -58,10 +58,19 @@ function Start-AsUser([string]$file, [string]$arguments) {
         $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
         $act = if ($arguments) { New-ScheduledTaskAction -Execute $file -Argument $arguments } else { New-ScheduledTaskAction -Execute $file }
         $pri = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-        Register-ScheduledTask -TaskName $task -Action $act -Principal $pri -Force | Out-Null
+        # 2.0.1.4: without these settings Windows does not start a task on battery power, and says nothing.
+        $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
+        Register-ScheduledTask -TaskName $task -Action $act -Principal $pri -Settings $set -Force | Out-Null
         Start-ScheduledTask -TaskName $task
         Start-Sleep -Seconds 2
     } finally { Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue }
+}
+
+# 2.0.1.4: a slow PC needs a moment; if the program is still not there the app must say so.
+function Wait-Running([int]$seconds = 10) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while (-not (Get-Running).Count -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+    return [bool](Get-Running).Count
 }
 
 function New-Shortcut([string]$path, [string]$target, [string]$arguments, [string]$icon, [string]$desc) {
@@ -75,7 +84,8 @@ function New-Shortcut([string]$path, [string]$target, [string]$arguments, [strin
 }
 
 function Stop-OgdStart {
-    if (Test-Path -LiteralPath $exe) { try { Start-Process -FilePath $exe -ArgumentList '--exit' -Wait -WindowStyle Hidden } catch { } }
+    # 2.0.1.3: never the copy in the profile with administrator rights (any program of the user can write there).
+    if ((Test-Path -LiteralPath $exe) -and (Test-Path -LiteralPath $srcExe)) { try { Start-Process -FilePath $srcExe -ArgumentList '--exit' -Wait -WindowStyle Hidden } catch { } }
     $deadline = (Get-Date).AddSeconds(4)
     while ((Get-Running).Count -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
     Get-Running | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -124,7 +134,12 @@ switch ($Action) {
         New-Shortcut $lnkSettings $exe '--impostazioni' $icoSet 'Impostazioni OGD: pannello piatto che apre le pagine di Windows'
         New-Shortcut $lnkStart $exe '--mostra' $icoStart 'OGD Start: menu Start a categorie'
         V 'collegamenti "Impostazioni OGD" e "OGD Start" aggiunti al menu Start (cartella OGD Modern Retro Theme)'
-        if (-not $NoStart) { Start-AsUser $exe ''; V ("avviato con i permessi normali: premi il tasto Windows ({0} processo/i)" -f (Get-Running).Count) }
+        if (-not $NoStart) {
+            try { Start-AsUser $exe '' } catch { V ('avvio non riuscito: ' + $_.Exception.Message) }
+            $report.Running = Wait-Running
+            if ($report.Running) { V ("avviato con i permessi normali: premi il tasto Windows ({0} processo/i)" -f (Get-Running).Count) }
+            else { V 'ATTENZIONE: installato, ma il programma non e partito'; $report.Error = 'NotStarted' }
+        }
         $report.Installed = $true
     }
     'Rollback' {

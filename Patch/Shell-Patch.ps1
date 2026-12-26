@@ -35,7 +35,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
-$version = '2.0.1.2 DEV'
+$version = '2.0.1.5 DEV'
 $settingsKey = 'HKCU:\Software\OGD\RetroShell\Shell'
 $sourceDll = Join-Path $PSScriptRoot 'Shell\dxgi.dll'
 $sourceManifest = Join-Path $PSScriptRoot 'Shell\shell-manifest.json'
@@ -226,10 +226,7 @@ function Restart-Explorer {
     $restart = Join-Path $PSScriptRoot 'Explorer-Restart.ps1'
     if (Test-Path -LiteralPath $restart) { & $restart -Action Restart | Out-Null; return }
     Get-Process explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session } | Stop-Process -Force
-    Start-Sleep -Milliseconds 2500
-    if (-not (Get-Process explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })) {
-        Start-Process "$env:WINDIR\explorer.exe"
-    }
+    # 2.0.1.5: Windows opens it again by itself. Never from here: this script runs as administrator.
 }
 
 switch ($Action) {

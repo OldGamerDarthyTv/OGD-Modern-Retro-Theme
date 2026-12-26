@@ -1,4 +1,4 @@
-# Pacchetto mod OGD per Windhawk (2.0.1.2 DEV)
+# Pacchetto mod OGD per Windhawk (2.0.1.5 DEV)
 
 Versioni #OGD di mod di Windhawk scelti da Luis: non copie, ma mod nostri con le nostre funzioni, i colori #OGD e le impostazioni in italiano. Gli autori dei mod da cui partiamo sono citati in ogni file (licenze MIT o GPL-3.0, compatibili con RetroShell, GPL-3.0-or-later).
 
@@ -17,9 +17,10 @@ Versioni #OGD di mod di Windhawk scelti da Luis: non copie, ma mod nostri con le
 | `mods/ogd-desktop.wh.cpp` | windhawk.exe (mod strumento, processo suo) | mond-desktop-clock | Orologio #OGD sul desktop con data in italiano e lo spazio vero dei dischi scelti. |
 | `mods/ogd-barra.wh.cpp` | explorer.exe (solo il processo della barra) | taskbar-system-info, micrographics-taskbar-clock (idea) | Pannello sulla barra con CPU, RAM e spazio dei dischi, barrette OGD. Non usa simboli interni: va su ogni build. |
 | `Patch/Assets/Windhawk/ogd-esplora.json` + `Tools/Windhawk/Tema-Esplora.ps1` | (mod Windows 11 File Explorer Styler) | | Tema "OGD Piatto" per Esplora file: angoli squadrati, schede piatte con linea oro, niente trasparenze. Lo script salva le impostazioni di prima e le rimette identiche. |
+| `mods/ogd-spazio.wh.cpp` | explorer.exe | | In basso a destra in ogni finestra di Esplora file: spazio libero del disco che stai guardando, con barretta colorata. |
 
 ## OGD Modern Retro Theme (un mod solo, id `ogd-completo`, prima "OGD Completo")
-`ogd-completo.wh.cpp` contiene i quattro mod: in dwm.exe parte Finestre, in explorer.exe Dischi, Barra e Orologio (l'orologio qui gira nella barra, non come processo a parte). Ogni parte ha l'interruttore "Attiva questa parte"; cambiare un'impostazione ricarica il mod. **Non si modifica a mano**: si correggono i mod singoli e si rigenera con `python Tools/Windhawk/Unisci-Mod.py`.
+`ogd-completo.wh.cpp` contiene gli otto mod: in dwm.exe parte Finestre, in explorer.exe tutti gli altri (l'orologio qui gira nella barra, non come processo a parte). Ogni parte ha l'interruttore "Attiva questa parte"; cambiare un'impostazione ricarica il mod. **Non si modifica a mano**: si correggono i mod singoli e si rigenera con `node Tools/Windhawk/Unisci-Mod.mjs`.
 
 ## Non ancora fatti
 - **Grandezza delle icone e animazione della barra** (taskbar-icon-size, taskbar-dock-animation): servono agganci a funzioni interne di `Taskbar.View.dll`, legati alla build. Si fanno solo dopo aver provato OGD Barra.

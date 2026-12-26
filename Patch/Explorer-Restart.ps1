@@ -12,17 +12,18 @@
 #   -RestoreViews      puts the exported folder views back (used by "Rimuovi tutto").
 #   -RebuildIconCache  deletes iconcache_*.db / thumbcache_*.db / IconCache.db, so Windows redraws every icon
 #                      (needed for the Shell Icons folder/drive overrides). Windows rebuilds them by itself.
+#   -Action Start      (2.0.1.5) starts File Explorer only if it is missing, never as administrator.
 #   -Action Inspect    only reports whether a folder-view backup exists.
 [CmdletBinding()]
 param(
-    [ValidateSet('Restart', 'Inspect')][string]$Action = 'Restart',
+    [ValidateSet('Restart', 'Start', 'Inspect')][string]$Action = 'Restart',
     [switch]$ResetViews,
     [switch]$RestoreViews,
     [switch]$RebuildIconCache,
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.1.2 DEV'
+$version = '2.0.1.5 DEV'
 $shellKey = 'HKCU\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell'
 $psShell = 'HKCU:\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell'
 $backupDir = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\FolderViews'
@@ -52,8 +53,8 @@ function Start-ExplorerAsUser {
     $exe = Join-Path $env:WINDIR 'explorer.exe'
     $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     if (-not $admin) { Start-Process $exe; V 'explorer.exe riavviato'; return }
-    # Windows (Winlogon) usually restarts the shell by itself, as the user: give it a moment first.
-    $deadline = (Get-Date).AddSeconds(4)
+    # Windows (Winlogon) usually restarts the shell by itself, as the user: give it time first (2.0.1.5: 8 seconds, it was 4).
+    $deadline = (Get-Date).AddSeconds(8)
     while (-not (Get-Explorers).Count -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
     if ((Get-Explorers).Count) { V 'explorer.exe riavviato da Windows (con i permessi normali)'; return }
     $task = 'OGD RetroShell - Esplora risorse'
@@ -61,18 +62,66 @@ function Start-ExplorerAsUser {
         $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
         $act = New-ScheduledTaskAction -Execute $exe
         $pri = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-        Register-ScheduledTask -TaskName $task -Action $act -Principal $pri -Force | Out-Null
+        # 2.0.1.4: without these settings Windows does not start a task on battery power, and says nothing.
+        $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
+        Register-ScheduledTask -TaskName $task -Action $act -Principal $pri -Settings $set -Force | Out-Null
         Start-ScheduledTask -TaskName $task
         $deadline = (Get-Date).AddSeconds(6)
         while (-not (Get-Explorers).Count -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
-        V 'explorer.exe riavviato con i permessi normali (non amministratore)'
+        if ((Get-Explorers).Count) { V 'explorer.exe riavviato con i permessi normali (non amministratore)' }
+        else { V 'ATTENZIONE: explorer.exe non e ancora ripartito' }
     } catch {
-        V ("avvio con i permessi normali non riuscito ({0}): avvio diretto" -f $_.Exception.Message)
-        Start-Process $exe
+        # 2.0.1.5: no direct start any more. An elevated shell crashes in twinui.pcshell.dll (0x80270233) within seconds.
+        V ("avvio con i permessi normali non riuscito: {0}" -f $_.Exception.Message)
     } finally { Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue }
 }
 function Get-Explorers { @(Get-Process explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session }) }
+# 2.0.1.5: is a File Explorer of this session running with full administrator rights? Token elevation type 2 = started
+# "as administrator"; 3 = normal rights; 1 = an account without the two tokens (UAC off): there it is the normal state.
+function Get-ElevatedExplorers {
+    if (-not ('OGDShell.Token' -as [type])) {
+        Add-Type -Namespace OGDShell -Name Token -MemberDefinition @'
+[DllImport("kernel32.dll")] static extern System.IntPtr OpenProcess(uint a, bool i, int p);
+[DllImport("kernel32.dll")] static extern bool CloseHandle(System.IntPtr h);
+[DllImport("advapi32.dll")] static extern bool OpenProcessToken(System.IntPtr h, uint a, out System.IntPtr t);
+[DllImport("advapi32.dll")] static extern bool GetTokenInformation(System.IntPtr t, int c, out int v, int n, out int r);
+public static int ElevationType(int pid) {
+    System.IntPtr p = OpenProcess(0x1000, false, pid), t; int v = 0, r;
+    if (p == System.IntPtr.Zero) return 0;
+    if (OpenProcessToken(p, 8, out t)) { if (!GetTokenInformation(t, 18, out v, 4, out r)) v = 0; CloseHandle(t); }
+    CloseHandle(p); return v;
+}
+'@
+    }
+    @(Get-Explorers | Where-Object { [OGDShell.Token]::ElevationType($_.Id) -eq 2 })
+}
+# An elevated one is closed, so Windows opens it again with the normal rights. True = all right.
+function Repair-ElevatedExplorer {
+    for ($i = 0; $i -lt 2; $i++) {
+        $bad = @(Get-ElevatedExplorers)
+        if (-not $bad.Count) { return $true }
+        V ('explorer.exe gira come amministratore (PID {0}): lo chiudo e lo faccio riaprire con i permessi normali' -f (($bad | ForEach-Object { $_.Id }) -join ', ')) | Out-Null
+        $bad | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 500
+        if (-not (Get-Explorers).Count) { Start-ExplorerAsUser | Out-Null }
+    }
+    return -not @(Get-ElevatedExplorers).Count
+}
+function Confirm-Explorer {
+    if (-not (Get-Explorers).Count) { Start-ExplorerAsUser } else { V 'explorer.exe riavviato da Windows' }
+    if (-not (Repair-ElevatedExplorer)) { $script:errors += 'explorer.exe gira ancora come amministratore: esci e rientra in Windows'; V ('ERRORE: ' + $script:errors[-1]) }
+    if (-not (Get-Explorers).Count) { $script:errors += 'explorer.exe non e ripartito'; V ('ERRORE: ' + $script:errors[-1]) }
+}
 $errors = @()
+if ($Action -eq 'Start') {
+    Confirm-Explorer
+    if ($errors.Count) { $report.Errors = $errors }
+    $j = $report | ConvertTo-Json -Depth 4
+    if ($ReportPath) { [IO.File]::WriteAllText($ReportPath, $j, (New-Object Text.UTF8Encoding($false))) }
+    $j
+    if ($errors.Count) { exit 2 }
+    exit 0
+}
 # A deliberate restart is not a crash: the DLL counts every start that does not stay up a few seconds,
 # and a double close (Windows restarts Explorer, we close it again) would add 2 at once.
 function Reset-DllCrashCount { $k = 'HKCU:\Software\OGD\RetroShell\Shell'; if (Test-Path -LiteralPath $k) { New-ItemProperty -LiteralPath $k -Name CrashCount -Value 0 -PropertyType DWord -Force -ErrorAction SilentlyContinue | Out-Null } }
@@ -137,8 +186,7 @@ try {
 finally {
     # 4. Always start File Explorer again, whatever happened above.
     Reset-DllCrashCount
-    if (-not (Get-Explorers).Count) { Start-ExplorerAsUser }
-    else { V 'explorer.exe riavviato da Windows' }
+    Confirm-Explorer
 }
 $report.ViewsBackupPresent = Test-Path -LiteralPath $backupInfo
 if ($errors.Count) { $report.Errors = $errors }

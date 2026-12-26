@@ -2,7 +2,7 @@
 // @id              ogd-desktop
 // @name            OGD Desktop
 // @description     Orologio #OGD sul desktop con data in italiano, CPU, RAM e spazio dei dischi, in un processo tutto suo
-// @version         2.0.1.2-dev
+// @version         2.0.1.5-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
@@ -325,9 +325,13 @@ static HWND InsertAfter() {
     HWND host = DesktopHost();
     if (!host) return HWND_BOTTOM;
     for (HWND w = GetWindow(host, GW_HWNDPREV); w; w = GetWindow(w, GW_HWNDPREV)) {
-        if (w != g_wnd && IsWindowVisible(w)) return w;
+        if (w == g_wnd || !IsWindowVisible(w)) continue;
+        // 2.0.1.5: at sign-in, with no app open yet, the first one is the taskbar. Going after an always-on-top window
+        // makes ours always-on-top too: the clock stayed over apps and games.
+        if (GetWindowLongPtrW(w, GWL_EXSTYLE) & WS_EX_TOPMOST) break;
+        return w;
     }
-    return HWND_TOP;
+    return HWND_NOTOPMOST;   // nothing else open: just above the desktop
 }
 
 static void ScheduleTick() {
@@ -345,6 +349,9 @@ static LRESULT CALLBACK WndProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_TIMER:
             if (WaitForSingleObject(g_stop, 0) == WAIT_OBJECT_0) { DestroyWindow(w); return 0; }
+            // Whatever made it always-on-top, back to the desktop.
+            if (GetWindowLongPtrW(w, GWL_EXSTYLE) & WS_EX_TOPMOST)
+                SetWindowPos(w, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             Paint();
             ScheduleTick();
             return 0;

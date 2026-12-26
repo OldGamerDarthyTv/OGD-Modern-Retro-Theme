@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# OGD Modern Retro Theme - the themes (Windows 10, 8, 7, XP) through Windhawk (2.0.1.2 DEV)
+# OGD Modern Retro Theme - the themes (Windows 10, 8, 7, XP) through Windhawk (2.0.1.5 DEV)
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
@@ -34,6 +34,8 @@ param(
     [switch]$NoRestart,
     # Install Windhawk with winget when it is missing (the user ticked the Windhawk item in the app).
     [switch]$InstallWindhawk,
+    # 2.0.1.3: free space of the drive at the bottom of the File Explorer windows: 1 on, 0 off, empty = as it is.
+    [ValidateSet('', '0', '1')][string]$SpazioFinestre = '',
     # Windhawk's program folder and data folder (other values for tests only).
     [string]$WindhawkDir = (Join-Path $env:ProgramFiles 'Windhawk'),
     [string]$WhDataDir = (Join-Path $env:ProgramData 'Windhawk')
@@ -41,7 +43,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
-$version = '2.0.1.2 DEV'
+$version = '2.0.1.5 DEV'
 $assets = Join-Path $PSScriptRoot 'Assets\Windhawk'
 $backupFile = Join-Path $StateDir 'backup.json'
 $report = [ordered]@{ Version = $version; Action = $Action; Messages = @() }
@@ -106,6 +108,9 @@ function Get-GoneMod([string]$path) {
     $id
 }
 function Restore-Snapshot($snap) {
+    # 2.0.1.3: only the places this module saves: Windhawk's mods and the taskbar alignment.
+    $inMods = ([string]$snap.path).StartsWith($ModsRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)
+    if (-not $inMods -and [string]$snap.path -ne $AdvancedKey) { throw "backup non valido, voce estranea: $($snap.path)" }
     $gone = Get-GoneMod $snap.path
     if ($gone) { V "$gone non e piu installato in Windhawk: lasciato com'e"; return }
     $names = @($snap.values.PSObject.Properties.Name)
@@ -480,6 +485,11 @@ try {
             $report.CanInstallWindhawk = [bool](Get-Command winget.exe -ErrorAction SilentlyContinue)
             $report.ConflictsOn = @($Conflicts | Where-Object { $mods[$_].Enabled })
             $report.Applied = Test-Path -LiteralPath $backupFile
+            $report.SpaceInWindows = $true   # the default of the mod
+            if ($mods[$OgdMod].Key) {
+                $sk = Open-Key (Join-Path (Join-Path $ModsRoot $mods[$OgdMod].Key) 'Settings')
+                if ($sk) { try { $report.SpaceInWindows = [int]$sk.GetValue('spazio.attivo', 1) -ne 0 } finally { $sk.Close() } }
+            }
         }
         'Install' {
             if (-not (Test-Admin)) { throw 'servono i diritti di amministratore (impostazioni di Windhawk in HKLM)' }
@@ -500,6 +510,7 @@ try {
                 # CPU and RAM go under the desktop clock; the taskbar part stays off (its text covered the taskbar buttons).
                 # 2.0.0.0: the taskbar style comes from the OGD engine (part "stile"), not from Windows 11 Taskbar Styler.
                 Set-ModSettings $ogd ([ordered]@{ 'tema' = 'app'; 'barra.attivo' = 0; 'desktop.cpu' = 1; 'desktop.ram' = 1; 'dischi.stile' = 'quadrante'; 'dischi.colore' = 'semaforo'; 'stile.attivo' = 1; 'stile.variante' = $Variante.ToLowerInvariant() }) $null
+                if ($SpazioFinestre) { Set-ModSettings $ogd ([ordered]@{ 'spazio.attivo' = [int]$SpazioFinestre }) $null; V ('spazio del disco nelle finestre: ' + $(if ($SpazioFinestre -eq '1') { 'acceso' } else { 'spento' })) }
                 Set-ModEnabled $ogd $true; $applied += $ogd
                 # 2.0.0.0: the #OGD logo for the Start button. The mod reads it from the user's folder (no admin rights needed there).
                 try {

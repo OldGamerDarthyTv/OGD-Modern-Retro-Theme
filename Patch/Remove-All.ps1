@@ -24,7 +24,7 @@ if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProces
     exit $LASTEXITCODE
 }
 $script:failed = @()
-$version = '2.0.1.2 DEV'
+$version = '2.0.1.5 DEV'
 $here = $PSScriptRoot
 if (-not $LogPath) { $LogPath = Join-Path $env:ProgramData 'OGD\RetroShell\disinstallazione.log' }
 New-Item -ItemType Directory -Path (Split-Path $LogPath) -Force | Out-Null
@@ -134,7 +134,8 @@ Remove-Item -LiteralPath 'HKCU:\Software\OGD\RetroShell\Skin' -Recurse -Force -E
 
 # Never leave the user without a desktop: folder views and icon cache back, File Explorer restarted.
 [void](Invoke-Step 'Explorer-Restart.ps1' @('-Action', 'Restart', '-RestoreViews', '-RebuildIconCache', '-ReportPath', (Get-ReportFile 'explorer')))
-if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+# 2.0.1.5: never a direct start here: the uninstaller runs as administrator.
+if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { [void](Invoke-Step 'Explorer-Restart.ps1' @('-Action', 'Start')) }
 # Exit 3: something did not go back. The backups are still there and the uninstaller tells the user.
 if ($script:failed.Count) { Write-Step ('== fine: NON completo: ' + (($script:failed | Select-Object -Unique) -join ', ')); exit 3 }
 Write-Step '== fine: tutto ripristinato'

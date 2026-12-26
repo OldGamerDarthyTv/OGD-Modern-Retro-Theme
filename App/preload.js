@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld('ogd', {
   setPrefs: (p) => ipcRenderer.invoke('prefs:set', p),
   run: (args) => ipcRenderer.invoke('engine:run', args),
   get: (args, type) => ipcRenderer.invoke('engine:get', args, type),
-  policyApply: () => ipcRenderer.invoke('policy:apply'),
+  policyCheck: () => ipcRenderer.invoke('policy:check'),
   onEvent: (fn) => ipcRenderer.on('engine:event', (_e, ev) => fn(ev)),
   openExternal: (url) => ipcRenderer.invoke('open:external', url),
   openPath: (which, p) => ipcRenderer.invoke('open:path', which, p),

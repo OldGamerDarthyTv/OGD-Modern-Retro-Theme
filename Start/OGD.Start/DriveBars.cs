@@ -1,4 +1,4 @@
-// OGD RetroShell - OGD Start: space bar on the drive icons (2.0.1.2 DEV).
+// OGD RetroShell - OGD Start: space bar on the drive icons (2.0.1.5 DEV).
 // Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
@@ -6,7 +6,7 @@
 // drive icon, so it is there at every icon size and in every view (desktop too):
 // - the space is measured for real (GetDiskFreeSpaceEx through DriveInfo: used = total - available to the
 //   user, the same figures File Explorer shows) every 60 seconds; the icon is redrawn when the used share
-//   changes by at least 1 point; red when less than 10% is free, like File Explorer;
+//   or the free space really moved (see NeedsDrawing); red when less than 10% is free, like File Explorer;
 // - the starting image is the icon the drive has now (Google Drive, our system disk icon...), captured once;
 // - the icon is set per user (HKCU\Software\Classes\Applications\Explorer.exe\Drives\<letter>\DefaultIcon,
 //   which wins over the others). The previous value of every drive is saved and put back exactly;
@@ -52,6 +52,8 @@ namespace OGD.Start
             public int Pct { get; set; } = -1;
             public bool Red { get; set; }
             public string Text { get; set; }              // 2.0.0.5: "free / total" written in the large frames
+            public long DrawnFree { get; set; }           // 2.0.1.3: free bytes and time of the last drawing
+            public DateTime DrawnUtc { get; set; }
         }
 
         // ---------------- entry points ----------------
@@ -62,7 +64,7 @@ namespace OGD.Start
             {
                 case "--barre-dischi": return RunResident();
                 case "--barre-dischi-stop": Stop(); return 0;
-                case "--barre-dischi-ripristina": Stop(); RestoreAll(); return 0;
+                case "--barre-dischi-ripristina": Stop(); return RestoreAll() ? 0 : 1;
                 case "--barre-dischi-prova": return Test(args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), "ogd-barre-dischi"));
             }
             return 2;
@@ -138,6 +140,18 @@ namespace OGD.Start
             return list;
         }
 
+        // 2.0.1.3: every drawing makes File Explorer reload its icons, and a tenth of a GB was enough: about 1300 times in
+        // three days. Now: at once when it turns red (or back), when the bar moves by a point or the free space by 1 GB;
+        // smaller changes at most every half hour.
+        internal static bool NeedsDrawing(DriveState st, Usage u, DateTime utc)
+        {
+            if (st.Red != u.Red || st.DrawnUtc == default) return true;
+            long moved = Math.Abs(st.DrawnFree - u.Free);
+            if (st.Pct != u.Pct && moved >= u.Total / 400) return true;   // not when it only swings around a half point
+            if (moved >= 1L << 30) return true;
+            return (st.Pct != u.Pct || st.Text != u.Text) && (utc - st.DrawnUtc >= TimeSpan.FromMinutes(30) || utc < st.DrawnUtc);
+        }
+
         static void Update(Dictionary<string, DriveState> state)
         {
             var now = Measure();
@@ -148,7 +162,8 @@ namespace OGD.Start
                 if (st != null && st.Serial != u.Serial)
                 {
                     // Another volume took this letter: original icon back, then it is treated as new.
-                    Restore(st); state.Remove(u.Letter); st = null; changed = true;
+                    if (!Restore(st)) continue;   // tried again in a minute
+                    state.Remove(u.Letter); st = null; changed = true;
                 }
                 if (st == null)
                 {
@@ -157,7 +172,7 @@ namespace OGD.Start
                     if (st.Base == null) continue;
                     state[u.Letter] = st; changed = true;
                 }
-                if (st.Pct == u.Pct && st.Red == u.Red && st.Text == u.Text && st.Icon != null && File.Exists(st.Icon) && OurValueIsSet(st)) continue;
+                if (!NeedsDrawing(st, u, DateTime.UtcNow) && st.Icon != null && File.Exists(st.Icon) && OurValueIsSet(st)) continue;
                 // The file name changes with the text too: File Explorer caches icons by file name.
                 string tag = new string(u.Text.Where(char.IsLetterOrDigit).ToArray());
                 string ico = Path.Combine(Dir, $"{u.Letter}-{u.Serial:X8}-{u.Pct}{(u.Red ? "r" : "")}-{tag}.ico");
@@ -165,13 +180,13 @@ namespace OGD.Start
                 SetValue(u.Letter, ico);
                 if (st.Icon != null && !st.Icon.Equals(ico, StringComparison.OrdinalIgnoreCase)) TryDelete(st.Icon);
                 Log.Write($"barre dischi: {u.Letter}: {u.Pct}% usato ({Gb(u.Total - u.Free)} di {Gb(u.Total)}, {Gb(u.Free)} disponibili)");
-                st.Icon = ico; st.Pct = u.Pct; st.Red = u.Red; st.Text = u.Text; changed = true;
+                st.Icon = ico; st.Pct = u.Pct; st.Red = u.Red; st.Text = u.Text; st.DrawnFree = u.Free; st.DrawnUtc = DateTime.UtcNow; changed = true;
                 Notify(u.Letter);
             }
             // Drives that are gone: their original icon back (a new device with that letter starts again).
             foreach (var gone in state.Keys.Where(l => now.All(u => u.Letter != l)).ToList())
             {
-                Restore(state[gone]); state.Remove(gone); changed = true;
+                if (Restore(state[gone])) { state.Remove(gone); changed = true; }
             }
             if (changed) Save(state);
         }
@@ -209,7 +224,7 @@ namespace OGD.Start
             di.SetValue("", ico, RegistryValueKind.String);
         }
 
-        static void Restore(DriveState st)
+        static bool Restore(DriveState st)
         {
             try
             {
@@ -228,9 +243,10 @@ namespace OGD.Start
                 Notify(st.Letter);
                 Log.Write($"barre dischi: {st.Letter}: icona originale rimessa");
             }
-            catch (Exception ex) { Log.Write($"barre dischi: {st.Letter}: ripristino non riuscito: {ex.Message}"); }
+            catch (Exception ex) { Log.Write($"barre dischi: {st.Letter}: ripristino non riuscito: {ex.Message}"); return false; }
             TryDelete(st.Icon);
             TryDelete(st.Base);
+            return true;
         }
 
         static void DeleteIfEmpty(string path)
@@ -240,13 +256,16 @@ namespace OGD.Start
             Registry.CurrentUser.DeleteSubKey(path, false);
         }
 
-        static void RestoreAll()
+        // 2.0.1.3: a drive that could not be put back stays in the state file, so it can be tried again.
+        static bool RestoreAll()
         {
             var state = Load();
-            foreach (var st in state.Values) Restore(st);
-            TryDelete(StateFile);
+            foreach (var l in state.Keys.ToList()) if (Restore(state[l])) state.Remove(l);
+            if (state.Count > 0) { Save(state); Log.Write("barre dischi: icone non rimesse: " + string.Join(", ", state.Keys)); return false; }
+            TryDelete(StateFile); TryDelete(StateFile + ".bak");
             try { foreach (var f in Directory.EnumerateFiles(Dir, "*.ico").Concat(Directory.EnumerateFiles(Dir, "*.png"))) TryDelete(f); } catch { }
             Log.Write("barre dischi: tutte le icone originali rimesse");
+            return true;
         }
 
         // ---------------- original icon ----------------
@@ -396,6 +415,7 @@ namespace OGD.Start
                     File.WriteAllBytes(Path.Combine(outDir, $"{u.Letter}-reale-{s}.png"), Png(Render(bmp, s, u.Pct, u.Red, u.Text)));
                 r[u.Letter] = new { usato_pct = u.Pct, rossa = u.Red, totale_gb = Math.Round(u.Total / 1073741824.0, 1), disponibili_gb = Math.Round(u.Free / 1073741824.0, 1), testo = u.Text, seriale = u.Serial.ToString("X8") };
             }
+            foreach (var bad in DrawingRules()) { r["regola: " + bad] = false; fails++; }
             r["fails"] = fails;
             string j = JsonSerializer.Serialize(r, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(Path.Combine(outDir, "prova.json"), j);
@@ -403,19 +423,39 @@ namespace OGD.Start
             return fails == 0 ? 0 : 1;
         }
 
+        // NeedsDrawing on made-up figures: a 500 GB drive, last drawn with 200 GB free.
+        static IEnumerable<string> DrawingRules()
+        {
+            const long GB = 1L << 30; var t0 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            var st = new DriveState { Pct = 60, Text = "200,0/500,0 GB", DrawnFree = 200 * GB, DrawnUtc = t0 };
+            Usage U(long free) => new("X", 1, 500 * GB, free, (int)Math.Round(100.0 * (500 * GB - free) / (500 * GB)));
+            bool Draw(long free, double minutes) => NeedsDrawing(st, U(free), t0.AddMinutes(minutes));
+            if (Draw(200 * GB, 600)) yield return "niente di cambiato non si ridisegna";
+            if (Draw(200 * GB - GB / 10, 1)) yield return "0,1 GB non basta";
+            if (!Draw(200 * GB - GB / 10, 31)) yield return "0,1 GB dopo mezz'ora si";
+            if (!Draw(199 * GB, 1)) yield return "1 GB subito";
+            if (!Draw(49 * GB, 1)) yield return "rosso subito";
+            if (!NeedsDrawing(new DriveState { Pct = 60, Text = "200,0/500,0 GB" }, U(200 * GB), t0)) yield return "stato di una versione vecchia";
+        }
+
         // ---------------- state ----------------
 
         static Dictionary<string, DriveState> Load()
         {
-            try { if (File.Exists(StateFile)) return JsonSerializer.Deserialize<Dictionary<string, DriveState>>(File.ReadAllText(StateFile)) ?? new(); }
-            catch (Exception ex) { Log.Write("barre dischi: stato illeggibile: " + ex.Message); }
+            // 2.0.1.3: the previous copy too: this file is the only record of the original icons.
+            foreach (var f in new[] { StateFile, StateFile + ".bak" })
+                try { if (File.Exists(f) && JsonSerializer.Deserialize<Dictionary<string, DriveState>>(File.ReadAllText(f)) is { } s) return s; }
+                catch (Exception ex) { Log.Write("barre dischi: stato illeggibile: " + ex.Message); }
             return new();
         }
 
         static void Save(Dictionary<string, DriveState> state)
         {
             Directory.CreateDirectory(Dir);
-            File.WriteAllText(StateFile, JsonSerializer.Serialize(state, new JsonSerializerOptions { WriteIndented = true }));
+            string tmp = StateFile + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(state, new JsonSerializerOptions { WriteIndented = true }));
+            if (File.Exists(StateFile)) File.Copy(StateFile, StateFile + ".bak", true);
+            File.Move(tmp, StateFile, true);
         }
 
         static void TryDelete(string f) { try { if (!string.IsNullOrEmpty(f) && File.Exists(f)) File.Delete(f); } catch { } }

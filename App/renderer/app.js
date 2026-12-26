@@ -5,7 +5,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const api = window.ogd || null;   // null = preview in a normal browser (sample data)
-  let lang = 'it', theme = 'Dark', version = '2.0.1.2 DEV';
+  let lang = 'it', theme = 'Dark', version = '2.0.1.5 DEV';
   let T = window.OGD_TEXT.it, P = window.OGD_PATCH_TEXT.it;
   let state = null;          // patch state from the engine
   let cat = null, group = 'app', profile = null;   // debloater
@@ -145,13 +145,14 @@
     if (!s.flat) { $('#status').innerHTML = ''; return; }
     const mode = { Light: p('ModeLight'), Dark: p('ModeDark') }[s.flat.mode] || p('ModeMixed');
     add(s.flat.active, t('grpLook'), s.flat.active ? p('StFlatOn', mode) : p('StFlatOff', mode));
-    add(s.menu.active || s.start.installed, t('grpExtra'), (s.menu.active ? p('StMenuOn') + (s.menu.byEP ? ' (ExplorerPatcher)' : '') : p('StMenuOff')) + '   |   ' + (s.start.installed ? p('StStartOn') : p('StStartOff')));
+    add((s.menu.active || s.start.installed) && !(s.start.installed && !s.start.running), t('grpExtra'), (s.menu.active ? p('StMenuOn') + (s.menu.byEP ? ' (ExplorerPatcher)' : '') : p('StMenuOff')) + '   |   ' + p(!s.start.installed ? 'StStartOff' : s.start.running ? 'StStartOn' : 'StStartStopped'));
     if (s.windhawk) {
       const w = s.windhawk;
       add(w.applied && !w.missing.length, 'Windhawk', !w.installed ? (w.canInstall ? p('StWhChoice') : p('StWhNone')) : (w.applied ? p('StWhOn') : p('StWhOff'))
         + (w.missing.length ? '   |   ' + p('StWhMissing', w.missing.join(', ')) : '') + (w.conflicts.length ? '   |   ' + p('StWhConflicts', w.conflicts.join(', ')) : ''), w.applied && w.missing.length > 0);
     }
     if (s.drivebars) add(s.drivebars.installed && s.drivebars.running, p('BarsName'), s.drivebars.installed ? p('StBarsOn', s.drivebars.drives.join('  ') || '-', s.drivebars.running ? '' : p('BarsStopped')) : p('StBarsOff'));
+    if (s.ep) add(false, 'ExplorerPatcher', p('StEP', s.ep), true);
     add(s.perf.total > 0 && s.perf.match === s.perf.total, lang === 'it' ? 'Prestazioni' : 'Performance', p('StPerf', s.perf.match, s.perf.total));
     const iconInfo = [p('Icon' + (s.look.iconStyle === 'Light' || STYLE_FOR[s.look.iconStyle] ? s.look.iconStyle : 'Modern')), s.look.systemWide ? p('OptIconsAll').split(':')[0] : ''].filter(Boolean).join(', ');
     add(s.look.icons || !!s.look.theme, t('grpTheme') + ' / ' + t('grpIcons'),
@@ -205,13 +206,14 @@
     $('#dllNote').textContent = third ? p('UxKeep') : (s && s.dll && !dllAvail && s.dll.blockers.length ? p('StDllNo', s.dll.blockers.join(' ')) : '');
     if (s && s.start && s.start.installed && !startSynced) { o('oStart').checked = true; startSynced = true; }
     if (s && s.drivebars && !barsSynced) { o('oDriveBars').checked = !!s.drivebars.installed; barsSynced = true; }
-    if (s && s.windhawk && !whSynced) { o('oWindhawk').checked = !!s.windhawk.applied; whSynced = true; }
+    if (s && s.windhawk && !whSynced) { o('oWindhawk').checked = !!s.windhawk.applied; o('oSpace').checked = s.windhawk.space !== false; whSynced = true; }
     // 22/12/2026: a missing Windhawk is installed by Applica (winget); the item is off only where winget is not there either.
     // HF1: Windhawk is installed only when the user ticks "Installa Windhawk" (off by default, never ticked by the app).
     const whMissing = !!(s && s.windhawk && !s.windhawk.installed);
     o('oWhInstall').closest('label').classList.toggle('disabled', !o('oWindhawk').checked || !whMissing || !(s && s.windhawk && s.windhawk.canInstall));
     if (!o('oWindhawk').checked || !whMissing) o('oWhInstall').checked = false;
-    $('#whSub').style.display = whMissing ? '' : 'none';
+    o('oWhInstall').closest('label').style.display = whMissing ? '' : 'none';
+    o('oSpace').closest('label').classList.toggle('disabled', !o('oWindhawk').checked);
   }
   $$('#page-patch input, #page-patch select').forEach((x) => x.addEventListener('change', syncOptions));
 
@@ -221,7 +223,7 @@
       flat: o('oFlat').checked, flatMode: ($('input[name=flatMode]:checked') || {}).value || 'Keep',
       theme: o('oTheme').checked, wall: o('oWall').value, pack: o('oPack').checked,
       icons: o('oIcons').checked, ogdIcons: o('oOgdIcons').checked, iconsAll: o('oIconsAll').checked, iconStyle: o('oIconStyle').value,
-      fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, drivebars: o('oDriveBars').checked, windhawk: o('oWindhawk').checked, whInstall: o('oWhInstall').checked, perf: o('oPerf').checked, ai: o('oAI').checked,
+      fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, drivebars: o('oDriveBars').checked, space: o('oSpace').checked, windhawk: o('oWindhawk').checked, whInstall: o('oWhInstall').checked, perf: o('oPerf').checked, ai: o('oAI').checked,
       dll: o('oDll').checked, dllRemove: o('oDllRemove').checked, accent: o('oAccent').checked, instant: o('oInstant').checked, title: o('oTitle').checked, everywhere: o('oEverywhere').checked,
     };
   }
@@ -384,7 +386,7 @@
       case 'done':
         $('#mBar').style.width = '100%';
         if (ev.aborted) $('#mSum').textContent = t('aborted');
-        else $('#mSum').textContent = (ev.errors ? t('doneErr', { ok: ev.ok, err: ev.errors }) : t('doneOk', { ok: ev.ok })) + (ev.restartSuggested ? t('restartHint') : '');
+        else $('#mSum').textContent = (ev.errors ? t('doneErr', { ok: ev.ok, err: ev.errors }) : t('doneOk', { ok: ev.ok })) + (ev.restartSuggested ? t('restartHint') : '') + (ev.kept ? t('backupKept') : '');
         if (ev.reinstall && ev.reinstall.length) {
           mline('info', t('reinstallTitle'));
           for (const a of ev.reinstall) {
@@ -520,7 +522,7 @@
     const start = new URLSearchParams(location.search).get('page');
     if (start) go(start);
     if (!(await disclaimer())) return;
-    if (api) await api.policyApply();
+    if (api) await api.policyCheck();
     if (!api) { const demo = new URLSearchParams(location.search).get('demo'); if (demo === 'busy') { setBusy(true); verbose('08:00:00.000  > FlatLook.ps1 -Action Inspect   [PowerShell 7]'); verbose('08:00:00.400  [Piatto] trasparenze: spente'); verbose('08:00:01.000  ERR esempio di errore'); logAct(p('RestoreOk', 42)); } }
     await checkState();
   })();

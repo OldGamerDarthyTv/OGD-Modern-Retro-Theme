@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# OGD RetroShell - space bar on the drive icons (2.0.1.2 DEV)
+# OGD RetroShell - space bar on the drive icons (2.0.1.5 DEV)
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
@@ -16,7 +16,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.1.2 DEV'
+$version = '2.0.1.5 DEV'
 $root = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\DriveBars'
 $bin = Join-Path $root 'bin'
 $exe = Join-Path $bin 'OGD-Start.exe'
@@ -32,8 +32,14 @@ function Get-Running {
     $sid = (Get-Process -Id $PID).SessionId
     @(Get-Process -Name 'OGD-Start' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $sid -and $_.Path -and $_.Path -like ($bin + '\*') })
 }
+# 2.0.1.3: as administrator only the copy in the program folder is started (the one in the profile can be written by any
+# program of the user); it works on the same data.
 function Invoke-Exe([string]$arguments) {
-    if (Test-Path -LiteralPath $exe) { try { Start-Process -FilePath $exe -ArgumentList $arguments -Wait -WindowStyle Hidden } catch { V ('comando non riuscito: ' + $_.Exception.Message) } }
+    $srcExe = Join-Path $src 'OGD-Start.exe'
+    try {
+        if (Test-Path -LiteralPath $srcExe) { Start-Process -FilePath $srcExe -ArgumentList $arguments -Wait -WindowStyle Hidden }
+        elseif (Test-Path -LiteralPath $exe) { Start-AsUser $exe $arguments; Start-Sleep -Seconds 5 }
+    } catch { V ('comando non riuscito: ' + $_.Exception.Message) }
 }
 # Start with the user's normal rights even when the app runs as administrator (same method as OgdStart.ps1).
 function Start-AsUser([string]$file, [string]$arguments) {
@@ -44,16 +50,25 @@ function Start-AsUser([string]$file, [string]$arguments) {
         $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
         $act = New-ScheduledTaskAction -Execute $file -Argument $arguments
         $pri = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-        Register-ScheduledTask -TaskName $task -Action $act -Principal $pri -Force | Out-Null
+        # 2.0.1.4: without these settings Windows does not start a task on battery power, and says nothing.
+        $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
+        Register-ScheduledTask -TaskName $task -Action $act -Principal $pri -Settings $set -Force | Out-Null
         Start-ScheduledTask -TaskName $task
         Start-Sleep -Seconds 2
     } finally { Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue }
+}
+# 2.0.1.4: a slow PC needs a moment; if the program is still not there the app must say so.
+function Wait-Running([int]$seconds = 10) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while (-not (Get-Running).Count -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+    return [bool](Get-Running).Count
 }
 function Get-Drives {
     if (-not (Test-Path -LiteralPath $state)) { return @() }
     try { $j = Get-Content -LiteralPath $state -Raw -Encoding UTF8 | ConvertFrom-Json; return @($j.PSObject.Properties | ForEach-Object { '{0}: {1}%' -f $_.Name, $_.Value.Pct }) } catch { return @() }
 }
 
+$code = 0
 switch ($Action) {
     'Inspect' {
         $report.Installed = Test-Path -LiteralPath $exe
@@ -76,22 +91,23 @@ switch ($Action) {
         if (-not (Test-Path -LiteralPath $runKey)) { New-Item -Path $runKey -Force | Out-Null }
         New-ItemProperty -LiteralPath $runKey -Name $runName -Value ('"' + $exe + '" --barre-dischi') -PropertyType String -Force | Out-Null
         V 'parte da solo a ogni accesso (chiave Run dell''utente, senza UAC)'
-        Start-AsUser $exe '--barre-dischi'
-        Start-Sleep -Seconds 3
-        $report.Running = [bool](Get-Running).Count
+        try { Start-AsUser $exe '--barre-dischi' } catch { V ('avvio non riuscito: ' + $_.Exception.Message) }
+        $report.Running = Wait-Running
+        if ($report.Running) { Start-Sleep -Seconds 3; $report.Running = [bool](Get-Running).Count }   # still there after the first drawing
+        if (-not $report.Running) { V 'ATTENZIONE: installato, ma il programma non e partito'; $report.Error = 'NotStarted' }
         $report.Drives = Get-Drives
         V ("avviato: {0}; dischi con la barra: {1}" -f $report.Running, $(if ($report.Drives.Count) { $report.Drives -join ', ' } else { 'in preparazione' }))
         $report.Installed = $true
     }
     'Rollback' {
-        if (Test-Path -LiteralPath $exe) { Invoke-Exe '--barre-dischi-ripristina'; V 'icone originali dei dischi rimesse' }
+        if ((Test-Path -LiteralPath $exe) -or (Test-Path -LiteralPath $state)) { Invoke-Exe '--barre-dischi-ripristina' }
         Get-Running | Stop-Process -Force -ErrorAction SilentlyContinue
         Remove-ItemProperty -LiteralPath $runKey -Name $runName -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath $bin) { Remove-Item -LiteralPath $bin -Recurse -Force -ErrorAction SilentlyContinue }
         # The saved original icons stay until they have been put back (stato.json is deleted only after that).
-        if (Test-Path -LiteralPath $state) { V ('ATTENZIONE: icone originali non rimesse, stato conservato in ' + $state); $report.Error = 'NotRestored' }
+        if (Test-Path -LiteralPath $state) { V ('ATTENZIONE: icone originali non rimesse, stato conservato in ' + $state); $report.Error = 'NotRestored'; $code = 3 }
         elseif (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
-        V 'barre sulle icone dei dischi tolte'
+        if (-not $code) { V 'barre sulle icone dei dischi tolte, icone originali rimesse' }
         $report.Installed = Test-Path -LiteralPath $exe
     }
 }
@@ -99,3 +115,4 @@ switch ($Action) {
 $j = $report | ConvertTo-Json -Depth 4
 if ($ReportPath) { [IO.File]::WriteAllText($ReportPath, $j, (New-Object Text.UTF8Encoding($false))) }
 $j
+exit $code

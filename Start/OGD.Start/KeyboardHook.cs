@@ -57,6 +57,7 @@ namespace OGD.Start
         readonly WinEventProc evProc;
         IntPtr hook, evHook;
         bool winDown, otherKey;
+        int lastWinDown;   // time of the last Win press or repeat (ms)
         DateTime suppressNativeUntil = DateTime.MinValue;
 
         public KeyboardHook(Dispatcher dispatcher, Action toggle, Action button)
@@ -80,7 +81,10 @@ namespace OGD.Start
                 bool isWin = k.vkCode == VK_LWIN || k.vkCode == VK_RWIN;
                 if (isWin && down)
                 {
-                    if (!winDown) { winDown = true; otherKey = false; }
+                    // 2.0.1.3: after Win+L the release goes to the lock screen, so the key looked still held and the next
+                    // press opened the Windows Start menu. A held key repeats all the time: after a pause it is a new press.
+                    if (!winDown || unchecked(k.time - lastWinDown) > 1500) { winDown = true; otherKey = false; }
+                    lastWinDown = k.time;
                 }
                 else if (isWin && up)
                 {
