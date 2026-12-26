@@ -12,7 +12,7 @@ param([ValidateSet('Inspect', 'Apply', 'Rollback')][string]$Action = 'Inspect', 
 $ErrorActionPreference = 'Stop'
 # 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
-$version = '2.0.1.9 DEV'
+$version = '2.0.1.10 DEV'
 $clsidKey = 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}'
 $inprocKey = Join-Path $clsidKey 'InprocServer32'
 $stateFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\ClassicMenu\original-state.json'
@@ -70,7 +70,9 @@ switch ($Action) {
 }
 # ExplorerPatcher, when installed, removes this registry override at Explorer start-up and
 # provides the classic menu through its own setting: report that too.
-$epMenu = (Get-ItemProperty 'HKCU:\Software\ExplorerPatcher' -Name DisableWindows11ContextMenu -ErrorAction SilentlyContinue).DisableWindows11ContextMenu -eq 1
+# 2.0.1.10: its settings stay in the registry after it is removed, so the program must be there too.
+$epMenu = (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'ExplorerPatcher\ep_setup.exe')) -and
+    (Get-ItemProperty 'HKCU:\Software\ExplorerPatcher' -Name DisableWindows11ContextMenu -ErrorAction SilentlyContinue).DisableWindows11ContextMenu -eq 1
 $report.ProvidedByExplorerPatcher = [bool]$epMenu
 $report.RegistryActive = [bool](Test-Active)
 $report.ClassicMenuActive = [bool](Test-Active) -or [bool]$epMenu

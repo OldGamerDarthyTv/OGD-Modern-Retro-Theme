@@ -23,7 +23,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.1.9 DEV'
+$version = '2.0.1.10 DEV'
 $shellKey = 'HKCU\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell'
 $psShell = 'HKCU:\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell'
 $backupDir = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\FolderViews'
@@ -122,24 +122,15 @@ if ($Action -eq 'Start') {
     if ($errors.Count) { exit 2 }
     exit 0
 }
-# A deliberate restart is not a crash: the DLL counts every start that does not stay up a few seconds,
-# and a double close (Windows restarts Explorer, we close it again) would add 2 at once.
+# A deliberate restart is not a crash: the DLL counts every start that does not stay up a few seconds.
 function Reset-DllCrashCount { $k = 'HKCU:\Software\OGD\RetroShell\Shell'; if (Test-Path -LiteralPath $k) { New-ItemProperty -LiteralPath $k -Name CrashCount -Value 0 -PropertyType DWord -Force -ErrorAction SilentlyContinue | Out-Null } }
 Reset-DllCrashCount
 
-# 1. Close File Explorer (this session only) and wait until it is really gone.
-$ids = (Get-Explorers | ForEach-Object { $_.Id }) -join ', '
-V ("chiudo explorer.exe (sessione {0}): PID {1}" -f $session, $ids)
-Get-Explorers | Stop-Process -Force -ErrorAction SilentlyContinue
-$t0 = Get-Date
-while ((Get-Explorers).Count -and ((Get-Date) - $t0).TotalSeconds -lt 5) { Start-Sleep -Milliseconds 100 }
-if ((Get-Explorers).Count) { V 'Windows ha gia riavviato explorer.exe: lo richiudo'; Get-Explorers | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 500 }
-Reset-DllCrashCount
-
 try {
-    # 2. Folder views.
+    # 1. The first backup of the folder views takes a moment: before closing, so the cleaning below starts at once.
+    #    Without a backup the views stay as they are, but File Explorer restarts anyway.
     if ($ResetViews) {
-        if (-not (Test-Path -LiteralPath $backupInfo)) {
+        try { if (-not (Test-Path -LiteralPath $backupInfo)) {
             New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
             $info = [ordered]@{ SavedLocal = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); Keys = @() }
             foreach ($k in 'BagMRU', 'Bags') {
@@ -150,6 +141,19 @@ try {
             [IO.File]::WriteAllText($backupInfo, (ConvertTo-Json $info -Depth 4), (New-Object Text.UTF8Encoding($false)))
             V "viste delle cartelle originali salvate in $backupDir"
         } else { V 'backup delle viste originali gia presente: non sovrascritto' }
+        } catch { $ResetViews = $false; $errors += $_.Exception.Message; V ('ERRORE nel backup delle viste, non le tocco: ' + $_.Exception.Message) }
+    }
+    # 2. Close File Explorer (this session only) ONCE and wait until those processes are gone.
+    # 2.0.1.10: Windows opens a new one within milliseconds. Waiting for "no explorer.exe at all" always ran out of time,
+    # and then closed the new one too: the desktop went away twice. Only the old processes count.
+    $old = @(Get-Explorers | ForEach-Object { $_.Id })
+    V ("chiudo explorer.exe (sessione {0}): PID {1}" -f $session, ($old -join ', '))
+    Get-Explorers | Where-Object { $old -contains $_.Id } | Stop-Process -Force -ErrorAction SilentlyContinue
+    $t0 = Get-Date
+    while (@(Get-Explorers | Where-Object { $old -contains $_.Id }).Count -and ((Get-Date) - $t0).TotalSeconds -lt 5) { Start-Sleep -Milliseconds 50 }
+    if (@(Get-Explorers | Where-Object { $old -contains $_.Id }).Count) { throw 'explorer.exe non si e chiuso: viste e icone lasciate come sono' }
+    # 3. Folder views, right away: the new File Explorer has not used them yet.
+    if ($ResetViews) {
         foreach ($k in 'BagMRU', 'Bags') { if (Test-Path -LiteralPath "$psShell\$k") { Remove-Item -LiteralPath "$psShell\$k" -Recurse -Force } }
         New-Item -Path "$psShell\BagMRU" -Force | Out-Null
         New-Item -Path "$psShell\Bags\AllFolders\Shell" -Force | Out-Null
@@ -170,7 +174,7 @@ try {
             $report.Messages += 'Viste delle cartelle originali ripristinate'
         } else { V 'nessun backup delle viste: niente da ripristinare' }
     }
-    # 3. Icon and thumbnail caches (Windows recreates them at the next start of File Explorer).
+    # 4. Icon and thumbnail caches (Windows recreates them at the next start of File Explorer).
     if ($RebuildIconCache) {
         $files = @(Join-Path $env:LOCALAPPDATA 'IconCache.db') + @(Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer') -Include 'iconcache_*.db', 'thumbcache_*.db' -File -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
         $deleted = 0; $locked = 0
@@ -184,7 +188,7 @@ try {
     }
 } catch { $errors += $_.Exception.Message; V ('ERRORE: ' + $_.Exception.Message) }
 finally {
-    # 4. Always start File Explorer again, whatever happened above.
+    # 5. Always start File Explorer again, whatever happened above.
     Reset-DllCrashCount
     Confirm-Explorer
 }

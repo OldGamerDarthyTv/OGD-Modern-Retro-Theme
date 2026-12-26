@@ -35,7 +35,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
-$version = '2.0.1.9 DEV'
+$version = '2.0.1.10 DEV'
 $settingsKey = 'HKCU:\Software\OGD\RetroShell\Shell'
 $sourceDll = Join-Path $PSScriptRoot 'Shell\dxgi.dll'
 $sourceManifest = Join-Path $PSScriptRoot 'Shell\shell-manifest.json'
@@ -285,8 +285,17 @@ switch ($Action) {
         $report = [ordered]@{ Version = $version; Action = 'Verify'; Since = $from.ToString('o'); InstalledState = Get-InstalledState }
         $session = (Get-Process -Id $PID).SessionId
         $report.ExplorerRunning = [bool](Get-Process explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
-        $report.Loaded = (Test-Path -LiteralPath $logFile) -and ((Get-Item -LiteralPath $logFile).LastWriteTime -ge $from) -and
-            [bool](Get-Content -LiteralPath $logFile -Tail 20 | Where-Object { $_ -match 'Startup: OGD RetroShell' })
+        # 2.0.1.10: the start line of a File Explorer that is running now, wherever it is in the log. The last 20 lines
+        # were not enough: the DLL writes about that many window lines in its first second.
+        $alive = @(Get-Process explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session } | ForEach-Object { $_.Id })
+        $report.Loaded = $false
+        if (Test-Path -LiteralPath $logFile) {
+            foreach ($line in Get-Content -LiteralPath $logFile) {
+                if ($line -notmatch '^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}) pid=(\d+) Startup: OGD RetroShell') { continue }
+                $at = [DateTime]::ParseExact($Matches[1], 'yyyy-MM-dd HH:mm:ss.fff', [Globalization.CultureInfo]::InvariantCulture)
+                if ($at -ge $from -and $alive -contains [int]$Matches[2]) { $report.Loaded = $true }
+            }
+        }
         $blocks = @()
         try {
             $blocks = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; StartTime = $from } -ErrorAction Stop |

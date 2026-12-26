@@ -22,7 +22,7 @@ if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProces
 $script:itemErrors = @()
 $script:skipped = @()
 $script:finalExit = 0
-$version = '2.0.1.9 DEV'
+$version = '2.0.1.10 DEV'
 $userStateFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Performance\original-state.json'
 $machineStateFile = Join-Path $env:ProgramData 'OGD\RetroShell\Performance\original-state-machine.json'
 
