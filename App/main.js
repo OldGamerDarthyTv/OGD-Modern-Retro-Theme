@@ -32,7 +32,7 @@ function writePrefs(p) {
 }
 
 let win = null, splash = null, working = 0, closeAsked = false;
-// 1.7.3.0: the full version text (e.g. "2.0.1.7 DEV") comes from the VERSIONE file through Build-All
+// 1.7.3.0: the full version text (e.g. "2.0.1.8 DEV") comes from the VERSIONE file through Build-All
 // (-c.extraMetadata.ogdVersionText); without it, the numeric version of package.json.
 function versionText() {
   try { const t = require('./package.json').ogdVersionText; if (t) return String(t); } catch { /* not fatal */ }

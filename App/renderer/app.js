@@ -5,7 +5,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const api = window.ogd || null;   // null = preview in a normal browser (sample data)
-  let lang = 'it', theme = 'Dark', version = '2.0.1.7 DEV';
+  let lang = 'it', theme = 'Dark', version = '2.0.1.8 DEV';
   let T = window.OGD_TEXT.it, P = window.OGD_PATCH_TEXT.it;
   let state = null;          // patch state from the engine
   let cat = null, step = 0, profile = null;   // debloater: 0 apps, 1 changes, 2 summary
@@ -146,7 +146,7 @@
     if (!s.flat) { $('#status').innerHTML = ''; return; }
     const mode = { Light: p('ModeLight'), Dark: p('ModeDark') }[s.flat.mode] || p('ModeMixed');
     add(s.flat.active, t('grpLook'), s.flat.active ? p('StFlatOn', mode) : p('StFlatOff', mode));
-    add((s.menu.active || s.start.installed) && !(s.start.installed && !s.start.running), t('grpExtra'), (s.menu.active ? p('StMenuOn') + (s.menu.byEP ? ' (ExplorerPatcher)' : '') : p('StMenuOff')) + '   |   ' + p(!s.start.installed ? 'StStartOff' : s.start.running ? 'StStartOn' : 'StStartStopped'));
+    add((s.menu.active || s.start.installed) && !(s.start.installed && !s.start.running), t('grpExtra'), (!s.menu.active ? p('StMenuOff') : s.menu.byMod ? p('StMenuOn') + ' (' + p('StMenuMod') + ')' : s.ep ? p('StMenuEP') : p('StMenuOn')) + '   |   ' + p(!s.start.installed ? 'StStartOff' : s.start.running ? 'StStartOn' : 'StStartStopped'), s.menu.active && !s.menu.byMod && !!s.ep);
     if (s.windhawk) {
       const w = s.windhawk;
       add(w.applied && !w.missing.length, 'Windhawk', !w.installed ? (w.canInstall ? p('StWhChoice') : p('StWhNone')) : (w.applied ? p('StWhOn') : p('StWhOff'))
@@ -182,7 +182,7 @@
   const SKIN_NAME = { win10: 'Windows 10', win8: 'Windows 8', win7: 'Windows 7', winxp: 'Windows XP' };
   let skinSynced = false;
   let iconsSynced = false;
-  let startSynced = false; let barsSynced = false; let whSynced = false;
+  let startSynced = false; let barsSynced = false; let whSynced = false, menuSynced = false;
   function syncOptions() {
     const s = state;
     if (!skinSynced && s) { $(`input[name=skin][value=${SKIN_NAME[s.skin] ? s.skin : 'win10'}]`).checked = true; skinSynced = true; }
@@ -207,6 +207,8 @@
     $('#dllNote').textContent = third ? p('UxKeep') : (s && s.dll && !dllAvail && s.dll.blockers.length ? p('StDllNo', s.dll.blockers.join(' ')) : '');
     if (s && s.start && s.start.installed && !startSynced) { o('oStart').checked = true; startSynced = true; }
     if (s && s.drivebars && !barsSynced) { o('oDriveBars').checked = !!s.drivebars.installed; barsSynced = true; }
+    // 2.0.1.8: an unticked menu now turns the mod's one off, so the box must start from what is there.
+    if (s && s.menu && !menuSynced) { o('oMenu').checked = !!s.menu.active; menuSynced = true; }
     if (s && s.windhawk && !whSynced) { o('oWindhawk').checked = !!s.windhawk.applied; o('oSpace').checked = s.windhawk.space !== false; whSynced = true; }
     // 22/12/2026: a missing Windhawk is installed by Applica (winget); the item is off only where winget is not there either.
     // HF1: Windhawk is installed only when the user ticks "Installa Windhawk" (off by default, never ticked by the app).
@@ -563,7 +565,7 @@
   // ================================================================= preview without Electron (sample data)
   function demoState() {
     return { admin: true, missing: [], reports: '', applied: true,
-      flat: { active: true, mode: 'Dark' }, menu: { active: true, byEP: false, backup: true }, start: { installed: true }, skin: 'win7',
+      flat: { active: true, mode: 'Dark' }, menu: { active: true, byMod: true, byEP: false, backup: true }, start: { installed: true }, skin: 'win7',
       perf: { match: 18, total: 22, backup: true }, sac: 'Off', dll: { state: '', canInstall: true, available: true, blockers: [], flatWindows: false },
       look: { theme: 'Piatto scuro - Onde', icons: true, ogdIcons: false, iconStyle: 'Modern', systemWide: true, views: true },
       ai: { widgets: false, recall: 'Disabled' }, ux: { installed: true, version: '4.6.1', thirdParty: false, styleName: '', notLoaded: false } };

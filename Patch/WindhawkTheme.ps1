@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# OGD Modern Retro Theme - the themes (Windows 10, 8, 7, XP) through Windhawk (2.0.1.7 DEV)
+# OGD Modern Retro Theme - the themes (Windows 10, 8, 7, XP) through Windhawk (2.0.1.8 DEV)
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
@@ -36,6 +36,9 @@ param(
     [switch]$InstallWindhawk,
     # 2.0.1.3: free space of the drive at the bottom of the File Explorer windows: 1 on, 0 off, empty = as it is.
     [ValidateSet('', '0', '1')][string]$SpazioFinestre = '',
+    # 2.0.1.8: classic right-click menu from our mod: 1 on, 0 off, empty = as it is. Unlike the registry switch of
+    # ClassicMenu.ps1, ExplorerPatcher cannot delete it when File Explorer starts.
+    [ValidateSet('', '0', '1')][string]$MenuClassico = '',
     # Windhawk's program folder and data folder (other values for tests only).
     [string]$WindhawkDir = (Join-Path $env:ProgramFiles 'Windhawk'),
     [string]$WhDataDir = (Join-Path $env:ProgramData 'Windhawk')
@@ -43,7 +46,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
-$version = '2.0.1.7 DEV'
+$version = '2.0.1.8 DEV'
 $assets = Join-Path $PSScriptRoot 'Assets\Windhawk'
 $backupFile = Join-Path $StateDir 'backup.json'
 $report = [ordered]@{ Version = $version; Action = $Action; Messages = @() }
@@ -486,9 +489,15 @@ try {
             $report.ConflictsOn = @($Conflicts | Where-Object { $mods[$_].Enabled })
             $report.Applied = Test-Path -LiteralPath $backupFile
             $report.SpaceInWindows = $true   # the default of the mod
+            $report.ClassicMenu = $false     # true only if the mod really gives it: mod on, its part on, Windhawk running
             if ($mods[$OgdMod].Key) {
                 $sk = Open-Key (Join-Path (Join-Path $ModsRoot $mods[$OgdMod].Key) 'Settings')
-                if ($sk) { try { $report.SpaceInWindows = [int]$sk.GetValue('spazio.attivo', 1) -ne 0 } finally { $sk.Close() } }
+                if ($sk) {
+                    try {
+                        $report.SpaceInWindows = [int]$sk.GetValue('spazio.attivo', 1) -ne 0
+                        $report.ClassicMenu = $mods[$OgdMod].Enabled -and [int]$sk.GetValue('menu.attivo', 1) -ne 0 -and [int]$sk.GetValue('menu.menuClassico', 0) -ne 0 -and (Test-WindhawkRunning)
+                    } finally { $sk.Close() }
+                }
             }
         }
         'Install' {
@@ -511,6 +520,12 @@ try {
                 # 2.0.0.0: the taskbar style comes from the OGD engine (part "stile"), not from Windows 11 Taskbar Styler.
                 Set-ModSettings $ogd ([ordered]@{ 'tema' = 'app'; 'barra.attivo' = 0; 'desktop.cpu' = 1; 'desktop.ram' = 1; 'dischi.stile' = 'quadrante'; 'dischi.colore' = 'semaforo'; 'stile.attivo' = 1; 'stile.variante' = $Variante.ToLowerInvariant() }) $null
                 if ($SpazioFinestre) { Set-ModSettings $ogd ([ordered]@{ 'spazio.attivo' = [int]$SpazioFinestre }) $null; V ('spazio del disco nelle finestre: ' + $(if ($SpazioFinestre -eq '1') { 'acceso' } else { 'spento' })) }
+                if ($MenuClassico) {
+                    $menu = [ordered]@{ 'menu.menuClassico' = [int]$MenuClassico }
+                    if ($MenuClassico -eq '1') { $menu['menu.attivo'] = 1 }   # the part of the mod that holds it
+                    Set-ModSettings $ogd $menu $null
+                    V ('menu classico del mod: ' + $(if ($MenuClassico -eq '1') { 'acceso' } else { 'spento' }))
+                }
                 Set-ModEnabled $ogd $true; $applied += $ogd
                 # 2.0.1.6: the Start button is back to the Windows logo: away the #OGD one left by the versions before.
                 Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Stile\ogd-start-logo.png') -Force -ErrorAction SilentlyContinue

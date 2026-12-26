@@ -32,13 +32,18 @@ if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process e
 
 $ps = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $mod = Join-Path $root 'Patch\WindhawkTheme.ps1'; $rep = Join-Path $out "windhawk-$Tag.json"
-& $ps -NoProfile -ExecutionPolicy Bypass -File $mod -Action Install -ReportPath $rep | Write-Host
+& $ps -NoProfile -ExecutionPolicy Bypass -File $mod -Action Install -MenuClassico 1 -ReportPath $rep | Write-Host
 Check 'Install: uscita 0' ($LASTEXITCODE -eq 0) "(exit $LASTEXITCODE)"
 $j = Get-Content $rep -Raw | ConvertFrom-Json
 Check 'Install: nessun errore' (-not $j.Error) ([string]$j.Error)
 Check 'Install: provenienza giusta del mod' ($j.ModFrom -eq $(if ($compiler) { 'compilatore' } else { 'copia pronta' })) ([string]$j.ModFrom)
 $key = 'HKLM:\SOFTWARE\Windhawk\Engine\Mods\local@ogd-completo'
 Check 'Mod registrato e acceso' ((Test-Path $key) -and (Get-ItemProperty $key).Disabled -eq 0)
+
+# 2.0.1.8: the classic menu of the mod, and what the app reads back.
+Check 'Menu classico: acceso nel mod' ((Get-ItemProperty "$key\Settings").'menu.menuClassico' -eq 1)
+& $ps -NoProfile -ExecutionPolicy Bypass -File $mod -Action Inspect -ReportPath (Join-Path $out 'menu.json') | Out-Null
+Check 'Menu classico: Inspect lo vede' ((Get-Content (Join-Path $out 'menu.json') -Raw | ConvertFrom-Json).ClassicMenu -eq $true)
 
 # Really loaded by Windhawk in File Explorer.
 function Loaded { @(Get-Process explorer -ErrorAction SilentlyContinue | Where-Object { $_.Modules.ModuleName -like 'local@ogd-completo*' }).Count -gt 0 }

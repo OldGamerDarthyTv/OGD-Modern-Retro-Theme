@@ -214,7 +214,12 @@ namespace OGD.RetroShell.Engine
             var fl = Report("check-flat.json");
             data["flat"] = new JsonObject { ["active"] = B(fl?["FlatActive"]), ["mode"] = S(fl?["ModeNow"]) };
             var m = Report("check-menu.json");
-            data["menu"] = new JsonObject { ["active"] = B(m?["ClassicMenuActive"]), ["byEP"] = B(m?["ProvidedByExplorerPatcher"]), ["backup"] = B(m?["BackupPresent"]) };
+            bool menuByMod = B(Report("check-windhawk.json")?["ClassicMenu"]);
+            data["menu"] = new JsonObject
+            {
+                ["active"] = menuByMod || B(m?["ClassicMenuActive"]), ["byMod"] = menuByMod, ["byRegistry"] = B(m?["RegistryActive"]),
+                ["byEP"] = B(m?["ProvidedByExplorerPatcher"]), ["backup"] = B(m?["BackupPresent"]),
+            };
             var st = Report("check-start.json");
             data["start"] = new JsonObject { ["installed"] = B(st?["Installed"]), ["running"] = B(st?["Running"]), ["runtime"] = S(st?["RuntimeVersion"]), ["built"] = B(st?["PackageBuilt"]) };
             var db = Report("check-drivebars.json");
@@ -229,8 +234,7 @@ namespace OGD.RetroShell.Engine
                 ["conflicts"] = new JsonArray(((wh?["ConflictsOn"] as JsonArray)?.Select(x => (JsonNode)S(x)) ?? Enumerable.Empty<JsonNode>()).ToArray()),
             };
             // 2.0.1.3: ExplorerPatcher works on the same taskbar and windows as our mod: the app says so.
-            string epFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "ExplorerPatcher", "ep_setup.exe");
-            data["ep"] = File.Exists(epFile) ? FileVersionInfo.GetVersionInfo(epFile).ProductVersion ?? "?" : "";
+            data["ep"] = File.Exists(EpFile) ? FileVersionInfo.GetVersionInfo(EpFile).ProductVersion ?? "?" : "";
             var p = Report("check-performance.json");
             var items = (p?["Items"] as JsonArray)?.ToList() ?? new List<JsonNode>();
             int diff = items.Count(i => i?["Ok"] != null ? !B(i["Ok"]) : S(i?["Current"]) != S(i?["Target"]));
@@ -304,6 +308,7 @@ namespace OGD.RetroShell.Engine
         }
 
         // ------------------------------------------------------------------ apply
+        static string EpFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "ExplorerPatcher", "ep_setup.exe");
         public static int Apply(JsonObject o)
         {
             bool O(string k) => o[k] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
@@ -379,7 +384,7 @@ namespace OGD.RetroShell.Engine
                 // HF1: Windhawk itself is installed only with the user's own tick (whInstall, off by default).
                 var wargs = new List<string> { "-Action", "Install", "-ReportPath", RP("windhawk-install.json") };
                 if (O("whInstall")) wargs.Add("-InstallWindhawk");
-                wargs.AddRange(new[] { "-SpazioFinestre", O("space") ? "1" : "0" });
+                wargs.AddRange(new[] { "-SpazioFinestre", O("space") ? "1" : "0", "-MenuClassico", O("menu") ? "1" : "0" });
                 var wr = Run("WindhawkTheme.ps1", wargs.ToArray());
                 var wj = Report("windhawk-install.json");
                 var we = S(wj?["Error"]);
@@ -397,6 +402,12 @@ namespace OGD.RetroShell.Engine
                 }
             }
             else if (File.Exists(WindhawkBackup) && Run("WindhawkTheme.ps1", "-Action", "Rollback", "-ReportPath", RP("windhawk-rollback.json")).Code == 0) Log("WindhawkRemoved");
+            // 2.0.1.8: ExplorerPatcher deletes the registry switch at every start of File Explorer: without our mod the menu depends on it.
+            if (O("menu") && File.Exists(EpFile))
+            {
+                Run("WindhawkTheme.ps1", "-Action", "Inspect", "-ReportPath", RP("menu-verify.json"));
+                Log(B(Report("menu-verify.json")?["ClassicMenu"]) ? "MenuByMod" : "MenuNeedsMod");
+            }
             if (O("perf"))
             {
                 var pr = Run("Performance-Patch.ps1", "-Action", "Apply", "-ReportPath", RP("performance-apply.json"));

@@ -17,9 +17,9 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $root
 $started = Get-Date
-# 1.7.0.0: ONE place for the version: the VERSIONE file (e.g. "2.0.1.7 DEV"), stamped into engine, app and setup.
+# 1.7.0.0: ONE place for the version: the VERSIONE file (e.g. "2.0.1.8 DEV"), stamped into engine, app and setup.
 $verText = (Get-Content -LiteralPath (Join-Path $root 'VERSIONE') -Raw).Trim()
-if ($verText -notmatch '^(\d+\.\d+\.\d+\.\d+)') { throw 'VERSIONE non valida (es. 2.0.1.7 DEV).' }
+if ($verText -notmatch '^(\d+\.\d+\.\d+\.\d+)') { throw 'VERSIONE non valida (es. 2.0.1.8 DEV).' }
 $ver = $Matches[1]
 $verApp = ($ver -split '\.')[0..2] -join '.'   # Electron wants 3 numbers
 if (-not $Rilasci) { $Rilasci = Join-Path $root 'Rilasci' }
@@ -158,7 +158,7 @@ Step 'Cartella di rilascio'
 if ($SenzaSetup -or $SenzaRilascio) { Info 'saltata' }
 else {
     $name = "OGD Modern Retro Theme $verText - " + $started.ToString('yyyy-MM-dd')
-    $zipBase = 'OGD_Modern_Retro_Theme_' + (($verText -replace '^(\S+) ', '$1_') -replace ' ', '-')  # 1.7.3.0: "2.0.1.7 DEV" -> 1.7.3.0_ALPHA-DEV
+    $zipBase = 'OGD_Modern_Retro_Theme_' + (($verText -replace '^(\S+) ', '$1_') -replace ' ', '-')  # 1.7.3.0: "2.0.1.8 DEV" -> 1.7.3.0_ALPHA-DEV
     $dest = Join-Path $Rilasci $name
     New-Item -ItemType Directory -Path $dest -Force | Out-Null
     Copy-Item -LiteralPath $setup -Destination $dest -Force
