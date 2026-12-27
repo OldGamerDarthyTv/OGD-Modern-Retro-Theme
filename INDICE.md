@@ -5,7 +5,7 @@
 | Cartella | Contenuto |
 |---|---|
 | `Patch/` | Moduli PowerShell (comandati dal motore C#), `Remove-All.ps1` (disinstallazione), Leggimi, `Assets/` |
-| `Start/` | **OGD Start** (C# .NET 11 WPF): menu Start a categorie e pannello Impostazioni OGD; si compila con `COMPILA-TUTTO.cmd` in `Patch/Start`, si installa dall'app con "Extra - OGD Start e Impostazioni OGD" (`Patch/OgdStart.ps1`) |
+| `Start/` | **OGD Start** (C# .NET 11 WPF): menu Start a categorie e pannello Impostazioni OGD; si compila con `COMPILA-TUTTO.cmd` in `Patch/Start`, si installa dall'app con "Extra - OGD Start e Impostazioni OGD" (`Patch/OgdStart.ps1`). Un solo `OGD-Start.exe` fa anche le barre dei dischi (`Patch/DriveBars.ps1`); la parte comune è `Patch/OgdStart-Comune.ps1` |
 | `App/` + `Engine/` | **App unica OGD Modern Retro Theme** (Electron, 1.7.0.0: tutto il vecchio launcher + **#OGD Retro Debloater**), motore C# .NET 11 e catalogo `Engine/catalogo-debloater.json`; si compila con `COMPILA-TUTTO.cmd` in `Patch/App` |
 | `Installer/` | **Setup** Inno Setup 7 (`OGD-RetroShell.iss`, immagini nero/oro); si crea con `COMPILA-TUTTO.cmd`; la disinstallazione usa `Patch/Remove-All.ps1` |
 | `Shell/` | Sorgenti C++ del livello Shell (proxy `dxgi.dll` + finestre piatte, GPL-3.0). la DLL la compila `COMPILA-TUTTO.cmd` (firma se c e un certificato - `Shell\FIRMA-LEGGIMI.txt` - e aggiorna `Patch\Shell`) |
