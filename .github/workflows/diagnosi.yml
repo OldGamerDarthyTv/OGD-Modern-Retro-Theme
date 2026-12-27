@@ -1,0 +1,20 @@
+# TEMPORARY: removed before the work is handed over.
+name: Diagnosi blocchi di Esplora risorse
+on:
+  push:
+    branches: [claude/blocchi-esplora-risorse]
+permissions:
+  contents: read
+jobs:
+  prova:
+    name: ${{ matrix.prova }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        prova: [senza-mod, primo-collegamento, collegamento-durante, avvio, uso-e-temi, errore-nel-clic, spento-con-barra-occupata]
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./Tools/CI/Diagnosi-Esplora.ps1 -Prova ${{ matrix.prova }}
