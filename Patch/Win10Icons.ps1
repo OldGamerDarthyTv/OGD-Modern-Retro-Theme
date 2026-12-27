@@ -64,6 +64,7 @@ $ogdBranded = @('Cartelle\Applicazione.ico', 'Cartelle\Desktop.ico', 'Cartelle\O
 $script:machineExit = 0
 $script:applied = @()
 $script:written = @()
+$script:programs = @()
 
 function V([string]$m) {
     $line = $(if ($Elevated) { '[Icone/admin] ' } else { '[Icone] ' }) + $m
@@ -164,6 +165,8 @@ function Test-DriveBarsValue($path, $name) {
 # first, then the system default), as a per-user override; programs and shortcuts (exe, lnk, url...) are never touched.
 # Order matters: when two extensions open with the same program, the first one decides its icon, so the most
 # typical associations (.txt, .pdf, .zip) come first.
+# 27/12/2026: only types opened by Windows itself. A type of another program (WinRAR, 7-Zip, Office...) keeps the icon of
+# that program, so one can see who opens it: see Test-ProgramIcon.
 $fileTypes = [ordered]@{
     'Cartelle\File-di-testo.ico' = '.txt'
     'Cartelle\PDF.ico' = '.pdf'
@@ -193,14 +196,52 @@ function Get-ProgId([string]$ext) {
     if (-not $p) { $k = Get-Item -LiteralPath "Registry::HKEY_CLASSES_ROOT\$ext" -ErrorAction SilentlyContinue; if ($k) { $p = [string]$k.GetValue('') } }
     if ($p -and $p -notmatch '[\*\?]' -and $neverTouch -notcontains $p) { return $p }
 }
+# Does this icon, command or package belong to Windows? $true, $false, or $null when there is nothing to judge.
+function Test-WindowsOwned([string]$text) {
+    $t = [Environment]::ExpandEnvironmentVariables($text).Trim()
+    if (-not $t) { return $null }
+    if ($t -match '^@\{([^_}?]+)') { return (Test-WindowsPackage $Matches[1]) }
+    if ($t -match '^"?%1') { return $false }   # the file is its own icon (.ico, .cur)
+    $t = $t.TrimStart('@')
+    $file = if ($t -match '^"([^"]+)"') { $Matches[1] } elseif ($t -match '^(.+?\.(exe|dll|ico|icl|cpl|com|cmd|bat|msc|mun))(?=$|[\s,"])') { $Matches[1] } else { $t }
+    if ($file -notmatch '[\\/]') { return $true }   # a bare name (shell32.dll): a file of Windows
+    if ($file.StartsWith($env:windir + '\', [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    return [bool]($file -match '\\Program Files( \(x86\))?\\(Windows NT|Windows Media Player|Windows Photo Viewer|Windows Mail)\\')
+}
+function Test-WindowsPackage([string]$name) { return [bool]($name -match '^(MicrosoftWindows\.|Microsoft\.(Windows|Paint|MSPaint|ScreenSketch|Zune|MediaPlayer))') }
+# The icon the type has without us: the value of the user, the saved original, or the one for the whole PC.
+function Get-TypeOwnIcon([string]$prog, $state) {
+    $p = "HKCU:\Software\Classes\$prog\DefaultIcon"
+    $v = [string](Get-RegValue $p '(default)').Value
+    if ($v -and -not (Test-OurIcon $v)) { return $v }
+    $o = $state | Where-Object { $_.Path -eq $p -and $_.Name -eq '(default)' } | Select-Object -First 1
+    if ($o -and $o.Exists -and -not (Test-OurIcon $o.Value)) { return [string]$o.Value }
+    return [string](Get-RegValue "HKLM:\SOFTWARE\Classes\$prog\DefaultIcon" '(default)').Value
+}
+# Opened by a program that is not part of Windows and shows its own icon? By its icon first; a type without one shows the
+# logo of the program that opens it, so then the program decides.
+function Test-ProgramIcon([string]$prog, $state) {
+    $root = "Registry::HKEY_CLASSES_ROOT\$prog"
+    $icon = Test-WindowsOwned (Get-TypeOwnIcon $prog $state)
+    if ($null -ne $icon) { return (-not $icon) }
+    $verb = ''; $k = Get-Item -LiteralPath "$root\shell" -ErrorAction SilentlyContinue
+    if ($k) { $verb = ([string]$k.GetValue('') -split '[ ,]')[0] }
+    foreach ($a in @($verb, 'open') | Where-Object { $_ }) {
+        $k = Get-Item -LiteralPath "$root\shell\$a" -ErrorAction SilentlyContinue
+        if ($k -and $k.GetValue('PackageId')) { return (-not (Test-WindowsPackage (([string]$k.GetValue('PackageId') -split '_')[0]))) }
+        $c = Get-Item -LiteralPath "$root\shell\$a\command" -ErrorAction SilentlyContinue
+        if ($c) { $own = Test-WindowsOwned ([string]$c.GetValue('')); if ($null -ne $own) { return (-not $own) } }
+    }
+    return $false
+}
 function Get-FileTypeItems {
-    $seen = @{}
+    $seen = @{}; $state = @(Read-State $userState)
     foreach ($icon in $fileTypes.Keys) {
         foreach ($ext in ($fileTypes[$icon] -split ' ')) {
             $prog = Get-ProgId $ext
             if (-not $prog -or $seen.ContainsKey($prog.ToLowerInvariant())) { continue }
             $seen[$prog.ToLowerInvariant()] = $true
-            @{ Path = "HKCU:\Software\Classes\$prog\DefaultIcon"; Name = '(default)'; Icon = $icon; Why = "Tipo file $ext ($prog)"; Ext = $true }
+            @{ Path = "HKCU:\Software\Classes\$prog\DefaultIcon"; Name = '(default)'; Icon = $icon; Why = "Tipo file $ext ($prog)"; Ext = $true; Program = (Test-ProgramIcon $prog $state) }
         }
     }
 }
@@ -304,6 +345,7 @@ function Test-Wanted($i) {
         if ($Style -in @('Modern', 'Light') -or -not (Test-Path -LiteralPath (Join-Path (Get-StyleSource) $i.Icon))) { return 'ogd' }
     }
     if ($i.Ext -and -not $SystemWide) { return 'ext' }
+    if ($i.Program) { return 'program' }
     return ''
 }
 # 22/12/2026: is this value one of our own icons? Never to be saved as "the original".
@@ -366,16 +408,19 @@ function Apply-Items($items, $dir, $stateFile) {
         V ("stato originale salvato ({0} voci nuove): {1}" -f $added, $stateFile)
     } else { V 'stato originale gia salvato: non sovrascritto' }
     V ("stile icone: {0}; tutto il sistema: {1}" -f $Style, $(if ($SystemWide) { 'si' } else { 'no' }))
+    $count = $state.Count; $state = @(Restore-ProgramIcons $state)
+    if ($state.Count -ne $count) { Write-State $stateFile $state }
     foreach ($i in $items) {
         $why = Test-Wanted $i
         if ($why) {
             # Not requested: if an earlier run had set our icon here, give the original back.
             $cur = (Get-RegValue $i.Path $i.Name).Value
             $o = $state | Where-Object { $_.Path -eq $i.Path -and $_.Name -eq $i.Name } | Select-Object -First 1
-            $what = if ($why -eq 'ogd') { 'icona con marchio OGD non richiesta (spunta spenta)' } elseif ($why -eq 'legacy') { "ora e' impostata per utente (cosi' le barre dei dischi la possono disegnare)" } else { '"tutto il sistema" non richiesto' }
+            $what = if ($why -eq 'program') { 'aperto da un programma con la sua icona' } elseif ($why -eq 'ogd') { 'icona con marchio OGD non richiesta (spunta spenta)' } elseif ($why -eq 'legacy') { "ora e' impostata per utente (cosi' le barre dei dischi la possono disegnare)" } else { '"tutto il sistema" non richiesto' }
             if ($cur -and ([string]$cur).StartsWith($dir, [StringComparison]::OrdinalIgnoreCase) -and $o) {
                 if ($o.Exists) { Set-RegString $i.Path $i.Name ([string]$o.Value) } else { Remove-RegValue $i.Path $i.Name }
                 V ("{0}: {1}, ripristinata quella di Windows" -f $i.Why, $what)
+            } elseif ($why -eq 'program') { V ("{0}: {1}, lasciata" -f $i.Why, $what)
             } elseif ($why -eq 'ogd') { V ("{0}: {1}, lasciata quella di Windows" -f $i.Why, $what) }
             continue
         }
@@ -394,6 +439,37 @@ function Apply-Items($items, $dir, $stateFile) {
         catch { $script:itemErrors += "$($i.Why): $($_.Exception.Message)"; V ("NON applicato {0}: {1}" -f $i.Why, $_.Exception.Message) }
     }
 }
+function Restore-Original($o) {
+    if ($o.Exists) { Set-RegString $o.Path $o.Name ([string]$o.Value) }
+    else {
+        Remove-RegValue $o.Path $o.Name
+        if (-not $o.KeyExisted -and (Test-Path -LiteralPath $o.Path)) {
+            $k = Get-Item -LiteralPath $o.Path
+            if ($k.ValueCount -eq 0 -and $k.SubKeyCount -eq 0) { Remove-Item -LiteralPath $o.Path -Force }
+            # Also drop the empty {CLSID} key this script created above DefaultIcon.
+            $parent = Split-Path $o.Path
+            if ((Test-Path -LiteralPath $parent) -and (Get-Item -LiteralPath $parent).ValueCount -eq 0 -and (Get-Item -LiteralPath $parent).SubKeyCount -eq 0) { Remove-Item -LiteralPath $parent -Force }
+        }
+    }
+}
+# 27/12/2026: file types of other programs (WinRAR...) covered by our icon up to 2.0.1.10: their own icon comes back, also for
+# types that no longer open with that program. Returns the backup without them.
+function Restore-ProgramIcons($state) {
+    $keep = @()
+    foreach ($o in $state) {
+        if ([string]$o.Path -match '^HKCU:\\Software\\Classes\\(?!CLSID\\)(.+)\\DefaultIcon$' -and $o.Name -eq '(default)' -and -not ($o.Path -like '*\Explorer.exe\Drives\*')) {
+            $prog = $Matches[1]
+            if (Test-ProgramIcon $prog $state) {
+                try {
+                    if (Test-OurIcon (Get-RegValue $o.Path $o.Name).Value) { Restore-Original $o; $script:programs += $prog; V ("{0}: rimessa l'icona del suo programma" -f $prog) }
+                    continue
+                } catch { V ("NON rimessa l'icona del programma in {0}: {1}" -f $prog, $_.Exception.Message) }
+            }
+        }
+        $keep += $o
+    }
+    return $keep
+}
 function Rollback-Items($stateFile) {
     Restore-LostState $stateFile
     if (-not (Test-Path -LiteralPath $stateFile)) { V 'nessun backup: niente da ripristinare'; return }
@@ -403,18 +479,8 @@ function Rollback-Items($stateFile) {
     foreach ($o in $state) {
         try {
             if (Test-DriveBarsValue $o.Path $o.Name) { V ("{0}\{1}: lasciato alle barre dei dischi" -f $o.Path, $o.Name); continue }
-            if ($o.Exists) { Set-RegString $o.Path $o.Name ([string]$o.Value); V ("ripristino {0}\{1} = {2}" -f $o.Path, $o.Name, $o.Value) }
-            else {
-                Remove-RegValue $o.Path $o.Name
-                if (-not $o.KeyExisted -and (Test-Path -LiteralPath $o.Path)) {
-                    $k = Get-Item -LiteralPath $o.Path
-                    if ($k.ValueCount -eq 0 -and $k.SubKeyCount -eq 0) { Remove-Item -LiteralPath $o.Path -Force }
-                    # Also drop the empty {CLSID} key this script created above DefaultIcon.
-                    $parent = Split-Path $o.Path
-                    if ((Test-Path -LiteralPath $parent) -and (Get-Item -LiteralPath $parent).ValueCount -eq 0 -and (Get-Item -LiteralPath $parent).SubKeyCount -eq 0) { Remove-Item -LiteralPath $parent -Force }
-                }
-                V ("ripristino {0}\{1} = (predefinita di Windows)" -f $o.Path, $o.Name)
-            }
+            Restore-Original $o
+            V ("ripristino {0}\{1} = {2}" -f $o.Path, $o.Name, $(if ($o.Exists) { $o.Value } else { '(predefinita di Windows)' }))
             # Read back: the backup is archived only when every original is really in place.
             if (Test-OurIcon (Get-RegValue $o.Path $o.Name).Value) { throw 'Windows non ha accettato il valore originale' }
         } catch { $failed++; $script:itemErrors += "$($o.Path)\$($o.Name): $($_.Exception.Message)"; V ("NON ripristinato {0}\{1}: {2}" -f $o.Path, $o.Name, $_.Exception.Message) }
@@ -499,6 +565,9 @@ function Invoke-Repair {
     Set-Variable -Name Style -Value $script:Style -Scope Script; Set-Variable -Name SystemWide -Value ([switch]$script:SystemWide) -Scope Script; Set-Variable -Name IncludeOgdBranded -Value ([switch]$script:IncludeOgdBranded) -Scope Script
     $state = @(Read-State $userState)
     $added = 0; $fixed = @(); $refreshed = @()
+    $count = $state.Count; $state = @(Restore-ProgramIcons $state)
+    if ($state.Count -ne $count) { Write-State $userState $state }
+    foreach ($p in $script:programs) { $fixed += "$p (icona del suo programma)"; GLog ("rimessa l'icona del programma: {0}" -f $p) }
     # 1.7.0.0: run from the package (the app), not from the guardian's copy: files that differ from the package
     # (e.g. icons rebuilt in the Windows format: small frames as bitmaps) are replaced, and the guardian's spare
     # copy and script are refreshed too, so the guardian never puts the old files back.

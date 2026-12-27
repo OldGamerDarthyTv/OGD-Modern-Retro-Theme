@@ -113,7 +113,7 @@ static void DrawVolume(Graphics& g, float s, int pct, bool muted, bool lightBar)
     PCWSTR glyph = muted ? L"" : pct == 0 ? L"" : pct < 34 ? L"" : pct < 67 ? L"" : L"";
     FontFamily fluent(L"Segoe Fluent Icons"), mdl2(L"Segoe MDL2 Assets");
     FontFamily* fam = fluent.IsAvailable() ? &fluent : &mdl2;
-    Font font(fam, s * 0.42f, FontStyleRegular, UnitPixel);
+    Font font(fam, s * 0.50f, FontStyleRegular, UnitPixel);
     StringFormat sf;
     sf.SetAlignment(StringAlignmentCenter);
     sf.SetLineAlignment(StringAlignmentCenter);
@@ -240,7 +240,8 @@ static void UpdateIcon(bool add) {
     HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
     UINT dpi = tray ? GetDpiForWindow(tray) : 96;
     if (!dpi) dpi = 96;
-    HICON icon = MakeIcon(GetSystemMetricsForDpi(SM_CXSMICON, dpi), pct, muted, LightTaskbar());
+    // 27/12/2026: one and a half times the usual size; OGD Stile gives it that room in the taskbar (GrowVolume).
+    HICON icon = MakeIcon(GetSystemMetricsForDpi(SM_CXSMICON, dpi) * 3 / 2, pct, muted, LightTaskbar());
 
     NOTIFYICONDATAW nid{};
     nid.cbSize = sizeof(nid);

@@ -103,6 +103,7 @@ Scritto da #OGD Productions, GPL-3.0-or-later.
 #include <winrt/Windows.UI.h>
 #include <winrt/Windows.UI.Core.h>
 #include <winrt/Windows.UI.Xaml.h>
+#include <winrt/Windows.UI.Xaml.Automation.h>
 #include <winrt/Windows.UI.Xaml.Controls.h>
 #include <winrt/Windows.UI.Xaml.Media.h>
 #include <winrt/Windows.UI.Input.h>
@@ -691,6 +692,79 @@ static void RemoveAdded() {
     }
 }
 
+// ---- the #OGD volume icon, larger ---------------------------------------------------------------------
+// The taskbar draws every notification icon 16 pixels wide, whatever the picture: too small for a dial with a speaker
+// inside. Only ours (OGD Volume, recognised by its tooltip) becomes 24; its place in the taskbar is already 32 wide.
+
+struct Grown {
+    winrt::weak_ref<wux::FrameworkElement> image;
+    wf::IInspectable width, height;   // the values before
+    winrt::Windows::UI::Core::CoreDispatcher dispatcher{nullptr};
+};
+
+static std::vector<Grown> g_grown;   // under g_appliedLock
+constexpr double kVolumeSize = 24;
+
+static bool IsOurVolume(const wux::DependencyObject& image) {
+    auto o = image;
+    for (int i = 0; o && i < 10; i++) {
+        std::wstring name(wux::Automation::AutomationProperties::GetName(o));
+        if (name.rfind(L"Volume", 0) == 0 && (name.find(L'%') != std::wstring::npos || name.find(L"nessun dispositivo") != std::wstring::npos)) return true;
+        o = wux::Media::VisualTreeHelper::GetParent(o);
+    }
+    return false;
+}
+
+// Looked at a moment later, when the taskbar has filled in the tooltip; the program stays in memory (see TapFactory).
+static void GrowVolume(const wux::DependencyObject& o) {
+    auto el = o.try_as<wux::FrameworkElement>();
+    if (!el) return;
+    el.Dispatcher().RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Low, [weak = winrt::make_weak(el)] {
+        try {
+            auto image = weak.get();
+            if (!g_live || !image || !IsOurVolume(image)) return;
+            Grown g{weak, image.ReadLocalValue(wux::FrameworkElement::WidthProperty()),
+                    image.ReadLocalValue(wux::FrameworkElement::HeightProperty()), image.Dispatcher()};
+            std::lock_guard<std::mutex> lock(g_appliedLock);
+            for (auto& x : g_grown)
+                if (x.image.get() == image) return;
+            image.Width(kVolumeSize);
+            image.Height(kVolumeSize);
+            std::erase_if(g_grown, [](const Grown& x) { return !x.image.get(); });
+            g_grown.push_back(std::move(g));
+        } catch (...) {
+        }
+    });
+}
+
+static void ShrinkVolume() {
+    std::vector<Grown> list;
+    {
+        std::lock_guard<std::mutex> lock(g_appliedLock);
+        list.swap(g_grown);
+    }
+    for (auto& g : list) {
+        std::shared_ptr<void> done(CreateEventW(nullptr, TRUE, FALSE, nullptr), CloseHandle);
+        try {
+            g.dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [g, done] {
+                try {
+                    if (auto image = g.image.get()) {
+                        auto back = [&](wux::DependencyProperty const& dp, wf::IInspectable const& v) {
+                            if (v == wux::DependencyProperty::UnsetValue()) image.ClearValue(dp); else image.SetValue(dp, v);
+                        };
+                        back(wux::FrameworkElement::WidthProperty(), g.width);
+                        back(wux::FrameworkElement::HeightProperty(), g.height);
+                    }
+                } catch (...) {
+                }
+                SetEvent(done.get());
+            });
+            WaitForSingleObject(done.get(), 5000);
+        } catch (...) {
+        }
+    }
+}
+
 // ---- Start button -> OGD Start ----------------------------------------------------------------------
 // OGD Start waits on a named event and shows itself when it is set. The left click on the Start button is
 // taken before the button sees it (handlers on its inner panel run first, and a handled press never reaches
@@ -900,6 +974,19 @@ static bool IsStartPanel(InstanceHandle handle, const Node& n) {
     return false;
 }
 
+// The picture of a notification icon (the ones of Windows itself are characters of a font, not pictures).
+static bool IsTrayImage(const Node& n) {
+    if (!TypeMatches(L"Image", n.type)) return false;
+    InstanceHandle h = n.parent;
+    for (int depth = 0; depth < 4 && h; depth++) {
+        auto it = g_tree.find(h);
+        if (it == g_tree.end()) return false;
+        if (TypeMatches(L"ImageIconContent", it->second.type)) return true;
+        h = it->second.parent;
+    }
+    return false;
+}
+
 // Puts back every value and element of ours (the click on the Start button is not part of the look: it stays).
 static void RestoreLook() {
     RemoveAdded();
@@ -943,6 +1030,7 @@ static void RestoreLook() {
 static void RestoreAll() {
     UnhookClassicStarts();
     UnhookStartButtons();
+    ShrinkVolume();
     RestoreLook();
 }
 
@@ -1186,7 +1274,7 @@ static const HostApi* g_host;
 static void Process(InstanceHandle handle, const Node& n) {
     std::vector<const Rule*> hits;
     std::vector<const Insert*> inserts;
-    bool startPanel = false, known = false;
+    bool startPanel = false, known = false, tray = false;
     std::shared_ptr<const RuleSet> set;   // keeps hits and inserts valid
     {
         std::lock_guard<std::mutex> lock(g_treeLock);
@@ -1195,9 +1283,10 @@ static void Process(InstanceHandle handle, const Node& n) {
         for (auto& chain : g_allChains)
             if (ChainMatches(chain, handle)) { known = true; break; }
         startPanel = IsStartPanel(handle, n);
+        tray = IsTrayImage(n);
     }
     auto diag = g_diag;
-    if ((hits.empty() && inserts.empty() && !startPanel && !known) || !diag) return;
+    if ((hits.empty() && inserts.empty() && !startPanel && !known && !tray) || !diag) return;
     winrt::com_ptr<IInspectable> insp;
     if (FAILED(diag->GetIInspectableFromHandle(handle, insp.put()))) return;
     auto o = insp.try_as<wux::DependencyObject>();
@@ -1209,6 +1298,7 @@ static void Process(InstanceHandle handle, const Node& n) {
     for (auto* r : hits) ApplySetters(o, *r);
     for (auto* ins : inserts) InsertNextTo(o, *ins);
     if (startPanel) HookStartButton(o);
+    if (tray) GrowVolume(o);
 }
 
 static void __cdecl OnTreeChange(InstanceHandle parent, InstanceHandle handle, PCWSTR type, PCWSTR name, int removed) {

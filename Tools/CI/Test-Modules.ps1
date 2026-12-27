@@ -183,6 +183,37 @@ Check 'Icone: Sistema (Pannello) applicata' ([string](Reg $sysPanel '(default)')
 Check 'Icone: Documenti resta moderna (nessuna versione light)' ([string](Reg $docs '(default)') -like '*\Icons\Documenti.ico*') "($(Reg $docs '(default)'))"
 Check "Icone: tipo file .txt ($txtProg)" ([string](Reg $txtIcon '(default)') -like '*File-di-testo.ico*') "($(Reg $txtIcon '(default)'))"
 Check 'Icone: tipi di file non scritti sotto CLSID' (-not (Test-Path ('HKCU:\Software\Classes\CLSID\' + $txtProg)))
+# 27/12/2026: a type opened by another program (WinRAR, WinMerge...) keeps the icon of that program.
+# Four made-up types: icon of the program, no icon but command of a program, icon of Windows, and one covered by us up to 2.0.1.10.
+$tipi = @(
+    @{ Ext = '.7z'; Prog = 'OgdProva.Archivio'; Icon = 'C:\Program Files\OgdProva\Prova.exe,0'; Cmd = '"C:\Program Files\OgdProva\Prova.exe" "%1"'; Ours = $false }
+    @{ Ext = '.conf'; Prog = 'OgdProva.Comando'; Icon = ''; Cmd = '"C:\Program Files\OgdProva\Prova.exe" "%1"'; Ours = $false }
+    @{ Ext = '.toml'; Prog = 'OgdProva.Windows'; Icon = '%SystemRoot%\system32\imageres.dll,-102'; Cmd = '%SystemRoot%\system32\NOTEPAD.EXE %1'; Ours = $true }
+)
+foreach ($t in $tipi) {
+    New-Item -Path "HKLM:\SOFTWARE\Classes\$($t.Prog)\shell\open\command" -Force -Value $t.Cmd | Out-Null
+    if ($t.Icon) { New-Item -Path "HKLM:\SOFTWARE\Classes\$($t.Prog)\DefaultIcon" -Force -Value $t.Icon | Out-Null }
+    New-Item -Path "HKCU:\Software\Classes\$($t.Ext)" -Force -Value $t.Prog | Out-Null
+    Remove-Item -LiteralPath "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\$($t.Ext)\UserChoice" -Force -ErrorAction SilentlyContinue
+}
+# What 2.0.1.10 left behind: our icon on the archive type, with the original (none) in the backup.
+$rarKey = 'HKCU:\Software\Classes\OgdProva.Archivio\DefaultIcon'
+$stFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons\original-state.json'
+function Cover-Archive {
+    New-Item -Path $rarKey -Force -Value ((Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons\Archivio.ico') + ',0') | Out-Null
+    $st = @(Get-Content -LiteralPath $stFile -Raw | ConvertFrom-Json | ForEach-Object { $_ }) + [pscustomobject]@{ Path = $rarKey; Name = '(default)'; KeyExisted = $false; Exists = $false; Value = $null; Kind = $null }
+    [IO.File]::WriteAllText($stFile, (ConvertTo-Json -InputObject $st -Depth 4), (New-Object Text.UTF8Encoding($false)))
+}
+Cover-Archive
+$p = Start-Process -FilePath $ps -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons\Guardiano\Win10Icons.ps1') + '"'), '-Action', 'Repair') -Wait -PassThru -WindowStyle Hidden
+Check 'Icone: archivio di un programma, coperto dalla 2.0.1.10: il guardiano rimette la sua icona' (($p.ExitCode -eq 0) -and -not (Reg $rarKey '(default)')) "($(Reg $rarKey '(default)'))"
+Cover-Archive
+$r = Run 'Win10Icons.ps1' @('-Action', 'Apply', '-Scope', 'User', '-SystemWide', '-Style', 'Light', '-ReportPath', (Rep 'icons-apply-programmi')); Code 'Icone Apply con tipi di altri programmi' $r
+foreach ($t in $tipi) {
+    $v = [string](Reg "HKCU:\Software\Classes\$($t.Prog)\DefaultIcon" '(default)')
+    Check "Icone: tipo $($t.Ext) ($($t.Prog)), icona nostra: $($t.Ours)" (($v -like '*\OGD\RetroShell\Icons\*') -eq $t.Ours) "($v)"
+}
+Check 'Icone: .zip di Windows resta con la nostra icona' ([string](Reg 'HKCU:\Software\Classes\CompressedFolder\DefaultIcon' '(default)') -like '*Archivio-ZIP.ico*') "($(Reg 'HKCU:\Software\Classes\CompressedFolder\DefaultIcon' '(default)'))"
 # 1.4.5.3: icon guardian - a lost icon comes back with -Action Repair (what the hourly task runs)
 Check 'Icone: guardiano installato (attivita pianificata)' ([bool](Get-ScheduledTask -TaskName 'OGD RetroShell - Guardiano icone' -ErrorAction SilentlyContinue))
 $hk = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Classes\CLSID\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}\DefaultIcon', $true); if ($hk) { $hk.DeleteValue('', $false); $hk.Close() }
