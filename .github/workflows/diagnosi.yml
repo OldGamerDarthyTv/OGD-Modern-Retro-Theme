@@ -8,8 +8,6 @@ permissions:
 jobs:
   dll:
     runs-on: windows-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 5 }
@@ -18,12 +16,6 @@ jobs:
           $s = Join-Path $env:RUNNER_TEMP 'w.exe'
           Invoke-WebRequest 'https://github.com/ramensoftware/windhawk/releases/download/v1.7.3/windhawk_setup.exe' -OutFile $s
           Start-Process $s -ArgumentList '/S' -Wait
-          ./Tools/Windhawk/Compila-Mod.ps1
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add Patch/Assets/Windhawk/ogd-completo.dll Patch/Assets/Windhawk/ogd-completo.dll.json
-          git commit -m 'Mod: DLL pronta ricompilata dal sorgente corretto'
-          git push origin HEAD:claude/blocchi-esplora-risorse
       - name: Foto della barra
         shell: pwsh
         run: |
@@ -39,7 +31,6 @@ jobs:
           }
           function Prova($nome) {
             powershell -NoProfile -ExecutionPolicy Bypass -File Patch/WindhawkTheme.ps1 -Action Install -ReportPath "$env:RUNNER_TEMP\i.json" | Out-Null
-            New-Item "$key\Settings" -Force -EA 0 | Out-Null
             Set-ItemProperty "$key\Settings" 'stile.albero' 1 -Type DWord
             Get-Process explorer -EA 0 | Stop-Process -Force; Start-Sleep 5
             if (-not (Get-Process explorer -EA 0)) { Start-Process explorer.exe }
@@ -52,5 +43,5 @@ jobs:
           }
           Prova 'dopo'
           Get-ChildItem "$env:LOCALAPPDATA\OGD\RetroShell\Stile\albero-*.txt" | Sort-Object Length -Descending | Select-Object -First 1 | Get-Content | Select-String 'Image|NotifyIcon' | Select-Object -First 40 | ForEach-Object { Write-Host "ALBERO $_" }
-          git checkout HEAD~2 -- Patch/Assets/Windhawk
+          git checkout HEAD~3 -- Patch/Assets/Windhawk
           Prova 'prima'
