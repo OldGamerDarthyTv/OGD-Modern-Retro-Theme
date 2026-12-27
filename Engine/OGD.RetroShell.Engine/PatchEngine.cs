@@ -24,7 +24,7 @@ namespace OGD.RetroShell.Engine
         public static readonly string[] Required =
         {
             "FlatLook.ps1", "Install-FlatTheme.ps1", "Win10Icons.ps1", "Remove-RecallWidgets.ps1", "UxTheme-Compat.ps1", "Explorer-Restart.ps1",
-            "ClassicMenu.ps1", "OgdStart.ps1", "DriveBars.ps1", "WindhawkTheme.ps1", "Performance-Patch.ps1", "ExplorerPatcherProfile.ps1", "Win10Style.ps1", "Shell-Patch.ps1",
+            "ClassicMenu.ps1", "OgdStart.ps1", "OgdStart-Comune.ps1", "DriveBars.ps1", "WindhawkTheme.ps1", "Performance-Patch.ps1", "ExplorerPatcherProfile.ps1", "Win10Style.ps1", "Shell-Patch.ps1",
             "New-RestorePoint.ps1", "Measure-Responsiveness.ps1", "Compare-Measurements.ps1", "Set-PowerShellPolicy.ps1", "Remove-All.ps1",
         };
         static readonly string[] Only51 = { "New-RestorePoint.ps1", "Remove-RecallWidgets.ps1" };   // Appx / restore cmdlets: 5.1 only
@@ -58,6 +58,13 @@ namespace OGD.RetroShell.Engine
                 Directory.CreateDirectory(r);
                 return r;
             }
+        }
+        /// <summary>The space bars are on: a choice of the one OGD-Start.exe, or the separate copy of the versions up to 2.0.1.10.</summary>
+        static bool DriveBarsOn()
+        {
+            if (Directory.Exists(Path.Combine(OgdData, "DriveBars", "bin"))) return true;
+            try { using var k = Registry.CurrentUser.OpenSubKey(@"Software\OGD\RetroShell\Start"); return k?.GetValue("DriveBars") is int v && v == 1; }
+            catch { return false; }
         }
         static string OgdData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OGD", "RetroShell");
         static string WindhawkBackup => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "OGD", "RetroShell", "Windhawk", "backup.json");
@@ -343,7 +350,7 @@ namespace OGD.RetroShell.Engine
             }
             // The drive bars hold the drives' icons (theirs is drawn from the original): given back first, so the new
             // icon style reaches the drives too; the bars are put on again below.
-            bool barsOn = Directory.Exists(Path.Combine(OgdData, "DriveBars", "bin")), barsOff = false;
+            bool barsOn = DriveBarsOn(), barsOff = false;
             if (O("icons") && barsOn) barsOff = Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0;
             if (O("icons"))
             {
@@ -500,8 +507,9 @@ namespace OGD.RetroShell.Engine
             if (Run("Win10Icons.ps1", "-Action", "Rollback", "-ReportPath", RP("icons-rollback.json")).Code == 0) Log("IconsRemoved");
             UndoAeroLiteLegacy();
             Run("ClassicMenu.ps1", "-Action", "Rollback", "-ReportPath", RP("menu-rollback.json"));
+            // Bars first: OGD-Start.exe does both, and goes away with the last of the two.
+            if ((DriveBarsOn() || Directory.Exists(Path.Combine(OgdData, "DriveBars"))) && Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0) Log("DriveBarsRemoved");
             if (Directory.Exists(Path.Combine(OgdData, "Start", "bin")) && Run("OgdStart.ps1", "-Action", "Rollback", "-ReportPath", RP("start-rollback.json")).Code == 0) Log("StartRemoved");
-            if (Directory.Exists(Path.Combine(OgdData, "DriveBars")) && Run("DriveBars.ps1", "-Action", "Rollback", "-ReportPath", RP("drivebars-rollback.json")).Code == 0) Log("DriveBarsRemoved");
             if (File.Exists(WindhawkBackup) && Run("WindhawkTheme.ps1", "-Action", "Rollback", "-ReportPath", RP("windhawk-rollback.json")).Code == 0) Log("WindhawkRemoved");
             if (File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "OGD", "RetroShell", "RecallWidgets", "original-state.json")))
                 Log(Run("Remove-RecallWidgets.ps1", "-Action", "Rollback", "-ReportPath", RP("recallwidgets-rollback.json")).Code == 0 ? "AIRemoved" : "AIPartial");

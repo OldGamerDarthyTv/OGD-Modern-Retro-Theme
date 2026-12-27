@@ -53,5 +53,46 @@ Check 'Rollback: avvio automatico tolto' (-not $run)
 Check 'Rollback: collegamenti tolti' (-not (Test-Path $lnk))
 Check 'Rollback: voce su Questo PC tolta' (-not (Test-Path $pcVerb))
 
+# 5. One OGD-Start.exe for everything (27/12/2026): menu, drive bars and the two windows in one process. Here it really runs.
+$feat = 'HKCU:\Software\OGD\RetroShell\Start'; $runK = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$exeIn = Join-Path $bin 'OGD-Start.exe'; $bars = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\DriveBars'
+function Mod([string]$script, [string]$action) {
+    $f = Join-Path $out 'uno.json'
+    & $ps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $patch $script) -Action $action -ReportPath $f | Write-Host
+    $r = Get-Content $f -Raw | ConvertFrom-Json; Check "$script ${action}: nessun errore" ($LASTEXITCODE -eq 0 -and -not $r.Error) ([string]$r.Error); $r
+}
+function Procs { @(Get-CimInstance Win32_Process -Filter "Name='OGD-Start.exe'") }
+function One([string]$when) { Start-Sleep 2; $p = Procs; Check "${when}: un solo OGD-Start.exe" ($p.Count -eq 1 -and $p[0].ExecutablePath -eq $exeIn) "($($p.Count): $(($p | ForEach-Object CommandLine) -join ' | '))" }
+function Ev([string]$n) { $h = $null; $ok = [Threading.EventWaitHandle]::TryOpenExisting("Local\OGD.RetroShell.Start.$n", [ref]$h); if ($ok) { $h.Dispose() }; $ok }
+function Drawn { for ($i = 0; $i -lt 30 -and -not (Test-Path (Join-Path $bars 'stato.json')); $i++) { Start-Sleep 1 }; Test-Path (Join-Path $bars 'stato.json') }
+Add-Type 'using System; using System.Text; using System.Runtime.InteropServices; public static class W { delegate bool P(IntPtr h, IntPtr l); [DllImport("user32.dll")] static extern bool EnumWindows(P p, IntPtr l); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); public static int Count(uint pid) { int n = 0; EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) n++; return true; }, IntPtr.Zero); return n; } }'
+
+# A PC of the versions before: second copy in DriveBars\bin with its own Run entry.
+$null = Mod 'OgdStart.ps1' 'Install'
+New-Item -ItemType Directory -Path (Join-Path $bars 'bin') -Force | Out-Null
+Copy-Item (Join-Path $patch 'Start\*') (Join-Path $bars 'bin') -Recurse -Force
+Set-ItemProperty $runK -Name 'OGD RetroShell - Barre dischi' -Value ('"' + (Join-Path $bars 'bin\OGD-Start.exe') + '" --barre-dischi')
+$r = Mod 'DriveBars.ps1' 'Inspect'; Check 'Vecchia seconda copia: riconosciuta' ($r.Installed -eq $true)
+$null = Mod 'OgdStart.ps1' 'Install'
+Check 'Aggiornamento: seconda copia tolta' (-not (Test-Path (Join-Path $bars 'bin')))
+Check 'Aggiornamento: un solo avvio automatico' (-not (Get-ItemProperty $runK -Name 'OGD RetroShell - Barre dischi' -ErrorAction SilentlyContinue))
+Check 'Aggiornamento: barre ancora accese' ((Get-ItemProperty $feat).DriveBars -eq 1)
+One 'Dopo l aggiornamento'; Check 'Aggiornamento: barre disegnate' (Drawn)
+
+$null = Mod 'DriveBars.ps1' 'Install'; One 'Menu e barre'; Check 'Menu e barre: barre disegnate' (Drawn); Check 'Menu e barre: menu attivo' (Ev 'Show')
+$id = (Procs)[0].ProcessId; $w0 = [W]::Count($id)
+foreach ($a in '--impostazioni', '--proprieta') { $p = Start-Process $exeIn -ArgumentList $a -PassThru; Check "${a}: passa la richiesta e si chiude" ($p.WaitForExit(15000)); Start-Sleep 3 }
+One 'Con le due finestre aperte'; Check 'Le due finestre sono del programma residente' ((Procs)[0].ProcessId -eq $id -and [W]::Count($id) -eq $w0 + 2) "(finestre: $w0 -> $([W]::Count($id)))"
+$null = Mod 'DriveBars.ps1' 'Rollback'; One 'Barre tolte'; Check 'Barre tolte: il menu resta, stesso processo' ((Ev 'Show') -and (Procs)[0].ProcessId -eq $id)
+Check 'Barre tolte: icone originali rimesse' (-not (Test-Path (Join-Path $bars 'stato.json')))
+$null = Mod 'DriveBars.ps1' 'Install'; $null = Mod 'OgdStart.ps1' 'Rollback'; One 'Menu tolto'
+Check 'Menu tolto: le barre restano' (Drawn); Check 'Menu tolto: il clic su Start resta a Windows' (-not (Ev 'Show'))
+$r = Mod 'OgdStart.ps1' 'Inspect'; Check 'Menu tolto: Inspect lo dice' ($r.Installed -eq $false)
+$null = Mod 'DriveBars.ps1' 'Rollback'; Start-Sleep 2
+Check 'Tolto tutto: nessun processo' ((Procs).Count -eq 0); Check 'Tolto tutto: programma tolto' (-not (Test-Path $bin))
+$null = Mod 'DriveBars.ps1' 'Install'; One 'Solo barre'; Check 'Solo barre: niente menu' (-not (Ev 'Show'))
+$null = Mod 'DriveBars.ps1' 'Rollback'; Check 'Solo barre tolte: programma tolto' (-not (Test-Path $bin))
+$log = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Start\ogd-start.log'; if (Test-Path $log) { Get-Content $log -Tail 80 | Write-Host }
+
 Write-Host ("errori: {0}" -f $fails)
 if ($fails) { exit 1 }

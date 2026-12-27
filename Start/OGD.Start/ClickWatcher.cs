@@ -70,10 +70,15 @@ namespace OGD.Start
 
         static void Pressed(POINT p)
         {
-            GetWindowThreadProcessId(WindowFromPoint(p), out uint pid);
+            var h = WindowFromPoint(p);
+            GetWindowThreadProcessId(h, out uint pid);
             lastPid = pid;
-            Pressed(pid == ownPid);   // the menu itself and its pop-up menus
+            Pressed(pid == ownPid && !IsPanel(h));   // the menu itself and its pop-up menus
         }
+
+        /// <summary>"Impostazioni OGD" and "Proprieta del computer" are windows of this process too, but not part of the menu.</summary>
+        internal static bool IsPanel(IntPtr h) =>
+            System.Windows.Interop.HwndSource.FromHwnd(h)?.RootVisual is SettingsWindow or ComputerWindow;
 
         internal static void Pressed(bool inside)
         {

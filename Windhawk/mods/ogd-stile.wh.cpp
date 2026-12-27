@@ -577,10 +577,36 @@ struct Applied {
 };
 
 static std::mutex g_appliedLock;
+// False once the mod is stopping: a job that a busy taskbar runs late must not style anything, nor call Windhawk.
+static std::atomic<bool> g_live{false};
 static int g_appliedCount;
 static std::vector<Applied> g_applied;
 
+// Menus, tooltips and closed taskbar buttons are gone for good: their values are dropped, or the list grows for as long as
+// explorer.exe runs. The dropped ones are destroyed after the lock is released. Called when the list has doubled.
+static size_t g_appliedSweep = 512;   // under g_appliedLock
+static void SweepApplied() {
+    std::vector<Applied> gone;
+    std::vector<wux::DependencyObject> held;   // if ours is the last reference, the element must not die inside the lock
+    std::lock_guard<std::mutex> lock(g_appliedLock);
+    if (g_applied.size() < g_appliedSweep) return;
+    auto alive = std::stable_partition(g_applied.begin(), g_applied.end(), [&held](const Applied& a) {
+        try {
+            if (!a.dispatcher || !a.dispatcher.HasThreadAccess()) return true;   // of another thread: its own turn
+            auto o = a.element.get();
+            if (!o) return false;
+            held.push_back(std::move(o));
+        } catch (...) {
+        }
+        return true;
+    });
+    gone.assign(std::make_move_iterator(alive), std::make_move_iterator(g_applied.end()));
+    g_applied.erase(alive, g_applied.end());
+    g_appliedSweep = std::max<size_t>(512, g_applied.size() * 2);
+}
+
 static void ApplySetters(const wux::DependencyObject& o, const Rule& r) {
+    SweepApplied();
     for (auto& s : r.setters) {
         Kind k;
         wux::DependencyProperty dp{nullptr};
@@ -723,6 +749,16 @@ static bool OgdStartOpen() {
     return ctx.open;
 }
 
+// Runs our code inside a XAML event: no error may get out of it. No Wh_Log here: a handler can still be called for a
+// moment after the mod has stopped.
+template <class F>
+static void NoThrow(F&& f) noexcept {
+    try {
+        f();
+    } catch (...) {
+    }
+}
+
 static void HookStartButton(const wux::DependencyObject& o) {
     auto el = o.try_as<wux::UIElement>();
     if (!el) return;
@@ -734,16 +770,18 @@ static void HookStartButton(const wux::DependencyObject& o) {
     StartHook h;
     h.element = winrt::make_weak(el);
     h.dispatcher = el.Dispatcher();
-    h.pressed = el.PointerPressed([](wf::IInspectable const& sender, wux::Input::PointerRoutedEventArgs const& e) {
+    // 27/12/2026: an error that leaves one of these handlers reaches XAML, which closes explorer.exe on purpose
+    // (0xc000027b in Windows.UI.Xaml.dll). NoThrow stops it here: at worst that click stays with Windows.
+    h.pressed = el.PointerPressed([](wf::IInspectable const& sender, wux::Input::PointerRoutedEventArgs const& e) { NoThrow([&] {
         if (!g_startOgd || !OgdStartRunning()) return;
         auto ui = sender.try_as<wux::UIElement>();
         g_takeClick = false;
         if (!ui || !e.GetCurrentPoint(ui).Properties().IsLeftButtonPressed() || !WantOgdStart()) return;
-        g_takeClick = true;
         g_ogdStartWasOpen = OgdStartOpen();
         e.Handled(true);
-    });
-    h.released = el.PointerReleased([](wf::IInspectable const& sender, wux::Input::PointerRoutedEventArgs const& e) {
+        g_takeClick = true;   // last: only a press that Windows did not get
+    }); });
+    h.released = el.PointerReleased([](wf::IInspectable const& sender, wux::Input::PointerRoutedEventArgs const& e) { NoThrow([&] {
         if (!g_startOgd || !g_takeClick || !OgdStartRunning()) return;
         g_takeClick = false;
         auto ui = sender.try_as<wux::UIElement>();
@@ -756,7 +794,7 @@ static void HookStartButton(const wux::DependencyObject& o) {
             SetEvent(ev);
             CloseHandle(ev);
         }
-    });
+    }); });
     std::lock_guard<std::mutex> lock(g_appliedLock);
     g_startHooks.push_back(std::move(h));
     g_appliedCount++;
@@ -770,9 +808,11 @@ static void UnhookStartButtons() {
     }
     for (auto& h : list) {
         if (!h.dispatcher) continue;
-        HANDLE done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        // The job owns its data, as in RestoreLook: if the taskbar is busy and we stop waiting, it still runs later
+        // (27/12/2026: it used a list and an event already gone).
+        std::shared_ptr<void> done(CreateEventW(nullptr, TRUE, FALSE, nullptr), CloseHandle);
         try {
-            h.dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [&h, done] {
+            h.dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [h, done] {
                 try {
                     if (auto el = h.element.get()) {
                         el.PointerPressed(h.pressed);
@@ -780,12 +820,11 @@ static void UnhookStartButtons() {
                     }
                 } catch (...) {
                 }
-                SetEvent(done);
+                SetEvent(done.get());
             });
-            WaitForSingleObject(done, 5000);
+            if (WaitForSingleObject(done.get(), 5000) != WAIT_OBJECT_0) Wh_Log(L"pulsante Start: thread dell'interfaccia occupato");
         } catch (...) {
         }
-        CloseHandle(done);
     }
 }
 
@@ -950,6 +989,7 @@ static void OnThemeChanged() {
         try {
             dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [batch, set, done] {
                 for (auto& [handle, known] : *batch) {
+                    if (!g_live) break;
                     try {
                         auto o = known.element.get();
                         if (!o) continue;
@@ -1222,6 +1262,7 @@ static bool TakeOver(const HostApi* host) {
         try {
             dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [batch, done] {
                 for (auto& it : *batch) {
+                    if (!g_live) break;
                     try {
                         Process(it.handle, it.node);
                     } catch (...) {
@@ -1440,6 +1481,7 @@ static DWORD WINAPI ConnectThread(LPVOID) {
 
 BOOL Wh_ModInit() {
     g_appliedCount = 0;
+    g_live = true;
     LoadSettings();
     g_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_thread = g_stop ? CreateThread(nullptr, 0, ConnectThread, nullptr, 0, nullptr) : nullptr;
@@ -1448,6 +1490,7 @@ BOOL Wh_ModInit() {
 }
 
 void Wh_ModUninit() {
+    g_live = false;
     StopThemeWatch();
     if (g_stop) SetEvent(g_stop);
     if (g_thread) {

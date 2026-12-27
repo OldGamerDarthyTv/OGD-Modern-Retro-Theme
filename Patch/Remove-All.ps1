@@ -101,8 +101,8 @@ Write-Step "== OGD Modern Retro Theme $version - rimozione di tutte le modifiche
 [void](Invoke-Step 'Win10Icons.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'icons')))
 Undo-AeroLiteLegacy
 [void](Invoke-Step 'ClassicMenu.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'menu')))
-[void](Invoke-Step 'OgdStart.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'start')))
 [void](Invoke-Step 'DriveBars.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'drivebars')))
+[void](Invoke-Step 'OgdStart.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'start')))
 [void](Invoke-Step 'WindhawkTheme.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'windhawk')))
 if (Test-Path (Join-Path $env:ProgramData 'OGD\RetroShell\RecallWidgets\original-state.json')) { [void](Invoke-Step 'Remove-RecallWidgets.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'recallwidgets'))) }
 [void](Invoke-Step 'Performance-Patch.ps1' @('-Action', 'Rollback', '-ReportPath', (Get-ReportFile 'performance')))

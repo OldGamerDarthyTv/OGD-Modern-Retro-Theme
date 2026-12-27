@@ -2,9 +2,11 @@
 // Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-//   OGD-Start.exe                 resident Start menu (one instance; a second start just opens the menu)
+// One process for everything (27/12/2026, Luis): the Start menu, the space bars on the drives and the two windows below all
+// live in the resident instance. What it does is chosen in the registry (Features), written by OgdStart.ps1 and DriveBars.ps1.
+//   OGD-Start.exe                 resident instance (one per session; a second start just opens the menu)
 //   OGD-Start.exe --mostra        open the menu now (starts the resident instance if needed)
-//   OGD-Start.exe --impostazioni  open the "Impostazioni OGD" panel
+//   OGD-Start.exe --impostazioni  open the "Impostazioni OGD" panel (in the resident instance when there is one)
 //   OGD-Start.exe --proprieta     open "Proprietà del computer" (ComputerWindow.cs)
 //   OGD-Start.exe --exit          close the resident instance (used by the patch's Rollback)
 //   OGD-Start.exe --selftest <f>  headless check for CI: writes a JSON report to <f>
@@ -19,11 +21,26 @@ using System.Windows;
 
 namespace OGD.Start
 {
+    /// <summary>What the resident instance does: HKCU\Software\OGD\RetroShell\Start, values Menu (missing = on) and DriveBars (missing = off).</summary>
+    internal static class Features
+    {
+        const string Key = @"Software\OGD\RetroShell\Start";
+        static int Read(string name, int missing)
+        {
+            try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Key); return k?.GetValue(name) is int v ? v : missing; }
+            catch { return missing; }
+        }
+        public static bool Menu => Read("Menu", 1) != 0;
+        public static bool DriveBars => Read("DriveBars", 0) == 1;
+    }
+
     internal static class Program
     {
         const string MutexName = @"Local\OGD.RetroShell.Start";
         const string ShowEvent = @"Local\OGD.RetroShell.Start.Show";
         const string ExitEvent = @"Local\OGD.RetroShell.Start.Exit";
+        const string SettingsEvent = @"Local\OGD.RetroShell.Start.Settings";
+        const string ComputerEvent = @"Local\OGD.RetroShell.Start.Computer";
 
         [STAThread]
         static int Main(string[] args)
@@ -40,37 +57,57 @@ namespace OGD.Start
                 return 0;
             }
 
-            if (a0 == "--proprieta" || a0 == "--properties")
-            {
-                var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-                return app.Run(new ComputerWindow());
-            }
+            if (a0 == "--proprieta" || a0 == "--properties") return Panel<ComputerWindow>(ComputerEvent);
+            if (a0 == "--impostazioni" || a0 == "--settings") return Panel<SettingsWindow>(SettingsEvent);
 
-            if (a0 == "--impostazioni" || a0 == "--settings")
-            {
-                var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-                var w = new SettingsWindow();
-                return app.Run(w);
-            }
-
-            // Resident Start menu: a single instance per user session.
+            // The resident instance: one per user session.
             using var mutex = new Mutex(true, MutexName, out bool first);
-            if (!first)
-            {
-                if (EventWaitHandle.TryOpenExisting(ShowEvent, out var ev)) { ev.Set(); ev.Dispose(); }
-                return 0;
-            }
-            return RunResident(a0 == "--mostra" || a0 == "--show");
+            if (!first) { Signal(ShowEvent); return 0; }
+            bool menu = Features.Menu, bars = Features.DriveBars;
+            if (!menu && !bars) return 0;
+            return RunResident(menu, bars, a0 == "--mostra" || a0 == "--show");
         }
 
-        static int RunResident(bool showNow)
+        static bool Signal(string name)
         {
-            Log.Write("OGD Start avviato");
+            if (!EventWaitHandle.TryOpenExisting(name, out var ev)) return false;
+            AllowSetForegroundWindow(-1);   // we were just started by a click: the resident instance may come to the front
+            ev.Set(); ev.Dispose();
+            return true;
+        }
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
+
+        /// <summary>A panel asked from outside (shortcut, right click on This PC): shown by the resident instance; here only if it is not running.</summary>
+        static int Panel<T>(string ev) where T : Window, new()
+        {
+            if (Signal(ev)) return 0;
+            return new Application { ShutdownMode = ShutdownMode.OnLastWindowClose }.Run(new T());
+        }
+
+        /// <summary>Opens a panel in this process, or brings the open one to the front.</summary>
+        internal static void OpenPanel<T>() where T : Window, new()
+        {
+            try
+            {
+                var w = Application.Current.Windows.OfType<T>().FirstOrDefault();
+                if (w == null) { w = new T(); w.Show(); }
+                else if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+                w.Activate();
+            }
+            catch (Exception ex) { Log.Write("finestra non aperta " + typeof(T).Name + ": " + ex); }
+        }
+
+        static int RunResident(bool menu, bool bars, bool showNow)
+        {
+            Log.Write($"OGD Start avviato (menu: {menu}, barre dischi: {bars})");
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             StartWindow win = null;
             KeyboardHook hook = null;
-            var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEvent);
+            // Without the menu there is no Show event: the OGD Stile mod looks for it before taking the click on Start.
+            var show = menu ? new EventWaitHandle(false, EventResetMode.AutoReset, ShowEvent) : null;
             var exit = new EventWaitHandle(false, EventResetMode.AutoReset, ExitEvent);
+            var settings = new EventWaitHandle(false, EventResetMode.AutoReset, SettingsEvent);
+            var computer = new EventWaitHandle(false, EventResetMode.AutoReset, ComputerEvent);
 
             void Toggle() => Prepare().Toggle();
             void Button() => Prepare().ToggleFromButton();
@@ -81,32 +118,38 @@ namespace OGD.Start
                 if (win == null) { win = new StartWindow(); if (AppCatalog.Apps.Count > 0) win.AppsLoaded(); }
                 return win;
             }
+            void ShowMenu() { if (win == null || !win.IsVisible) Button(); else win.Activate(); }
 
             app.Startup += (_, _) =>
             {
-                win = new StartWindow();
-                StartWindow.SkinPicked += () => { if (win != null && win.IsVisible) win.Hide(); Toggle(); };
-                AppCatalog.Refresh(() => app.Dispatcher.BeginInvoke(new Action(() => win?.AppsLoaded())));
-                hook = new KeyboardHook(app.Dispatcher, Toggle, Button);
-                if (showNow) Toggle();
-
-                // Waits for "--mostra"/second start and "--exit" without polling.
-                var waiter = new Thread(() =>
+                if (menu)
                 {
-                    var handles = new WaitHandle[] { show, exit };
+                    win = new StartWindow();
+                    StartWindow.SkinPicked += () => { if (win != null && win.IsVisible) win.Hide(); Toggle(); };
+                    AppCatalog.Refresh(() => app.Dispatcher.BeginInvoke(new Action(() => win?.AppsLoaded())));
+                    hook = new KeyboardHook(app.Dispatcher, Toggle, Button);
+                    if (showNow) Toggle();
+                    // New programs installed: refresh the list every time Windows changes the Start menu folders.
+                    WatchStartMenu(() => AppCatalog.Refresh(() => app.Dispatcher.BeginInvoke(new Action(() => win?.AppsLoaded()))));
+                }
+                // Bars taken away while running: the menu goes on; with no menu there is nothing left to do.
+                if (bars) DriveBars.Start(() => { if (!menu) app.Dispatcher.BeginInvoke(new Action(app.Shutdown)); });
+
+                // Waits for the requests of the other starts ("--mostra", "--impostazioni", "--exit"...) without polling.
+                var asks = new List<(WaitHandle ev, Action act)> { (exit, app.Shutdown), (settings, OpenPanel<SettingsWindow>), (computer, OpenPanel<ComputerWindow>) };
+                if (menu) asks.Add((show, ShowMenu));
+                var handles = asks.Select(x => x.ev).ToArray();
+                new Thread(() =>
+                {
                     while (true)
                     {
                         int i = WaitHandle.WaitAny(handles);
-                        if (i == 0) app.Dispatcher.BeginInvoke(new Action(() => { if (win == null || !win.IsVisible) Button(); else win.Activate(); }));
-                        else { app.Dispatcher.BeginInvoke(new Action(app.Shutdown)); return; }
+                        app.Dispatcher.BeginInvoke(asks[i].act);
+                        if (i == 0) return;
                     }
-                }) { IsBackground = true };
-                waiter.Start();
-
-                // New programs installed: refresh the list every time Windows changes the Start menu folders.
-                WatchStartMenu(() => AppCatalog.Refresh(() => app.Dispatcher.BeginInvoke(new Action(() => win?.AppsLoaded()))));
+                }) { IsBackground = true }.Start();
             };
-            app.Exit += (_, _) => { hook?.Dispose(); Log.Write("OGD Start chiuso"); };
+            app.Exit += (_, _) => { hook?.Dispose(); if (bars) DriveBars.Stop(); Log.Write("OGD Start chiuso"); };
             app.DispatcherUnhandledException += (_, e) => { Log.Write("errore: " + e.Exception); e.Handled = true; };
             return app.Run();
         }

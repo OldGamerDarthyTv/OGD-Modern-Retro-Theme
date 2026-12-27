@@ -1,20 +1,41 @@
 # TEMPORARY: removed before the work is handed over.
-name: Diagnosi blocchi di Esplora risorse
+name: Prove del ramo
 on:
   push:
     branches: [claude/blocchi-esplora-risorse]
 permissions:
   contents: read
 jobs:
-  prova:
-    name: ${{ matrix.prova }}
+  dll:
     runs-on: windows-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        prova: [senza-mod, primo-collegamento, collegamento-durante, avvio, uso-e-temi, errore-nel-clic, spento-con-barra-occupata]
     steps:
       - uses: actions/checkout@v4
       - shell: pwsh
-        run: ./Tools/CI/Diagnosi-Esplora.ps1 -Prova ${{ matrix.prova }}
+        run: |
+          $s = Join-Path $env:RUNNER_TEMP 'w.exe'
+          Invoke-WebRequest 'https://github.com/ramensoftware/windhawk/releases/download/v1.7.3/windhawk_setup.exe' -OutFile $s
+          Start-Process $s -ArgumentList '/S' -Wait
+          ./Tools/Windhawk/Compila-Mod.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-dll
+          path: Patch/Assets/Windhawk/ogd-completo.dll*
+  blocchi:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./Tools/CI/Test-Blocchi-Esplora.ps1
+  start:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - shell: pwsh
+        run: dotnet publish Start/OGD.Start/OGD.Start.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o Patch/Start
+      - shell: pwsh
+        run: ./Tools/CI/Test-OgdStart.ps1

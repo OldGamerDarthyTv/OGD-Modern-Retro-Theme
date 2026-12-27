@@ -20,7 +20,7 @@ namespace OGD.Start
         {
             try
             {
-                if (Target == Computer) { Process.Start(new ProcessStartInfo(Environment.ProcessPath, "--proprieta") { UseShellExecute = true }); return; }
+                if (Target == Computer) { Program.OpenPanel<ComputerWindow>(); return; }
                 if (Target.StartsWith("ms-settings:", StringComparison.OrdinalIgnoreCase) || !Target.Contains(' '))
                     Process.Start(new ProcessStartInfo(Target) { UseShellExecute = true });
                 else

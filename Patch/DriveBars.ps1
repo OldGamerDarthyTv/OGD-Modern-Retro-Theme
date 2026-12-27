@@ -3,12 +3,13 @@
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Windows shows the used-space bar only in the Tiles/Content views. OGD-Start.exe --barre-dischi draws it
-# inside every drive icon, so it is there at any icon size, measuring the real space (Start\OGD.Start\DriveBars.cs).
-#   -Action Install   copies the program to %LOCALAPPDATA%\OGD\RetroShell\DriveBars\bin (its own copy: OGD Start can
-#                     be removed without touching it), starts it with every logon (HKCU Run), starts it now
-#   -Action Rollback  closes it, puts back every original drive icon exactly, removes Run entry and program
-#   -Action Inspect   installed / running / drives with the bar
+# Windows shows the used-space bar only in the Tiles/Content views. OGD-Start.exe draws it inside every drive icon, so it
+# is there at any icon size, measuring the real space (Start\OGD.Start\DriveBars.cs).
+# 27/12/2026: the same OGD-Start.exe of the Start menu does it, no second copy and no second process.
+#   -Action Install   turns the bars on in OGD-Start.exe (installed if it is not there, without the Start menu) and restarts it
+#   -Action Rollback  turns them off and puts back every original drive icon exactly; the program goes away too if the Start
+#                     menu is not in use
+#   -Action Inspect   on / running / drives with the bar
 # No administrator rights needed: everything is in the user's profile and HKCU.
 [CmdletBinding()]
 param(
@@ -17,51 +18,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $version = '2.0.1.10 DEV'
-$root = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\DriveBars'
-$bin = Join-Path $root 'bin'
-$exe = Join-Path $bin 'OGD-Start.exe'
-$state = Join-Path $root 'stato.json'
-$src = Join-Path $PSScriptRoot 'Start'
-$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-$runName = 'OGD RetroShell - Barre dischi'
+. (Join-Path $PSScriptRoot 'OgdStart-Comune.ps1')
+$state = Join-Path $barsRoot 'stato.json'
 $report = [ordered]@{ Version = $version; Action = $Action; Messages = @() }
 function V([string]$m) { [Console]::Out.WriteLine('[Barre dischi] ' + $m); $script:report.Messages += $m }
 
-# Only our copy (OGD Start runs the same exe from another folder).
-function Get-Running {
-    $sid = (Get-Process -Id $PID).SessionId
-    @(Get-Process -Name 'OGD-Start' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $sid -and $_.Path -and $_.Path -like ($bin + '\*') })
-}
-# 2.0.1.3: as administrator only the copy in the program folder is started (the one in the profile can be written by any
-# program of the user); it works on the same data.
-function Invoke-Exe([string]$arguments) {
-    $srcExe = Join-Path $src 'OGD-Start.exe'
-    try {
-        if (Test-Path -LiteralPath $srcExe) { Start-Process -FilePath $srcExe -ArgumentList $arguments -Wait -WindowStyle Hidden }
-        elseif (Test-Path -LiteralPath $exe) { Start-AsUser $exe $arguments; Start-Sleep -Seconds 5 }
-    } catch { V ('comando non riuscito: ' + $_.Exception.Message) }
-}
-# Start with the user's normal rights even when the app runs as administrator (same method as OgdStart.ps1).
-function Start-AsUser([string]$file, [string]$arguments) {
-    $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-    if (-not $admin) { Start-Process -FilePath $file -ArgumentList $arguments; return }
-    $task = 'OGD RetroShell - Avvio Barre dischi'
-    try {
-        $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-        $act = New-ScheduledTaskAction -Execute $file -Argument $arguments
-        $pri = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-        # 2.0.1.4: without these settings Windows does not start a task on battery power, and says nothing.
-        $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
-        Register-ScheduledTask -TaskName $task -Action $act -Principal $pri -Settings $set -Force | Out-Null
-        Start-ScheduledTask -TaskName $task
-        Start-Sleep -Seconds 2
-    } finally { Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue }
-}
-# 2.0.1.4: a slow PC needs a moment; if the program is still not there the app must say so.
-function Wait-Running([int]$seconds = 10) {
-    $deadline = (Get-Date).AddSeconds($seconds)
-    while (-not (Get-Running).Count -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
-    return [bool](Get-Running).Count
+function Restore-Icons {
+    if (Invoke-SrcExe '--barre-dischi-ripristina') { return }
+    if (Test-Path -LiteralPath $exe) { Start-AsUser $exe '--barre-dischi-ripristina'; Start-Sleep -Seconds 5 }
 }
 function Get-Drives {
     if (-not (Test-Path -LiteralPath $state)) { return @() }
@@ -71,28 +35,27 @@ function Get-Drives {
 $code = 0
 switch ($Action) {
     'Inspect' {
-        $report.Installed = Test-Path -LiteralPath $exe
-        $report.Running = [bool](Get-Running).Count
-        $report.AutoStart = [bool](Get-ItemProperty -LiteralPath $runKey -Name $runName -ErrorAction SilentlyContinue)
+        $report.Installed = [bool](Test-BarsOn)
+        $running = if (Test-OldBars) { Get-AllRunning } else { Get-Running }
+        $report.Running = $report.Installed -and [bool]@($running).Count
+        $report.AutoStart = [bool](@($runName, $oldBarsRun) | Where-Object { Get-ItemProperty -LiteralPath $runKey -Name $_ -ErrorAction SilentlyContinue })
         $report.Drives = Get-Drives
         V ("installato: {0} - in esecuzione: {1} - avvio automatico: {2} - dischi: {3}" -f $report.Installed, $report.Running, $report.AutoStart, $(if ($report.Drives.Count) { $report.Drives -join ', ' } else { 'nessuno' }))
     }
     'Install' {
-        if (-not (Test-Path -LiteralPath (Join-Path $src 'OGD-Start.exe'))) {
+        if (-not (Test-Path -LiteralPath $srcExe)) {
             V 'OGD-Start.exe non trovato in Patch\Start: va prima compilato (COMPILA-TUTTO.cmd) o installato il setup.'
             $report.Error = 'PackageMissing'; break
         }
         # Original icons back first: the drive images are captured again (e.g. after an icon style change).
-        Invoke-Exe '--barre-dischi-ripristina'
-        Get-Running | Stop-Process -Force -ErrorAction SilentlyContinue
-        New-Item -ItemType Directory -Path $bin -Force | Out-Null
-        Copy-Item -Path (Join-Path $src '*') -Destination $bin -Recurse -Force
-        V ("programma copiato in {0}" -f $bin)
-        if (-not (Test-Path -LiteralPath $runKey)) { New-Item -Path $runKey -Force | Out-Null }
-        New-ItemProperty -LiteralPath $runKey -Name $runName -Value ('"' + $exe + '" --barre-dischi') -PropertyType String -Force | Out-Null
-        V 'parte da solo a ogni accesso (chiave Run dell''utente, senza UAC)'
-        try { Start-AsUser $exe '--barre-dischi' } catch { V ('avvio non riuscito: ' + $_.Exception.Message) }
-        $report.Running = Wait-Running
+        $menu = Test-MenuOn
+        Restore-Icons
+        Stop-Program
+        Remove-OldBars
+        Set-Feature 'Menu' ([int]$menu)
+        Set-Feature 'DriveBars' 1
+        Install-Program
+        $report.Running = Start-Program
         if ($report.Running) { Start-Sleep -Seconds 3; $report.Running = [bool](Get-Running).Count }   # still there after the first drawing
         if (-not $report.Running) { V 'ATTENZIONE: installato, ma il programma non e partito'; $report.Error = 'NotStarted' }
         $report.Drives = Get-Drives
@@ -100,15 +63,15 @@ switch ($Action) {
         $report.Installed = $true
     }
     'Rollback' {
-        if ((Test-Path -LiteralPath $exe) -or (Test-Path -LiteralPath $state)) { Invoke-Exe '--barre-dischi-ripristina' }
-        Get-Running | Stop-Process -Force -ErrorAction SilentlyContinue
-        Remove-ItemProperty -LiteralPath $runKey -Name $runName -ErrorAction SilentlyContinue
-        if (Test-Path -LiteralPath $bin) { Remove-Item -LiteralPath $bin -Recurse -Force -ErrorAction SilentlyContinue }
+        if ((Test-BarsOn) -or (Test-Path -LiteralPath $state)) { Restore-Icons }
+        Remove-OldBars
+        Clear-Feature 'DriveBars'   # the running program has already stopped the bars: the Start menu goes on
+        if (-not (Test-MenuOn)) { Uninstall-Program }
         # The saved original icons stay until they have been put back (stato.json is deleted only after that).
         if (Test-Path -LiteralPath $state) { V ('ATTENZIONE: icone originali non rimesse, stato conservato in ' + $state); $report.Error = 'NotRestored'; $code = 3 }
-        elseif (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
+        elseif (Test-Path -LiteralPath $barsRoot) { Remove-Item -LiteralPath $barsRoot -Recurse -Force -ErrorAction SilentlyContinue }
         if (-not $code) { V 'barre sulle icone dei dischi tolte, icone originali rimesse' }
-        $report.Installed = Test-Path -LiteralPath $exe
+        $report.Installed = [bool](Test-BarsOn)
     }
 }
 

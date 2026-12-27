@@ -311,7 +311,7 @@ namespace OGD.Start
             m.IsOpen = true;
         }
 
-        void OgdSettings() { Hide(); Run(Environment.ProcessPath, "--impostazioni"); }
+        void OgdSettings() { Hide(); Program.OpenPanel<SettingsWindow>(); }
         void Folder(string shellName) { Hide(); Run("explorer.exe", shellName); }
 
         // ------------------------------------------------------------------ OGD Start or the Windows Start menu
@@ -384,7 +384,7 @@ namespace OGD.Start
         {
             var fg = GetForegroundWindow();
             GetWindowThreadProcessId(fg, out uint pid);
-            if (++ticks <= 2 || fg == IntPtr.Zero || pid == (uint)Environment.ProcessId) { behind = fg; return; }
+            if (++ticks <= 2 || fg == IntPtr.Zero || pid == (uint)Environment.ProcessId && !ClickWatcher.IsPanel(fg)) { behind = fg; return; }
             if (behind == IntPtr.Zero) behind = fg;
             if (fg != behind) Hide();
         }

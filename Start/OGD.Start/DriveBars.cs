@@ -11,10 +11,10 @@
 // - the icon is set per user (HKCU\Software\Classes\Applications\Explorer.exe\Drives\<letter>\DefaultIcon,
 //   which wins over the others). The previous value of every drive is saved and put back exactly;
 //   keys we did not create are never deleted.
-// Nothing is injected anywhere: it is a normal process of the user that writes icons and one registry value.
-//   OGD-Start.exe --barre-dischi              resident (one per session)
-//   OGD-Start.exe --barre-dischi-stop         closes the resident instance (icons stay)
-//   OGD-Start.exe --barre-dischi-ripristina   closes it and puts back every original icon
+// Nothing is injected anywhere: a normal process of the user writes icons and one registry value.
+// 27/12/2026: no process of its own any more, it is a thread of the resident OGD-Start.exe (Program.cs).
+//   OGD-Start.exe --barre-dischi-stop         stops the bars, the rest goes on (icons stay)
+//   OGD-Start.exe --barre-dischi-ripristina   stops them and puts back every original icon
 //   OGD-Start.exe --barre-dischi-prova <dir>  draws test icons in <dir> (25/50/75/95% and the real one); no registry
 using System;
 using System.Collections.Generic;
@@ -62,7 +62,6 @@ namespace OGD.Start
         {
             switch (a0)
             {
-                case "--barre-dischi": return RunResident();
                 case "--barre-dischi-stop": Stop(); return 0;
                 case "--barre-dischi-ripristina": Stop(); return RestoreAll() ? 0 : 1;
                 case "--barre-dischi-prova": return Test(args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), "ogd-barre-dischi"));
@@ -70,10 +69,25 @@ namespace OGD.Start
             return 2;
         }
 
-        static int RunResident()
+        /// <summary>Starts the bars on their own thread (single-threaded: shell icons and WPF drawings need it).</summary>
+        public static void Start(Action ended)
         {
-            using var mutex = new Mutex(true, MutexName, out bool first);
-            if (!first) return 0;
+            var t = new Thread(() =>
+            {
+                try { Run(); }
+                catch (Exception ex) { Log.Write("barre dischi fermate: " + ex); }
+                ended();
+            }) { IsBackground = true, Name = "Barre dischi" };
+            t.SetApartmentState(ApartmentState.STA);
+            t.Start();
+        }
+
+        static void Run()
+        {
+            using var mutex = new Mutex(false, MutexName);
+            // Someone else has them (the separate program of the versions before, about to be closed): wait a little.
+            try { if (!mutex.WaitOne(TimeSpan.FromSeconds(15))) { Log.Write("barre dischi: gia attive in un altro programma"); return; } }
+            catch (AbandonedMutexException) { }
             using var stop = new EventWaitHandle(false, EventResetMode.AutoReset, StopEvent);
             Log.Write("Barre dischi avviate");
             var state = Load();
@@ -84,10 +98,10 @@ namespace OGD.Start
             } while (!stop.WaitOne(TimeSpan.FromSeconds(60)));
             Log.Write("Barre dischi chiuse");
             mutex.ReleaseMutex();
-            return 0;
         }
 
-        static void Stop()
+        /// <summary>Stops the bars, in this process or in another one, and waits until the last drawing is saved.</summary>
+        public static void Stop()
         {
             if (EventWaitHandle.TryOpenExisting(StopEvent, out var ev)) { ev.Set(); ev.Dispose(); }
             // Wait until the resident instance has released its mutex (at most 10 s).

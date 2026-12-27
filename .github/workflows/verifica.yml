@@ -23,6 +23,16 @@ jobs:
         shell: pwsh
         run: ./Tools/CI/Test-Windhawk.ps1 -Tag ${{ matrix.tag }}
 
+  blocchi:
+    name: Esplora risorse non cade (clic su Start, mod spento con la barra occupata)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prova dei blocchi
+        shell: pwsh
+        run: ./Tools/CI/Test-Blocchi-Esplora.ps1
+
   script:
     name: Sintassi e analisi degli script
     runs-on: windows-latest

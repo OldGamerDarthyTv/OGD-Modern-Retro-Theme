@@ -96,7 +96,9 @@ namespace OGD.Start
     {
         readonly Theme th;
 
-        public ComputerWindow(Theme theme = null)
+        public ComputerWindow() : this(null) { }
+
+        internal ComputerWindow(Theme theme)
         {
             th = theme ?? Theme.Current();
             Title = L.T("Proprietà del computer", "Computer properties");
