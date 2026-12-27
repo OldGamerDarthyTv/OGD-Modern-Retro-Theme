@@ -2483,26 +2483,46 @@ static bool IsOurVolume(const wux::DependencyObject& image) {
     return false;
 }
 
-// Looked at a moment later, when the taskbar has filled in the tooltip; the program stays in memory (see TapFactory).
-static void GrowVolume(const wux::DependencyObject& o) {
-    auto el = o.try_as<wux::FrameworkElement>();
-    if (!el) return;
+static void DumpSizes(const wux::DependencyObject& o);
+
+static void GrowIfOurs(const wux::FrameworkElement& image) {
+    if (!g_live || !image || !IsOurVolume(image)) return;
+    Grown g{winrt::make_weak(image), image.ReadLocalValue(wux::FrameworkElement::WidthProperty()),
+            image.ReadLocalValue(wux::FrameworkElement::HeightProperty()), image.Dispatcher()};
+    {
+        std::lock_guard<std::mutex> lock(g_appliedLock);
+        for (auto& x : g_grown)
+            if (x.image.get() == image) return;
+        std::erase_if(g_grown, [](const Grown& x) { return !x.image.get(); });
+        g_grown.push_back(std::move(g));
+    }
+    image.Width(kVolumeSize);
+    image.Height(kVolumeSize);
+    DumpSizes(image);
+}
+
+// Looked at a moment later, when the taskbar has filled in the tooltip.
+static void GrowSoon(const wux::FrameworkElement& el) {
     el.Dispatcher().RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Low, [weak = winrt::make_weak(el)] {
         try {
-            auto image = weak.get();
-            if (!g_live || !image || !IsOurVolume(image)) return;
-            Grown g{weak, image.ReadLocalValue(wux::FrameworkElement::WidthProperty()),
-                    image.ReadLocalValue(wux::FrameworkElement::HeightProperty()), image.Dispatcher()};
-            std::lock_guard<std::mutex> lock(g_appliedLock);
-            for (auto& x : g_grown)
-                if (x.image.get() == image) return;
-            image.Width(kVolumeSize);
-            image.Height(kVolumeSize);
-            std::erase_if(g_grown, [](const Grown& x) { return !x.image.get(); });
-            g_grown.push_back(std::move(g));
+            GrowIfOurs(weak.get());
         } catch (...) {
         }
     });
+}
+
+// The taskbar builds the inside of an icon apart and hangs it in its place later: the picture is looked at now and again
+// when it is loaded. The handler does nothing once the mod is stopped (the DLL stays in memory, see TapFactory).
+static void GrowVolume(const wux::DependencyObject& o) {
+    auto el = o.try_as<wux::FrameworkElement>();
+    if (!el) return;
+    el.Loaded([](wf::IInspectable const& sender, wux::RoutedEventArgs const&) {
+        try {
+            if (auto image = sender.try_as<wux::FrameworkElement>(); image && g_live) GrowSoon(image);
+        } catch (...) {
+        }
+    });
+    GrowSoon(el);
 }
 
 static void ShrinkVolume() {
@@ -2742,17 +2762,18 @@ static bool IsStartPanel(InstanceHandle handle, const Node& n) {
     return false;
 }
 
-// The picture of a notification icon (the ones of Windows itself are characters of a font, not pictures).
+// The picture of a notification icon (the ones of Windows itself are characters of a font, not pictures), or a picture
+// not hung in the taskbar yet, which may become one.
 static bool IsTrayImage(const Node& n) {
     if (!TypeMatches(L"Image", n.type)) return false;
     InstanceHandle h = n.parent;
     for (int depth = 0; depth < 4 && h; depth++) {
         auto it = g_tree.find(h);
-        if (it == g_tree.end()) return false;
+        if (it == g_tree.end()) return true;
         if (TypeMatches(L"ImageIconContent", it->second.type)) return true;
         h = it->second.parent;
     }
-    return false;
+    return !h;
 }
 
 // Puts back every value and element of ours (the click on the Start button is not part of the look: it stays).
@@ -2922,6 +2943,22 @@ static void DumpLine(InstanceHandle handle, const Node& n) {
     line += L"\r\n";
     DumpWrite(line);
     (void)handle;
+}
+
+// Sizes from an element up, for the diagnosis file.
+static void DumpSizes(const wux::DependencyObject& o) {
+    if (!g_dumpTree) return;
+    if (auto el = o.try_as<wux::FrameworkElement>()) el.UpdateLayout();
+    std::lock_guard<std::mutex> lock(g_treeLock);
+    if (!OpenDump()) return;
+    auto x = o;
+    for (int i = 0; x && i < 10; i++, x = wux::Media::VisualTreeHelper::GetParent(x)) {
+        auto el = x.try_as<wux::FrameworkElement>();
+        if (!el) continue;
+        WCHAR size[64];
+        swprintf(size, 64, L": %d x %d\r\n", (int)el.ActualWidth(), (int)el.ActualHeight());
+        DumpWrite(L"# misura " + std::wstring(winrt::get_class_name(x)) + size);
+    }
 }
 
 // ---------------- XAML diagnostics ----------------
