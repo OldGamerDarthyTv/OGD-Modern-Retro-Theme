@@ -75,7 +75,25 @@ function Test-Installed {
 }
 function Get-ActiveStyle { (Get-ItemProperty -LiteralPath $managerKey -ErrorAction SilentlyContinue).DllName }
 function Get-CurrentTheme { (Get-ItemProperty -LiteralPath $themesKey -ErrorAction SilentlyContinue).CurrentTheme }
+# 2.0.1.11: as in Install-FlatTheme.ps1, the sounds of Windows stay as the user left them.
+function Get-Sounds {
+    $s = @{}
+    $k = Get-Item -LiteralPath 'HKCU:\AppEvents\Schemes' -ErrorAction SilentlyContinue
+    if (-not $k) { return $s }
+    $s[$k.PSPath] = $k.GetValue('', $null, 'DoNotExpandEnvironmentNames')
+    foreach ($e in @(Get-Item -Path 'HKCU:\AppEvents\Schemes\Apps\*\*\.Current' -ErrorAction SilentlyContinue)) { $s[$e.PSPath] = $e.GetValue('', $null, 'DoNotExpandEnvironmentNames') }
+    return $s
+}
+function Restore-Sounds($before) {
+    $now = Get-Sounds; $n = 0
+    foreach ($p in @($before.Keys)) {
+        if ([string]$now[$p] -ceq [string]$before[$p]) { continue }
+        try { Set-Item -LiteralPath $p -Value ([string]$before[$p]); $n++ } catch { V ('suono non rimesso: ' + $_.Exception.Message) }
+    }
+    if ($n) { V "suoni di Windows rimessi come li avevi: $n valori" } else { V 'suoni di Windows: non toccati' }
+}
 function Invoke-Theme([string]$file, [string]$expectStyle) {
+    $sounds = Get-Sounds
     V ("applico il tema: {0}" -f $file)
     Start-Process -FilePath $file
     $t0 = Get-Date; $ok = $false
@@ -86,6 +104,7 @@ function Invoke-Theme([string]$file, [string]$expectStyle) {
     }
     Start-Sleep -Seconds 2
     Get-Process -Name SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Restore-Sounds $sounds
     V ("stile attivo ora: {0} (atteso: {1}) -> {2}" -f (Get-ActiveStyle), $(if ($expectStyle) { $expectStyle } else { 'qualsiasi' }), $(if ($ok) { 'OK' } else { 'NON confermato' }))
     return $ok
 }

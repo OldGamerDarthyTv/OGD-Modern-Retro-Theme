@@ -50,7 +50,7 @@ $machineDir = Join-Path $env:ProgramData 'OGD\RetroShell\Icons'
 $userState = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons\original-state.json'
 # 1.4.5.3: icon guardian. Store apps (Notepad, Photos, Media Player, PowerShell...) rewrite their registration when
 # they update and drop our icon; a new default app has no icon either. A hidden per-user scheduled task (no UAC)
-# runs "-Action Repair" at sign-in and every hour (2.0.1.11: with "PC lento" only at sign-in): it puts back only what Windows removed, and logs it.
+# runs "-Action Repair" at sign-in and every hour (2.0.1.11: with "PC legacy" only at sign-in): it puts back only what Windows removed, and logs it.
 $guardDir = Join-Path $userDir 'Guardiano'
 $guardConfig = Join-Path $userDir 'guardiano.json'
 $guardLog = Join-Path $userDir 'riparazioni.log'
@@ -592,7 +592,7 @@ function Register-Guardian {
     $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
     $pri = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
     Register-ScheduledTask -TaskName $guardTask -Action $act -Trigger $when -Settings $set -Principal $pri -Description 'OGD RetroShell: rimette le icone che Windows toglie (aggiornamenti delle app dello Store, nuove app predefinite). Si toglie con "Rimuovi tutto".' -Force | Out-Null
-    V ("guardiano delle icone attivo: attivita pianificata '{0}' ({1}, nascosta, senza UAC); registro: {2}" -f $guardTask, $(if ($guardEvery) { "all'accesso e ogni $guardEvery minuti" } else { "solo all'accesso, PC lento" }), $guardLog)
+    V ("guardiano delle icone attivo: attivita pianificata '{0}' ({1}, nascosta, senza UAC); registro: {2}" -f $guardTask, $(if ($guardEvery) { "all'accesso e ogni $guardEvery minuti" } else { "solo all'accesso, PC legacy" }), $guardLog)
     [IO.File]::WriteAllText($guardConfig, ([ordered]@{ Version = $version; Style = $Style; SystemWide = [bool]$SystemWide; IncludeOgdBranded = [bool]$IncludeOgdBranded; Every = $guardEvery; SavedUtc = [DateTime]::UtcNow.ToString('o') } | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
 }
 function Install-Guardian {
@@ -643,7 +643,7 @@ function Invoke-Repair {
     $fromPackage = (Resolve-Path -LiteralPath $PSScriptRoot).Path -ne (Resolve-Path -LiteralPath $guardDir -ErrorAction SilentlyContinue).Path
     if ($fromPackage -and (Test-Path -LiteralPath $guardDir)) {
         $package = Get-PackageStamp
-        # 2.0.1.11: an older version (every 15 minutes) or another choice of "PC lento".
+        # 2.0.1.11: an older version (every 15 minutes) or another choice of "PC legacy".
         if ([string]$cfg.Every -ne [string]$guardEvery) { try { Register-Guardian } catch { $allRight = $false; V ('orario del guardiano non cambiato: ' + $_.Exception.Message) } }
         try {
             Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $guardDir 'Win10Icons.ps1') -Force

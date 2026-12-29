@@ -518,9 +518,7 @@ try {
             if ($ogd) {
                 # CPU and RAM go under the desktop clock; the taskbar part stays off (its text covered the taskbar buttons).
                 # 2.0.0.0: the taskbar style comes from the OGD engine (part "stile"), not from Windows 11 Taskbar Styler.
-                # 2.0.1.11: with "PC lento" they are off: without them the desktop clock wakes up once a minute, not every 2 seconds.
-                $live = [int]((Get-ItemProperty -LiteralPath 'HKCU:\Software\OGD\RetroShell' -Name SlowPC -ErrorAction SilentlyContinue).SlowPC -ne 1)
-                Set-ModSettings $ogd ([ordered]@{ 'tema' = 'app'; 'barra.attivo' = 0; 'desktop.cpu' = $live; 'desktop.ram' = $live; 'dischi.stile' = 'quadrante'; 'dischi.colore' = 'semaforo'; 'stile.attivo' = 1; 'stile.variante' = $Variante.ToLowerInvariant() }) $null
+                Set-ModSettings $ogd ([ordered]@{ 'tema' = 'app'; 'barra.attivo' = 0; 'desktop.cpu' = 1; 'desktop.ram' = 1; 'dischi.stile' = 'quadrante'; 'dischi.colore' = 'semaforo'; 'stile.attivo' = 1; 'stile.variante' = $Variante.ToLowerInvariant() }) $null
                 if ($SpazioFinestre) { Set-ModSettings $ogd ([ordered]@{ 'spazio.attivo' = [int]$SpazioFinestre }) $null; V ('spazio del disco nelle finestre: ' + $(if ($SpazioFinestre -eq '1') { 'acceso' } else { 'spento' })) }
                 if ($MenuClassico) {
                     $menu = [ordered]@{ 'menu.menuClassico' = [int]$MenuClassico }

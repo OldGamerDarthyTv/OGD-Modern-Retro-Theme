@@ -219,7 +219,7 @@ Check 'Icone: guardiano installato (attivita pianificata)' ([bool](Get-Scheduled
 $hk = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Classes\CLSID\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}\DefaultIcon', $true); if ($hk) { $hk.DeleteValue('', $false); $hk.Close() }
 Check 'Icone: simulata la perdita dell''icona Home' (-not (Reg $homeKey '(default)'))
 $guardScript = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons\Guardiano\Win10Icons.ps1'
-# 2.0.1.11: nothing changed -> the check ends at once. Every hour; with "PC lento" only at sign-in.
+# 2.0.1.11: nothing changed -> the check ends at once. Every hour; with "PC legacy" only at sign-in.
 function Every { @((Get-ScheduledTask -TaskName 'OGD RetroShell - Guardiano icone').Triggers | ForEach-Object { $_.Repetition.Interval } | Where-Object { $_ }) -join ',' }
 function Guard([string]$file, [string]$name) {
     $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -233,14 +233,14 @@ $pkg = Join-Path $patch 'Win10Icons.ps1'
 $null = Guard $pkg 'guardia-app-1'
 Check 'Guardiano: rapido anche all apertura dell app' ((Guard $pkg 'guardia-app-2').Quick -eq $true)
 $wasHome = Reg $homeKey '(default)'
-Remove-ItemProperty -LiteralPath $homeKey -Name '(default)'
+$hk = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($homeKey.Substring(6), $true); $hk.DeleteValue(''); $hk.Close()
 $g = Guard $guardScript 'guardia-3'
 Check 'Guardiano: icona tolta, rimessa' (-not $g.Quick -and (Reg $homeKey '(default)') -eq $wasHome)
 $skin = 'HKCU:\Software\OGD\RetroShell'; if (-not (Test-Path $skin)) { New-Item $skin -Force | Out-Null }
 Set-ItemProperty $skin -Name SlowPC -Value 1 -Type DWord; $null = Guard $pkg 'guardia-lento'
-Check 'PC lento: guardiano solo all accesso' (-not (Every)) "($(Every))"
+Check 'PC legacy: guardiano solo all accesso' (-not (Every)) "($(Every))"
 Remove-ItemProperty $skin -Name SlowPC; $null = Guard $pkg 'guardia-normale'
-Check 'PC lento spento: di nuovo ogni ora' ([bool](Every)) "($(Every))"
+Check 'PC legacy spento: di nuovo ogni ora' ([bool](Every)) "($(Every))"
 Check 'Icone: copia del modulo per il guardiano' (Test-Path $guardScript)
 $p = Start-Process -FilePath $ps -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $guardScript + '"'), '-Action', 'Repair', '-ReportPath', ('"' + (Rep 'icons-repair') + '"')) -Wait -PassThru -WindowStyle Hidden
 Check 'Icone: Repair eseguito' ($p.ExitCode -eq 0) "(exit $($p.ExitCode))"

@@ -54,12 +54,12 @@ Check 'Patch: stato letto' ([bool]$ps1) "(exit $($pp.ExitCode), $($evs.Count) ev
 Check 'Patch: moduli trovati' ($ps1 -and @($ps1.missing).Count -eq 0) "($($ps1.modules))"
 Check 'Patch: tutte le sezioni dello stato' ($ps1 -and $ps1.flat -and $ps1.menu -and $ps1.perf -and $ps1.dll -and $ps1.look -and $ps1.ux -and $ps1.start) 
 Check 'Patch: righe verbose dei moduli in diretta' (@($evs | Where-Object { $_.type -eq 'v' -and $_.line -match '> FlatLook\.ps1' }).Count -gt 0)
-# 2.0.1.11: report with the PC data and the time of each step, "PC lento", "Velocizza Esplora file".
-$tf = Get-ChildItem (Split-Path $eng) -Recurse -Filter 'tempi-controllo.json' -ErrorAction SilentlyContinue; if (-not $tf) { $tf = Get-ChildItem $env:LOCALAPPDATA, $env:ProgramData, $root -Recurse -Filter 'tempi-controllo.json' -ErrorAction SilentlyContinue }
+# 2.0.1.11: report with the PC data and the time of each step, "PC legacy", "Velocizza Esplora file".
+$tf = Get-ChildItem $(if ($env:OGD_RETROSHELL_REPORTS) { $env:OGD_RETROSHELL_REPORTS } else { Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'OGD-RetroShell-reports' }) -Filter 'tempi-controllo.json' -ErrorAction SilentlyContinue
 $tj = if ($tf) { Get-Content @($tf)[0].FullName -Raw | ConvertFrom-Json }; if ($tj) { Write-Host ($tj | ConvertTo-Json -Depth 4) }
 Check 'Report: dati del PC e tempi' ($tj -and $tj.Pc.Cpu -and $tj.Pc.RamGB -gt 0 -and $tj.Pc.Windows -match '\d{5}' -and @($tj.Steps).Count -gt 3)
 Check 'Report: nessun nome utente' ($tj -and ($tj | ConvertTo-Json -Depth 4) -notmatch [regex]::Escape($env:COMPUTERNAME))
-Check 'PC lento: spento di partenza' ($ps1.slow -eq $false)
+Check 'PC legacy: spento di partenza' ($ps1.slow -eq $false)
 $vf = Join-Path $out 'velocizza.txt'
 $pp = Start-Process -FilePath $eng -ArgumentList 'explorer', '--velocizza' -RedirectStandardOutput $vf -NoNewWindow -Wait -PassThru
 Get-Content $vf | Select-Object -Last 15 | Write-Host

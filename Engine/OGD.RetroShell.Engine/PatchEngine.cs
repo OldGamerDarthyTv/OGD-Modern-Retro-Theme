@@ -189,7 +189,7 @@ namespace OGD.RetroShell.Engine
             }
             catch (Exception ex) { V("tempi non scritti: " + ex.Message); }
         }
-        // 2.0.1.11: "PC lento". One value, read by the icon guardian, the drive bars and WindhawkTheme.ps1.
+        // 2.0.1.11: "PC legacy". One value, read by the icon guardian, the drive bars and WindhawkTheme.ps1.
         const string RootKey = @"Software\OGD\RetroShell";
         static bool SlowPc()
         {
@@ -204,7 +204,7 @@ namespace OGD.RetroShell.Engine
                 if (on) k.SetValue("SlowPC", 1, RegistryValueKind.DWord); else k.DeleteValue("SlowPC", false);
                 Log(on ? "SlowOn" : "SlowOff");
             }
-            catch (Exception ex) { Fail("PC lento"); V("ERR PC lento: " + ex.Message); }
+            catch (Exception ex) { Fail("PC legacy"); V("ERR PC legacy: " + ex.Message); }
         }
         // 2.0.1.3: the modules that failed in this run: "Applica" and "Rimuovi tutto" say so at the end instead of "fatto".
         static readonly List<string> failed = new();

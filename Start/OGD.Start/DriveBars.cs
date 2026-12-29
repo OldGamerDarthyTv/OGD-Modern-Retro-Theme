@@ -100,7 +100,7 @@ namespace OGD.Start
             mutex.ReleaseMutex();
         }
 
-        /// <summary>2.0.1.11: "PC lento", chosen in the app: the space is measured every 10 minutes instead of every minute.</summary>
+        /// <summary>2.0.1.11: "PC legacy", chosen in the app: the space is measured every 10 minutes instead of every minute.</summary>
         internal static bool SlowPc()
         {
             try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\OGD\RetroShell"); return k?.GetValue("SlowPC") is int v && v == 1; }

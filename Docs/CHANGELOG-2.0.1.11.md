@@ -8,11 +8,12 @@
 - **Suoni di Windows**: se li hai spenti o cambiati, applicare il tema non li riaccende piu.
 - **Limiti di PowerShell**: l'app rilegge il valore e dice l'esito vero, invece di scrivere insieme "errore" e "ripristinati".
 
-## PC lenti
+## PC legacy (hardware lento)
 - **Guardiano delle icone**: ogni ora invece di ogni 15 minuti, e finisce subito se niente e cambiato.
 - **App piu rapida ad aprirsi**: lo stato compare prima, il controllo delle icone viene dopo.
 - **Velocizza Esplora file**: pulsante a parte, con il salvataggio delle viste originali.
-- **PC lento**: una spunta che toglie CPU e RAM dall'orologio del desktop, aggiorna le barre dei dischi ogni 10 minuti e controlla le icone solo all'accesso.
+- **PC legacy**: una spunta che aggiorna le barre dei dischi ogni 10 minuti e controlla le icone solo all'accesso.
+- **Orologio sul desktop con CPU e RAM**: resta acceso. Misurato: 0,07% di un core.
 - **Report**: processore, RAM, tipo di disco e durata di ogni passaggio. Nessun nome del PC o dell'utente.
 
 ## OGD Start
@@ -31,4 +32,4 @@
 - "Aggiungi alla barra delle applicazioni" non c'e: Windows 11 non lo permette ai programmi esterni.
 
 ## Da provare su un PC vero
-- Windows 11 26H2, un PC lento, i client di giochi installati, il menu del volume.
+- Windows 11 26H2, un PC legacy, i client di giochi installati, il menu del volume.
