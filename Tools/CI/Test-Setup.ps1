@@ -66,7 +66,14 @@ foreach ($case in 'libera', 'in uso') {
     [IO.File]::WriteAllText($theme, "[Control Panel\Desktop]`r`nWallpaper=$(Join-Path $oldApp $wall)`r`n", [Text.Encoding]::Unicode)
     foreach ($f in $oldFiles) { New-Item -ItemType File -Path (Join-Path $oldApp $f) -Force | Out-Null }
     $lock = if ($case -eq 'in uso') { [IO.File]::Open((Join-Path $oldApp $wall), 'Open', 'Read', 'ReadWrite') }
-    Start-Sleep -Seconds 2; $h = Get-ItemProperty $hist; Write-Host "sfondi recenti prima del setup: $(@(0..4 | ForEach-Object { $h."BackgroundHistoryPath$_" }) -join ' | ')"
+    # Explorer may still be writing its own list: the case starts only when the old wallpaper has stayed in it for 2 seconds.
+    foreach ($try in 1..6) {
+        Start-Sleep -Seconds 2; $h = Get-ItemProperty $hist
+        if ($h.BackgroundHistoryPath0 -like "$oldApp*" -and $h.BackgroundHistoryPath1 -eq $other) { break }
+        Write-Host "sfondi recenti riscritti da Esplora risorse, li rimetto ($try)"
+        Set-ItemProperty $hist BackgroundHistoryPath0 (Join-Path $oldApp $wall).ToLower(); Set-ItemProperty $hist BackgroundHistoryPath1 $other
+    }
+    Write-Host "sfondi recenti prima del setup: $(@(0..4 | ForEach-Object { $h."BackgroundHistoryPath$_" }) -join ' | ')"
     $n = "cambio-$($case -replace ' ')"; $before = Get-Date
     $p = Start-Process $setup.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LANG=it', ('/LOG=' + (Join-Path $out "$n.log"))) -PassThru
     if ($lock) { while (-not $p.HasExited -and -not ((Test-Path (Join-Path $out "$n.log")) -and (Select-String -Path (Join-Path $out "$n.log") -SimpleMatch 'copio sfondi' -Quiet -ErrorAction SilentlyContinue)) -and ((Get-Date) - $before).TotalSeconds -lt 120) { Start-Sleep -Milliseconds 300 }; $lock.Close() }

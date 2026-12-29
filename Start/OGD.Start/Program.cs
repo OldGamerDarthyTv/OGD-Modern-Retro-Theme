@@ -204,7 +204,10 @@ namespace OGD.Start
             string after = $"schermo={SystemParameters.PrimaryScreenWidth}x{SystemParameters.PrimaryScreenHeight} finestra={w.Left},{w.Top},{w.Width}x{w.Height} mouse spostato={moved} prima[{before}] dopo[{ClickWatcher.State}]";
             bool closed = !w.IsVisible;
             w.ToggleFromButton(); bool stays = !w.IsVisible;   // the Start button asks to open during the same click
-            Pump(1200); w.ToggleFromButton(); Pump(300); bool again = w.IsVisible;
+            Pump(1200); bool blocked = ClickWatcher.SameClickAsClose; w.ToggleFromButton(); bool again = w.IsVisible;
+            // Still open a moment later? On the CI another window can take the front meanwhile, and then closing is right.
+            Pump(300); after += $" bloccato={blocked} ancora aperto={w.IsVisible} davanti a tutti={w.IsActive}";
+            if (!w.IsVisible) w.ToggleFromButton();
             w.ToggleFromButton(); bool closedAgain = !w.IsVisible;
             how = $"aperto={shown} riempie la finestra={full} chiuso dal clic={closed} resta chiuso={stays} si riapre={again} si richiude={closedAgain} | {after}";
             w.Close();
