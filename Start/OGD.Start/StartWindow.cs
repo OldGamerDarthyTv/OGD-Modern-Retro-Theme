@@ -58,6 +58,7 @@ namespace OGD.Start
             IsVisibleChanged += (_, _) => { if (IsVisible) return; ClickWatcher.End(); watch.Stop(); if (openMenu != null) openMenu.IsOpen = false; };
             PreviewKeyDown += OnKey;
             SourceInitialized += (_, _) => Dwm.Flat(this, th.Dark, th.TwoColumns);
+            AppCatalog.Changed = () => Dispatcher.BeginInvoke(new Action(AppsLoaded));   // the last window made is the one in use
             watch.Tick += (_, _) => WatchForeground();
         }
 
@@ -83,21 +84,24 @@ namespace OGD.Start
         }
 
         void ShowCategory(string key) { currentCategory = key; showAll = false; Render(); }
-        void GoHome() { showAll = false; currentCategory = null; if (search.Text.Length > 0) search.Text = ""; else Render(); }
+        void GoHome() { only = Kind.All; showAll = false; currentCategory = null; if (search.Text.Length > 0) search.Text = ""; else Render(); }
 
         FrameworkElement Category(string key)
         {
             var apps = AppCatalog.Apps.Where(a => a.Category == key).ToList();
-            if (th.Skin == Skin.Win8) return All8(apps, false);
+            if (th.Skin == Skin.Win8) return All8(apps, false, key);
             var sp = new StackPanel { Margin = new Thickness(12, 8, 12, 8) };
             var back = Flat(Label("‹  " + Categories.Title(key), 17), th.TileHover); back.Height = 40; back.HorizontalAlignment = HorizontalAlignment.Left; back.Click += (_, _) => GoHome(); sp.Children.Add(back);
             var wrap = new WrapPanel(); foreach (var a in apps) wrap.Children.Add(AppTile(a, Tile10, Tile10, th.TileBack, Gap)); sp.Children.Add(wrap);
+            foreach (var t in SectionRows(key, 36)) { t.Width = 240; t.HorizontalAlignment = HorizontalAlignment.Left; sp.Children.Add(t); }
             return Scroll(sp);
         }
 
         // ------------------------------------------------------------------ search
         readonly List<Button> rows = new();   // results, in order: arrows and Enter
         int selected;
+        enum Kind { All, Apps, Settings, Files }
+        Kind only;
 
         FrameworkElement Results(string q)
         {
@@ -107,24 +111,44 @@ namespace OGD.Start
             void Head(string t) { var h = Label(t, 12, FontWeights.SemiBold, th.SubText); h.Margin = new Thickness(8, 8, 0, 4); sp.Children.Add(h); }
             void Add(Button b) { rows.Add(b); sp.Children.Add(b); }
             double ic = big ? 32 : 24, he = big ? 44 : 34;
-            var apps = Finder.Apps(q).Take(30).ToList();
-            if (apps.Count > 0) { Head(L.T("Programmi", "Programs")); foreach (var a in apps) Add(AppRow(a, ic, he)); }
-            var sets = Finder.Settings(q);
-            if (sets.Count > 0)
+            // 2.0.1.11: as in Windows 11, the best result of all on top, then the kinds; the buttons keep only one kind.
+            var tabs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 0, 0, 2) };
+            foreach (var (k, t) in new[] { (Kind.All, L.T("Tutto", "All")), (Kind.Apps, "App"), (Kind.Settings, L.T("Impostazioni", "Settings")), (Kind.Files, L.T("Documenti", "Documents")) })
             {
-                Head(L.T("Impostazioni", "Settings"));
-                foreach (var s in sets) { var icon = PackIcons.Get(s.Icon, 24); var c = (Grid)IconText(icon, ic, s.Title); if (icon == null) c.Children.Add(Glyph(s.Glyph, ic - 10)); var b = Flat(c, th.TileHover); Result(b, he, () => s.Open()); Add(b); }
+                var tab = Flat(Label(t, 12, k == only ? FontWeights.SemiBold : FontWeights.Normal, k == only ? th.Text : th.SubText), th.TileHover); tab.Height = 26;
+                if (k == only) { tab.BorderBrush = th.Accent; tab.BorderThickness = new Thickness(0, 0, 0, 2); }
+                tab.Click += (_, _) => { only = k; Render(); };
+                tabs.Children.Add(tab);
             }
-            var files = FileIndex.Find(q);
-            if (files.Count > 0)
+            sp.Children.Add(tabs);
+            var apps = only is Kind.All or Kind.Apps ? Finder.ScoredApps(q).Take(30).ToList() : new();
+            var sets = only is Kind.All or Kind.Settings ? Finder.ScoredSettings(q, only == Kind.All ? 6 : 40) : new();
+            var files = only is Kind.All or Kind.Files ? FileIndex.Scored(q, only == Kind.All ? 8 : 60) : new();
+            var direct = only == Kind.All ? Finder.Command(q) : null;
+
+            void App(AppEntry a) { var b = AppRow(a, ic, he); b.Tag = a; Add(b); }
+            void Setting(SettingsEntry s) { var icon = PackIcons.Get(s.Icon, 24); var c = (Grid)IconText(icon, ic, s.Title); if (icon == null) c.Children.Add(Glyph(s.Glyph, ic - 10)); var b = Flat(c, th.TileHover); b.ToolTip = s.Page; Result(b, he, () => s.Open()); Add(b); }
+            void Doc(string f)
             {
-                Head(L.T("Documenti e cartelle", "Documents and folders"));
-                foreach (var f in files)
-                {
-                    var b = Flat(IconText(ShellIcons.Get(f, 32), ic, Path.GetFileName(f), null, null, Path.GetDirectoryName(f)), th.TileHover); b.ToolTip = f;
-                    Result(b, he + 6, () => Open(f)); Add(b);
-                }
+                var b = Flat(IconText(ShellIcons.Get(f, 32), ic, Path.GetFileName(f), null, null, Path.GetDirectoryName(f)), th.TileHover); b.ToolTip = f; b.Tag = f;
+                Result(b, he + 6, () => Open(f)); b.MouseRightButtonUp += (_, e) => { e.Handled = true; FileMenu(b, f); }; Add(b);
             }
+            void Direct() { var b = Flat(IconText(PackIcons.Get("Comandi\\Esegui.ico", 24), ic, L.T("Apri: ", "Open: ") + direct.Title), th.TileHover); Result(b, he, () => Run(direct.File, direct.Args)); Add(b); direct = null; }
+
+            if (direct?.Exact == true) Direct();
+            else if (only == Kind.All)
+            {
+                int sa = apps.Count > 0 ? apps[0].s + (apps[0].a.Hidden ? -300 : 60) : 0, ss = sets.Count > 0 ? sets[0].s + 20 : 0, sf = files.Count > 0 ? files[0].s : 0;
+                int best = Math.Max(sa, Math.Max(ss, sf));
+                if (best > 0) Head(L.T("Migliore corrispondenza", "Best match"));
+                if (best > 0 && best == sa) { App(apps[0].a); apps.RemoveAt(0); }
+                else if (best > 0 && best == ss) { Setting(sets[0].e); sets.RemoveAt(0); }
+                else if (best > 0) { Doc(files[0].f); files.RemoveAt(0); }
+            }
+            if (apps.Count > 0) { Head(L.T("Programmi", "Programs")); foreach (var t in apps) App(t.a); }
+            if (direct != null) { Head(L.T("Comando", "Command")); Direct(); }
+            if (sets.Count > 0) { Head(L.T("Impostazioni", "Settings")); foreach (var t in sets) Setting(t.e); }
+            if (files.Count > 0) { Head(L.T("Documenti e cartelle", "Documents and folders")); foreach (var t in files) Doc(t.f); }
             if (rows.Count == 0) { var none = Label(L.T("Nessun risultato per ", "No results for ") + "\"" + q + "\"", 13, null, th.SubText); none.Margin = new Thickness(10); sp.Children.Add(none); }
             Select(0);
             return Scroll(sp);
@@ -203,6 +227,7 @@ namespace OGD.Start
             void Item(string text, Action act) { var i = new MenuItem { Header = text }; i.Click += (_, _) => act(); m.Items.Add(i); }
             Item(L.T("Apri", "Open"), () => { Hide(); AppCatalog.Launch(a); });
             if (!a.IsStoreApp) Item(L.T("Esegui come amministratore", "Run as administrator"), () => { Hide(); AppCatalog.Launch(a, true); });
+            if (a.IsStoreApp) Item(L.T("Impostazioni app", "App settings"), () => { Hide(); AppActions.Settings(a); });
             if (File.Exists(a.Target)) Item(L.T("Apri percorso file", "Open file location"), () => { Hide(); Run("explorer.exe", "/select,\"" + a.Target + "\""); });
             if (!a.Hidden)
             {
@@ -217,6 +242,23 @@ namespace OGD.Start
                 }
                 m.Items.Add(move);
             }
+            Item(L.T("Disinstalla", "Uninstall"), () => { Hide(); AppActions.Uninstall(a); });
+            var recent = AppActions.Recent(a);
+            if (recent.Count > 0)
+            {
+                m.Items.Add(new Separator());
+                foreach (var f in recent) Item(Path.GetFileName(f).Replace("_", "__"), () => { Hide(); Open(f); });
+            }
+            OpenMenu(anchor, m);
+        }
+
+        void FileMenu(FrameworkElement anchor, string f)
+        {
+            var m = new ContextMenu();
+            void Item(string text, Action act) { var i = new MenuItem { Header = text }; i.Click += (_, _) => act(); m.Items.Add(i); }
+            Item(L.T("Apri", "Open"), () => { Hide(); Open(f); });
+            Item(L.T("Apri percorso", "Open location"), () => { Hide(); Run("explorer.exe", "/select,\"" + f + "\""); });
+            Item(L.T("Copia percorso", "Copy path"), () => { try { Clipboard.SetDataObject(f, true); } catch (Exception ex) { Log.Write("percorso non copiato: " + ex.Message); } });
             OpenMenu(anchor, m);
         }
 
@@ -343,6 +385,12 @@ namespace OGD.Start
             else if (e.Key == Key.F4 && Keyboard.Modifiers == ModifierKeys.Alt || e.SystemKey == Key.F4) { Hide(); e.Handled = true; }   // closing for real would end the menu
             else if (typing && e.Key == Key.Down) { Select(selected + 1); e.Handled = true; }
             else if (typing && e.Key == Key.Up) { Select(selected - 1); e.Handled = true; }
+            else if (typing && e.Key == Key.Enter && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && rows.Count > 0 && rows[selected].Tag is AppEntry adm) { Hide(); AppCatalog.Launch(adm, true); e.Handled = true; }
+            else if (typing && rows.Count > 0 && (e.Key == Key.Apps || e.SystemKey == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift))
+            {
+                if (rows[selected].Tag is AppEntry app) AppMenu(rows[selected], app); else if (rows[selected].Tag is string file) FileMenu(rows[selected], file);
+                e.Handled = true;
+            }
             else if (typing && e.Key == Key.Enter && rows.Count > 0) { rows[selected].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); e.Handled = true; }
             else if (!search.IsKeyboardFocused && (e.Key >= Key.A && e.Key <= Key.Z || e.Key >= Key.D0 && e.Key <= Key.D9)) search.Focus();   // typing anywhere searches
         }

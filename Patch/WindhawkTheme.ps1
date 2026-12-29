@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# OGD Modern Retro Theme - the themes (Windows 10, 8, 7, XP) through Windhawk (2.0.1.10 DEV)
+# OGD Modern Retro Theme - the themes (Windows 10, 8, 7, XP) through Windhawk (2.0.1.11 DEV)
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
@@ -46,7 +46,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
-$version = '2.0.1.10 DEV'
+$version = '2.0.1.11 DEV'
 $assets = Join-Path $PSScriptRoot 'Assets\Windhawk'
 $backupFile = Join-Path $StateDir 'backup.json'
 $report = [ordered]@{ Version = $version; Action = $Action; Messages = @() }
@@ -518,7 +518,9 @@ try {
             if ($ogd) {
                 # CPU and RAM go under the desktop clock; the taskbar part stays off (its text covered the taskbar buttons).
                 # 2.0.0.0: the taskbar style comes from the OGD engine (part "stile"), not from Windows 11 Taskbar Styler.
-                Set-ModSettings $ogd ([ordered]@{ 'tema' = 'app'; 'barra.attivo' = 0; 'desktop.cpu' = 1; 'desktop.ram' = 1; 'dischi.stile' = 'quadrante'; 'dischi.colore' = 'semaforo'; 'stile.attivo' = 1; 'stile.variante' = $Variante.ToLowerInvariant() }) $null
+                # 2.0.1.11: with "PC lento" they are off: without them the desktop clock wakes up once a minute, not every 2 seconds.
+                $live = [int]((Get-ItemProperty -LiteralPath 'HKCU:\Software\OGD\RetroShell' -Name SlowPC -ErrorAction SilentlyContinue).SlowPC -ne 1)
+                Set-ModSettings $ogd ([ordered]@{ 'tema' = 'app'; 'barra.attivo' = 0; 'desktop.cpu' = $live; 'desktop.ram' = $live; 'dischi.stile' = 'quadrante'; 'dischi.colore' = 'semaforo'; 'stile.attivo' = 1; 'stile.variante' = $Variante.ToLowerInvariant() }) $null
                 if ($SpazioFinestre) { Set-ModSettings $ogd ([ordered]@{ 'spazio.attivo' = [int]$SpazioFinestre }) $null; V ('spazio del disco nelle finestre: ' + $(if ($SpazioFinestre -eq '1') { 'acceso' } else { 'spento' })) }
                 if ($MenuClassico) {
                     $menu = [ordered]@{ 'menu.menuClassico' = [int]$MenuClassico }

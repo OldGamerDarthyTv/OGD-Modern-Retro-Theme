@@ -84,6 +84,16 @@ foreach ($case in 'libera', 'in uso') {
     Check "Cartella $case`: tema salvato aggiornato" ([IO.File]::ReadAllText($theme) -eq "[Control Panel\Desktop]`r`nWallpaper=$(Join-Path $app $wall)`r`n")
     Check "Cartella $case`: una sola voce in App installate, nella cartella nuova" ((Get-ItemProperty $unKey).InstallLocation.TrimEnd('\') -eq $app)
 }
+# 2.0.1.11: an OGD RetroShell still there BESIDE the new version, in both folders it ever had.
+foreach ($old in $oldApp, (Join-Path $env:ProgramFiles 'OGD RetroShell')) {
+    New-Item -ItemType Directory -Path (Join-Path $old 'Reports') -Force | Out-Null
+    foreach ($f in 'Remove-All.ps1', 'unins000.exe', 'Reports\report-vecchio.json') { [IO.File]::WriteAllText((Join-Path $old $f), 'vecchio') }
+    $p = Start-Process $setup.FullName -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LANG=it', ('/LOG=' + (Join-Path $out 'setup-accanto.log'))) -Wait -PassThru
+    Check "RetroShell accanto alla versione nuova: tolto ($old)" ($p.ExitCode -eq 0 -and -not (Test-Path $old))
+    Check 'RetroShell accanto: i suoi report sono tenuti' (Test-Path (Join-Path $app 'Reports\report-vecchio.json'))
+    Check 'RetroShell accanto: la versione nuova e intera' ((Get-Item (Join-Path $app 'unins000.exe')).Length -gt 100KB -and (Get-Content (Join-Path $app 'Remove-All.ps1') -Raw) -ne 'vecchio')
+    Remove-Item (Join-Path $app 'Reports\report-vecchio.json') -ErrorAction SilentlyContinue
+}
 Get-Content (Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\cambio-cartella.log') | Write-Host
 Remove-Item $theme
 

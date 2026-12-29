@@ -14,13 +14,14 @@ namespace OGD.Start
 {
     internal sealed class SettingsEntry
     {
-        public const string Computer = "ogd:proprieta";
-        public string Page, Title, Target, Icon, Glyph;
+        public const string Computer = "ogd:proprieta", Task = "ogd:attivita:";
+        public string Page, Title, Target, Icon, Glyph, Words = "";
         public void Open()
         {
             try
             {
                 if (Target == Computer) { Program.OpenPanel<ComputerWindow>(); return; }
+                if (Target.StartsWith(Task)) { ClassicTasks.Open(Target[Task.Length..]); return; }
                 if (Target.StartsWith("ms-settings:", StringComparison.OrdinalIgnoreCase) || !Target.Contains(' '))
                     Process.Start(new ProcessStartInfo(Target) { UseShellExecute = true });
                 else
@@ -65,7 +66,7 @@ namespace OGD.Start
                 P("sistema", "Sistema", "System", "Pannello\\Sistema.ico", "",
                     ("Proprietà del computer", "Computer properties", SettingsEntry.Computer, "Dispositivi\\Questo-PC.ico", "\uE977"),
                     ("Schermo", "Display", "ms-settings:display", "Dispositivi\\Schermo.ico", ""),
-                    ("Audio", "Sound", "ms-settings:sound", "Stati\\Audio-alto.ico", ""),
+                    ("Audio (moderno)", "Sound (modern)", "ms-settings:sound", "Stati\\Audio-alto.ico", ""),
                     ("Notifiche", "Notifications", "ms-settings:notifications", "Comandi\\Notifiche.ico", ""),
                     ("Alimentazione e batteria", "Power & battery", "ms-settings:powersleep", "Comandi\\Alimentazione.ico", ""),
                     ("Archiviazione", "Storage", "ms-settings:storagesense", "Dispositivi\\Disco-locale.ico", ""),
@@ -154,6 +155,7 @@ namespace OGD.Start
                     ("Opzioni risparmio energia", "Power Options", "powercfg.cpl", "Comandi\\Alimentazione.ico", ""),
                     ("Proprietà di sistema avanzate", "Advanced system settings", "SystemPropertiesAdvanced.exe", "Pannello\\Sistema.ico", ""),
                     ("Audio (classico)", "Sound (classic)", "mmsys.cpl", "Stati\\Audio-alto.ico", ""),
+                    ("Mixer volume", "Volume mixer", "ms-settings:apps-volume", "Stati\\Audio-alto.ico", ""),
                     ("Gestione attività", "Task Manager", "taskmgr.exe", "Comandi\\Gestione-attivita.ico", "")),
             };
             return pages;

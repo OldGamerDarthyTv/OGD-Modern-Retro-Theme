@@ -7,10 +7,10 @@
 
 #define AppName "OGD Modern Retro Theme"
 #ifndef AppVersion
-  #define AppVersion "2.0.1.10"
+  #define AppVersion "2.0.1.11"
 #endif
 #ifndef AppVerText
-  #define AppVerText "2.0.1.10 DEV"
+  #define AppVerText "2.0.1.11 DEV"
 #endif
 #define Publisher "#OGD Productions"
 #ifndef IncludeMicrosoftAssets
@@ -138,7 +138,7 @@ Filename: "{code:WingetPath}"; Parameters: "install --id RamenSoftware.Windhawk 
 Filename: "{app}\App\OGD-Modern-Retro-Theme.exe"; WorkingDir: "{app}\App"; Description: "{cm:RunApp}"; Flags: postinstall nowait skipifsilent shellexec
 
 [InstallDelete]
-; The folder of 1.6.x and the old launcher go away. The one of 1.7.0.0-2.0.1.10 (OGD PRODUCTIONS\OGD RetroShell) has already been renamed to {app}.
+; The folder of 1.6.x and the old launcher go away. The one of 1.7.0.0-2.0.1.11 (OGD PRODUCTIONS\OGD RetroShell) has already been renamed to {app}.
 Type: filesandordirs; Name: "{autopf}\OGD RetroShell"
 ; 2.0.0.8: every setup first deletes the program files of ANY earlier version, so nothing old is left behind.
 ; Kept on purpose: Assets\OGD-Wallpapers, OGD-Wallpapers-4K, OGD-Themes-Pack, OGD-Sfondi-Temi and Win10 (the desktop wallpaper in use
@@ -187,7 +187,8 @@ Type: dirifempty; Name: "{app}"
 
 [Code]
 var
-  OldDir, OldName: String;   // the installed version, when its folder is not the one of this setup
+  OldDir, OldName: String;   // OldDir: the installed version, when its folder is not the one of this setup
+  OldFound: String;          // the old folder, once found: it must go away even when only a part of it is left
 
 const
   UninstKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{6F0D6A52-3C1B-4E5A-9B7E-0D6E52A1C7F3}_is1';
@@ -201,6 +202,11 @@ begin
             FileExists(Dir + '\Remove-All.ps1') and FileExists(Dir + '\unins000.exe');
 end;
 
+procedure UseOld(Dir: String);
+begin
+  if (OldDir = '') and IsOurFolder(Dir) and (CompareText(Dir, RemoveBackslashUnlessRoot(WizardDirValue)) <> 0) then OldDir := Dir;
+end;
+
 procedure FindOld;
 var
   Dir: String;
@@ -209,16 +215,23 @@ begin
   RegQueryStringValue(HKLM64, UninstKey, 'DisplayName', OldName);
   if not RegQueryStringValue(HKLM64, UninstKey, 'InstallLocation', Dir) then Dir := '';
   Dir := RemoveBackslashUnlessRoot(Dir);
-  if not IsOurFolder(Dir) then Dir := ExpandConstant('{autopf}\OGD PRODUCTIONS\OGD RetroShell');
-  if IsOurFolder(Dir) and (CompareText(Dir, RemoveBackslashUnlessRoot(WizardDirValue)) <> 0) then OldDir := Dir;
+  UseOld(Dir);
+  // 2.0.1.11: OGD RetroShell can also be there beside the new version (then the registry only knows the new folder).
+  UseOld(ExpandConstant('{autopf}\OGD PRODUCTIONS\OGD RetroShell'));
+  UseOld(ExpandConstant('{autopf}\OGD RetroShell'));   // 1.6.x
 end;
 
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 begin
   FindOld;
   Result := '';
-  if OldName <> '' then
-    Result := CustomMessage('OldFound') + NewLine + Space + OldName + NewLine + Space + CustomMessage('OldKept') + NewLine + NewLine;
+  if (OldName <> '') or (OldDir <> '') then
+  begin
+    Result := CustomMessage('OldFound') + NewLine;
+    if OldName <> '' then Result := Result + Space + OldName + NewLine;
+    if OldDir <> '' then Result := Result + Space + OldDir + NewLine;
+    Result := Result + Space + CustomMessage('OldKept') + NewLine + NewLine;
+  end;
   Result := Result + MemoDirInfo;
   if MemoTasksInfo <> '' then Result := Result + NewLine + NewLine + MemoTasksInfo;
 end;
@@ -270,6 +283,7 @@ begin
   NewDir := RemoveBackslashUnlessRoot(ExpandConstant('{app}'));
   FindOld;
   if OldDir = '' then exit;
+  OldFound := OldDir;
   WizardForm.StatusLabel.Caption := CustomMessage('RemovingOld');
   // Explorer drops from the recent wallpapers the files it no longer finds: copy the list first, Move-Folder.ps1 puts it back.
   if not ExecAsOriginalUser(ExpandConstant('{sys}\reg.exe'), 'copy "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers" ' +
@@ -295,6 +309,8 @@ begin
   CopyTree(OldDir + '\Assets\OGD-Sfondi-Temi', NewDir + '\Assets\OGD-Sfondi-Temi');
   CopyTree(OldDir + '\Assets\Win10', NewDir + '\Assets\Win10');
   CopyTree(OldDir + '\Reports', NewDir + '\Reports');
+  // 2.0.1.11: removed before the new files arrive; what is in use now is tried again at the end.
+  if DelTree(OldDir, True, True, True) then Log('Cartella vecchia tolta: ' + OldDir);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -302,17 +318,26 @@ var
   Code: Integer;
 begin
   if CurStep = ssInstall then MoveOldFolder;
-  if (CurStep = ssPostInstall) and (OldDir <> '') then
+  if (CurStep = ssPostInstall) and (OldFound <> '') then
   begin
     if not ExecAsOriginalUser(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
       '-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + ExpandConstant('{app}\Move-Folder.ps1') +
-      '" -Old "' + OldDir + '" -New "' + RemoveBackslashUnlessRoot(ExpandConstant('{app}')) + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) then Code := -1;
+      '" -Old "' + OldFound + '" -New "' + RemoveBackslashUnlessRoot(ExpandConstant('{app}')) + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) then Code := -1;
     Log('Move-Folder.ps1 uscita: ' + IntToStr(Code));
-    if IsOurFolder(OldDir) and not DelTree(OldDir, True, True, True) then
+    if DirExists(OldFound) and not DelTree(OldFound, True, True, True) then
     begin
-      Log('Cartella vecchia non tolta del tutto: ' + OldDir);
-      if not WizardSilent then MsgBox(CustomMessage('OldLocked') + #13#10#13#10 + OldDir, mbInformation, MB_OK);
+      Log('Cartella vecchia non tolta del tutto: ' + OldFound);
+      if not WizardSilent then MsgBox(CustomMessage('OldLocked') + #13#10#13#10 + OldFound, mbInformation, MB_OK);
     end;
+  end;
+  // 2.0.1.11: the copies of OGD-Start.exe in the user's profile are part of the old version: replaced now, not at the next Apply.
+  // Up to 2.0.1.11 there were two, each with its own entry at sign-in.
+  if (CurStep = ssPostInstall) and FileExists(ExpandConstant('{app}\OgdStart.ps1')) then
+  begin
+    if not ExecAsOriginalUser(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+      '-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + ExpandConstant('{app}\OgdStart.ps1') + '" -Action Update',
+      '', SW_HIDE, ewWaitUntilTerminated, Code) then Code := -1;
+    Log('OgdStart.ps1 -Action Update uscita: ' + IntToStr(Code));
   end;
 end;
 

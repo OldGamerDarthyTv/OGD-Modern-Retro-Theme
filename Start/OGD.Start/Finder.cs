@@ -30,7 +30,12 @@ namespace OGD.Start
         /// <summary>0 = no match, higher = better. Every word typed must be found, in any order.</summary>
         public static int Score(string query, string name, string extra = "")
         {
-            string q = Norm(query), n = Norm(name), x = Norm(extra);
+            return ScoreNorm(Norm(query), Norm(name), Norm(extra));
+        }
+
+        /// <summary>The same, for texts already normalized (the file list is long: done once, not at every key).</summary>
+        public static int ScoreNorm(string q, string n, string x = "")
+        {
             if (q.Length == 0) return 0;
             if (n == q) return 1000;
             if (n.StartsWith(q)) return 900 - Math.Min(n.Length, 99);
@@ -72,24 +77,85 @@ namespace OGD.Start
             return d[a.Length, b.Length];
         }
 
-        public static List<AppEntry> Apps(string q)
+        public static List<AppEntry> Apps(string q) => ScoredApps(q).Select(t => t.a).ToList();
+
+        public static List<(AppEntry a, int s)> ScoredApps(string q)
         {
             // Uninstallers, manuals and web links are found too, after the programs.
-            var hits = AppCatalog.All.Select(a => (a, s: Score(q, a.Name, a.Extra)))
-                .Where(t => t.s > 0).OrderBy(t => t.a.Hidden ? 1 : 0).ThenByDescending(t => t.s + Math.Min(Usage.Count(t.a), 40)).ThenBy(t => t.a.Name).Select(t => t.a).ToList();
-            return hits.Count > 0 ? hits : AppCatalog.Apps.Where(a => Near(q, a.Name)).ToList();
+            var hits = AppCatalog.All.Select(a => (a, s: Score(q, a.Name, a.Extra))).Where(t => t.s > 0).ToList();
+            // 2.0.1.11: with a program that really has this name, those that only contain the letters somewhere are noise.
+            if (hits.Any(t => t.s >= 600)) hits.RemoveAll(t => t.s < 150);
+            if (hits.Count > 0)
+                return hits.Select(t => (t.a, s: t.s + Math.Min(Usage.Count(t.a) * 3, 90))).OrderBy(t => t.a.Hidden ? 1 : 0).ThenByDescending(t => t.s).ThenBy(t => t.a.Name).ToList();
+            var near = AppCatalog.Apps.Where(a => Near(q, a.Name)).Select(a => (a, 200)).ToList();
+            if (near.Count > 0) return near;
+            // Last: the name of a category ("giochi"). As one more name of every program it filled the results.
+            string n = Norm(q);
+            return n.Length < 4 ? new() : AppCatalog.Apps.Where(a => Norm(Categories.Title(a.Category)).StartsWith(n)).Select(a => (a, 100)).ToList();
         }
 
-        public static List<SettingsEntry> Settings(string q) =>
-            SettingsCatalog.All().Select(e => (e, s: Score(q, e.Title, e.Page))).Where(t => t.s > 0).OrderByDescending(t => t.s).Select(t => t.e).Take(6).ToList();
+        public static List<SettingsEntry> Settings(string q) => ScoredSettings(q).Select(t => t.e).ToList();
+
+        /// <summary>Our list of pages and the classic Control Panel tasks. The words Windows gives to a task count less than titles.</summary>
+        public static List<(SettingsEntry e, int s)> ScoredSettings(string q, int max = 6)
+        {
+            string n = Norm(q);
+            if (n.Length < 2) return new();
+            return SettingsCatalog.All().Select(e => (e, s: Score(q, e.Title, e.Page) + 5))
+                .Concat(ClassicTasks.List.Select(e => (e, s: TaskScore(n, e))))
+                .Where(t => t.s > 5).OrderByDescending(t => t.s).DistinctBy(t => Norm(t.e.Title)).Take(max).ToList();
+        }
+        static int TaskScore(string q, SettingsEntry e)
+        {
+            int s = ScoreNorm(q, Norm(e.Title));
+            if (s > 0) return s;
+            // Whole words here, or their beginning from four letters on: the lists of Windows are long and generous.
+            var words = Norm(e.Title + " " + e.Words).Split(' ');
+            return q.Length >= 3 && q.Split(' ').All(t => words.Any(w => w == t || (t.Length >= 4 && w.StartsWith(t)))) ? 110 : 0;
+        }
+
+        internal sealed record Direct(string Title, string File, string Args, bool Exact);
+
+        /// <summary>What Win+R would open: a path, an address, a command with its arguments.</summary>
+        public static Direct Command(string text)
+        {
+            string q = Environment.ExpandEnvironmentVariables(text.Trim());
+            if (q.Length < 2) return null;
+            try
+            {
+                string path = q.Trim('"');
+                if (path.Length >= 2 && (path[1] == ':' || path.StartsWith(@"\\")) && !path.StartsWith("::"))
+                {
+                    if (path.Length == 2) path += "\\";
+                    // Only local paths are looked at while typing: a server that does not answer would stop the menu.
+                    return path.StartsWith(@"\\") ? new Direct(path, path, "", false) : File.Exists(path) || Directory.Exists(path) ? new Direct(path, path, "", true) : null;
+                }
+                foreach (var p in new[] { "http://", "https://", "ms-settings:", "shell:" })
+                    if (q.StartsWith(p, StringComparison.OrdinalIgnoreCase) && q.Length > p.Length) return new Direct(q, q, "", true);
+                int sp = q.IndexOf(' ');
+                string cmd = sp < 0 ? q : q[..sp], args = sp < 0 ? "" : q[(sp + 1)..];
+                if (cmd.Length < 2 || cmd.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return null;
+                foreach (var dir in new[] { Environment.SystemDirectory, Environment.GetFolderPath(Environment.SpecialFolder.Windows) })
+                    foreach (var ext in new[] { "", ".exe", ".msc", ".cpl" })
+                    {
+                        string f = Path.Combine(dir, cmd + ext);
+                        if (Path.GetExtension(f).ToLowerInvariant() is ".exe" or ".msc" or ".cpl" && File.Exists(f)) return new Direct(q, f, args, false);
+                    }
+            }
+            catch { }
+            return null;
+        }
     }
 
     /// <summary>Names of the files in the user's folders. Our own list: it also works with Windows Search turned off.</summary>
     internal static class FileIndex
     {
         const int Limit = 60000;
-        static volatile string[] files = Array.Empty<string>();
-        static long builtAt = long.MinValue / 2;
+        const int DriveLimit = 30000, DriveDepth = 3;
+        // Path and normalized name, side by side.
+        static volatile (string path, string name)[] files = Array.Empty<(string, string)>();
+        static List<string> drives = new();
+        static long builtAt = long.MinValue / 2, drivesAt = long.MinValue / 2;
         static int busy;
 
         public static void Refresh()
@@ -105,13 +171,48 @@ namespace OGD.Start
                         .Select(Environment.GetFolderPath).Append(Path.Combine(home, "Downloads")).Where(d => d.Length > 0 && Directory.Exists(d)).Distinct(StringComparer.OrdinalIgnoreCase);
                     var opt = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint };
                     foreach (var d in dirs) Walk(d, 0, opt, list);
-                    files = list.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                    Publish(list);   // the user's own folders first, the rest when it is ready
+                    // 2.0.1.11: the first levels of every fixed drive, once an hour. Not on a slow PC.
+                    if (DriveBars.SlowPc()) drives = new();
+                    else if (Environment.TickCount64 - drivesAt > 60 * 60 * 1000) { drives = Drives(home, opt); drivesAt = Environment.TickCount64; }
+                    if (drives.Count > 0) { list.AddRange(drives); Publish(list); }
                     builtAt = Environment.TickCount64;
                 }
                 catch (Exception ex) { Log.Write("documenti non letti: " + ex.Message); }
                 finally { busy = 0; }
             }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
         }
+
+        static void Publish(List<string> list) => files = list.Distinct(StringComparer.OrdinalIgnoreCase).Select(f => (f, Finder.Norm(Path.GetFileName(f)))).ToArray();
+
+        /// <summary>Level by level, so that one full drive does not use up the places of the others.</summary>
+        static List<string> Drives(string home, EnumerationOptions opt)
+        {
+            var list = new List<string>();
+            string users = Path.GetDirectoryName(home) ?? "";
+            var next = DriveInfo.GetDrives().Where(d => { try { return d.DriveType == DriveType.Fixed && d.IsReady; } catch { return false; } }).Select(d => d.RootDirectory.FullName).ToList();
+            for (int depth = 1; depth <= DriveDepth && next.Count > 0; depth++)
+            {
+                var now = next; next = new();
+                foreach (var dir in now)
+                {
+                    try
+                    {
+                        foreach (var f in Directory.EnumerateFiles(dir, "*", opt)) { if (list.Count >= DriveLimit) return list; if (!f.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) list.Add(f); }
+                        foreach (var d in Directory.EnumerateDirectories(dir, "*", opt))
+                        {
+                            if (list.Count >= DriveLimit) return list;
+                            string n = Path.GetFileName(d);
+                            if (n.StartsWith('.') || n.StartsWith('$') || d.Equals(users, StringComparison.OrdinalIgnoreCase) || Skip.Contains(n)) continue;
+                            list.Add(d); next.Add(d);
+                        }
+                    }
+                    catch { }   // a drive taken away in the meantime
+                }
+            }
+            return list;
+        }
+        static readonly HashSet<string> Skip = new(StringComparer.OrdinalIgnoreCase) { "Windows", "Windows.old", "Program Files", "Program Files (x86)", "ProgramData", "Recovery", "PerfLogs", "System Volume Information", "WindowsApps", "node_modules", "bin", "obj" };
 
         static void Walk(string dir, int depth, EnumerationOptions opt, List<string> list)
         {
@@ -127,8 +228,12 @@ namespace OGD.Start
             }
         }
 
-        public static List<string> Find(string q, int max = 8) => Finder.Norm(q).Length < 2 ? new() :
-            files.Select(f => (f, s: Finder.Score(q, Path.GetFileName(f)))).Where(t => t.s > 0).OrderByDescending(t => t.s).ThenBy(t => t.f.Length).Take(max).Select(t => t.f).ToList();
+        public static List<string> Find(string q, int max = 8) => Scored(q, max).Select(t => t.f).ToList();
+        public static List<(string f, int s)> Scored(string q, int max = 8)
+        {
+            string n = Finder.Norm(q);
+            return n.Length < 2 ? new() : files.Select(f => (f: f.path, s: Finder.ScoreNorm(n, f.name))).Where(t => t.s > 0).OrderByDescending(t => t.s).ThenBy(t => t.f.Length).Take(max).ToList();
+        }
     }
 
     /// <summary>What was opened from this menu and what was pinned to it.</summary>

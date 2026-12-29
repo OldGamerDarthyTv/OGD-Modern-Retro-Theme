@@ -32,7 +32,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
-$version = '2.0.1.10 DEV'
+$version = '2.0.1.11 DEV'
 $src = Join-Path $PSScriptRoot 'Assets\Win10Modern'
 $srcLight = Join-Path $PSScriptRoot 'Assets\Win10Light'
 # 22/12/2026: the icon sets of the themes (Prisma, Metro, Aurora, Orizzonte), made by Tools\Crea-Icone-Temi.py.
@@ -50,11 +50,16 @@ $machineDir = Join-Path $env:ProgramData 'OGD\RetroShell\Icons'
 $userState = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons\original-state.json'
 # 1.4.5.3: icon guardian. Store apps (Notepad, Photos, Media Player, PowerShell...) rewrite their registration when
 # they update and drop our icon; a new default app has no icon either. A hidden per-user scheduled task (no UAC)
-# runs "-Action Repair" at sign-in and every hour: it puts back only what Windows removed, and logs it.
+# runs "-Action Repair" at sign-in and every hour (2.0.1.11: with "PC lento" only at sign-in): it puts back only what Windows removed, and logs it.
 $guardDir = Join-Path $userDir 'Guardiano'
 $guardConfig = Join-Path $userDir 'guardiano.json'
 $guardLog = Join-Path $userDir 'riparazioni.log'
 $guardTask = 'OGD RetroShell - Guardiano icone'
+# 2.0.1.11: what the last check found right (values, icon files, default apps). While nothing of it changes, Repair ends at once:
+# the whole check took 9-13 seconds on a slow PC, every 15 minutes and at every start of the app.
+$guardSeen = Join-Path $userDir 'guardiano-visto.txt'
+$slowPc = (Get-ItemProperty -LiteralPath 'HKCU:\Software\OGD\RetroShell' -Name SlowPC -ErrorAction SilentlyContinue).SlowPC -eq 1
+$guardEvery = if ($slowPc) { 0 } else { 60 }   # minutes, 0 = only at sign-in
 $machineState = Join-Path $env:ProgramData 'OGD\RetroShell\Icons\original-state-machine.json'
 $script:itemErrors = @()
 # 1.3.9: icons carrying the OGD mark. Installed ONLY with -IncludeOgdBranded (explicit tick in the launcher);
@@ -69,6 +74,65 @@ $script:programs = @()
 function V([string]$m) {
     $line = $(if ($Elevated) { '[Icone/admin] ' } else { '[Icone] ' }) + $m
     if ($DetailLog) { Add-Content -LiteralPath $DetailLog -Value $line -Encoding UTF8 } else { [Console]::Out.WriteLine($line) }
+}
+
+# ---------------- 2.0.1.11: quick check (plain registry and file reads: no modules, no compiler) ----------------
+function Test-FromPackage { return (-not [string]::Equals($PSScriptRoot.TrimEnd('\'), $guardDir, [StringComparison]::OrdinalIgnoreCase)) }
+function Get-PackageStamp { $f = New-Object IO.FileInfo $PSCommandPath; return ('{0}|{1}|{2}' -f $f.FullName, $f.Length, $f.LastWriteTimeUtc.Ticks) }
+function Get-StateStamp { $f = New-Object IO.FileInfo $userState; if ($f.Exists) { return ('{0}|{1}' -f $f.Length, $f.LastWriteTimeUtc.Ticks) }; return '' }
+function Get-RawProgId([string]$ext) {
+    $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\$ext\UserChoice")
+    if ($k) { try { $v = [string]$k.GetValue('ProgId') } finally { $k.Close() }; if ($v) { return $v } }
+    $k = [Microsoft.Win32.Registry]::ClassesRoot.OpenSubKey($ext)
+    if ($k) { try { return [string]$k.GetValue('') } finally { $k.Close() } }
+    return ''
+}
+# Same version, same package, less than a day old, and every value, file and default app still as written there?
+function Test-Seen {
+    foreach ($f in $guardSeen, $userState, $guardConfig) { if (-not [IO.File]::Exists($f)) { return $false } }
+    try {
+        $lines = [IO.File]::ReadAllLines($guardSeen)
+        $h = $lines[0] -split "`t"
+        if ($h.Count -lt 5 -or $h[0] -ne $version -or $h[1] -ne [string]$guardEvery) { return $false }
+        $hours = ([DateTime]::UtcNow - (New-Object DateTime ([long]$h[2]))).TotalHours
+        if ($hours -lt 0 -or $hours -ge 24) { return $false }
+        if ($h[4] -ne (Get-StateStamp)) { return $false }
+        if ((Test-FromPackage) -and $h[3] -ne (Get-PackageStamp)) { return $false }
+        $files = @{}
+        for ($n = 1; $n -lt $lines.Count; $n++) {
+            $p = $lines[$n] -split "`t"
+            if ($p[0] -eq 'E') { if ((Get-RawProgId $p[1]) -ne $p[2]) { return $false }; continue }
+            $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($p[1])
+            if (-not $k) { return $false }
+            try { $v = [string]$k.GetValue($p[2], $null, 'DoNotExpandEnvironmentNames') } finally { $k.Close() }
+            # B = Recycle Bin: Windows itself swaps our full and empty icons there.
+            if ($p[0] -eq 'B') { if (-not $v.StartsWith($userDir + '\', [StringComparison]::OrdinalIgnoreCase)) { return $false } }
+            elseif ($v -ne $p[3]) { return $false }
+            $file = $v -replace ',\-?\d+$', ''
+            if (-not $files.ContainsKey($file)) { if (-not [IO.File]::Exists($file)) { return $false }; $files[$file] = $true }
+        }
+        return $true
+    } catch { return $false }
+}
+# $items: Path, Name, Value (and Bin). The system drive is left out: the drive bars may take it over at any time.
+function Write-Seen($items, [string]$package) {
+    try {
+        $out = New-Object System.Collections.Generic.List[string]
+        $out.Add(($version, $guardEvery, [DateTime]::UtcNow.Ticks, $package, (Get-StateStamp)) -join "`t")
+        foreach ($i in $items) {
+            if ($i.DriveBars -or $i.Path -notlike 'HKCU:\*') { continue }
+            $out.Add(($(if ($i.Bin) { 'B' } else { 'V' }), $i.Path.Substring(6), $(if ($i.Name -eq '(default)') { '' } else { $i.Name }), $i.Value) -join "`t")
+        }
+        if ($SystemWide) { foreach ($icon in $fileTypes.Keys) { foreach ($ext in ($fileTypes[$icon] -split ' ')) { $out.Add(('E', $ext, (Get-RawProgId $ext)) -join "`t") } } }
+        [IO.File]::WriteAllLines($guardSeen, $out, (New-Object Text.UTF8Encoding($false)))
+    } catch { V ('controllo rapido non preparato: ' + $_.Exception.Message) }
+}
+if ($Action -eq 'Repair' -and (Test-Seen)) {
+    V 'tutte le icone sono al loro posto (controllo rapido)'
+    $json = [ordered]@{ Version = $version; Action = $Action; Quick = $true; Repaired = @(); Refreshed = @(); UserApplied = $true } | ConvertTo-Json
+    if ($ReportPath) { [IO.File]::WriteAllText($ReportPath, $json, (New-Object Text.UTF8Encoding($false))) }
+    $json
+    exit 0
 }
 
 $desk = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID'
@@ -247,11 +311,6 @@ function Get-FileTypeItems {
 }
 foreach ($i in $extUserItems + $extMachineItems) { $i.Ext = $true }
 
-if (-not ('OGDIcons.Shell' -as [type])) {
-Add-Type -Namespace OGDIcons -Name Shell -MemberDefinition @'
-[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, System.IntPtr a, System.IntPtr b);
-'@
-}
 
 function Get-RegValue($path, $name) {
     if (-not (Test-Path -LiteralPath $path)) { return [ordered]@{ KeyExisted = $false; Exists = $false; Value = $null; Kind = $null } }
@@ -434,7 +493,7 @@ function Apply-Items($items, $dir, $stateFile) {
             $now = (Get-RegValue $i.Path $i.Name).Value
             if ([string]$now -ne $icon) { throw ("Windows non ha mantenuto il valore (letto: {0})" -f $(if ($now) { $now } else { 'niente' })) }
             V ("{0}: {1} -> {2}" -f $i.Why, $(if ($before) { $before } else { '(predefinita)' }), $icon); $script:applied += $i.Why
-            $script:written += @{ Path = $i.Path; Name = $i.Name; Value = $icon; Why = $i.Why }
+            $script:written += @{ Path = $i.Path; Name = $i.Name; Value = $icon; Why = $i.Why; Bin = $i.Bin; DriveBars = $i.DriveBars }
         }
         catch { $script:itemErrors += "$($i.Why): $($_.Exception.Message)"; V ("NON applicato {0}: {1}" -f $i.Why, $_.Exception.Message) }
     }
@@ -494,6 +553,10 @@ function Test-LostMachine {
     return $false
 }
 function Refresh-Icons {
+    # 2.0.1.11: compiled only when it is really needed (it is slow, and most runs change nothing).
+    if (-not ('OGDIcons.Shell' -as [type])) {
+        Add-Type -Namespace OGDIcons -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, System.IntPtr a, System.IntPtr b);'
+    }
     [OGDIcons.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)   # SHCNE_ASSOCCHANGED
     # 1.4.3.5: no ie4uinit.exe here any more - the icon cache is rebuilt by the clean File Explorer restart
     # (Explorer-Restart.ps1 -RebuildIconCache) that the launcher runs right after.
@@ -516,6 +579,22 @@ function Invoke-ElevatedMachine([string]$what) {
     return $true
 }
 
+function Register-Guardian {
+    $ps = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $psArgs = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + (Join-Path $guardDir 'Win10Icons.ps1') + '" -Action Repair'
+    # conhost --headless: no console window flashing every hour.
+    $act = New-ScheduledTaskAction -Execute (Join-Path $env:WINDIR 'System32\conhost.exe') -Argument ('--headless "' + $ps + '" ' + $psArgs)
+    $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $atLogon = New-ScheduledTaskTrigger -AtLogOn -User $user
+    $atLogon.Delay = 'PT1M'   # 2.0.1.11: not while Windows is still loading everything else
+    $when = @($atLogon)
+    if ($guardEvery) { $when += New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes($guardEvery) -RepetitionInterval (New-TimeSpan -Minutes $guardEvery) }
+    $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
+    $pri = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+    Register-ScheduledTask -TaskName $guardTask -Action $act -Trigger $when -Settings $set -Principal $pri -Description 'OGD RetroShell: rimette le icone che Windows toglie (aggiornamenti delle app dello Store, nuove app predefinite). Si toglie con "Rimuovi tutto".' -Force | Out-Null
+    V ("guardiano delle icone attivo: attivita pianificata '{0}' ({1}, nascosta, senza UAC); registro: {2}" -f $guardTask, $(if ($guardEvery) { "all'accesso e ogni $guardEvery minuti" } else { "solo all'accesso, PC lento" }), $guardLog)
+    [IO.File]::WriteAllText($guardConfig, ([ordered]@{ Version = $version; Style = $Style; SystemWide = [bool]$SystemWide; IncludeOgdBranded = [bool]$IncludeOgdBranded; Every = $guardEvery; SavedUtc = [DateTime]::UtcNow.ToString('o') } | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
+}
 function Install-Guardian {
     try {
         New-Item -ItemType Directory -Path $guardDir -Force | Out-Null
@@ -535,24 +614,13 @@ function Install-Guardian {
             }
             V ("scorta delle icone per il guardiano: {0}" -f (Join-Path $guardDir 'Assets'))
         }
-        [IO.File]::WriteAllText($guardConfig, ([ordered]@{ Version = $version; Style = $Style; SystemWide = [bool]$SystemWide; IncludeOgdBranded = [bool]$IncludeOgdBranded; SavedUtc = [DateTime]::UtcNow.ToString('o') } | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
-        $ps = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-        $psArgs = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + (Join-Path $guardDir 'Win10Icons.ps1') + '" -Action Repair'
-        # conhost --headless: no console window flashing every hour.
-        $act = New-ScheduledTaskAction -Execute (Join-Path $env:WINDIR 'System32\conhost.exe') -Argument ('--headless "' + $ps + '" ' + $psArgs)
-        $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-        $atLogon = New-ScheduledTaskTrigger -AtLogOn -User $user
-        $hourly = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 15)
-        $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
-        $pri = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-        Register-ScheduledTask -TaskName $guardTask -Action $act -Trigger @($atLogon, $hourly) -Settings $set -Principal $pri -Description 'OGD RetroShell: rimette le icone che Windows toglie (aggiornamenti delle app dello Store, nuove app predefinite). Si toglie con "Rimuovi tutto".' -Force | Out-Null
-        V ("guardiano delle icone attivo: attivita pianificata '{0}' (all'accesso e ogni 15 minuti, nascosta, senza UAC); registro: {1}" -f $guardTask, $guardLog)
+        Register-Guardian
     } catch { V ("guardiano delle icone NON installato: {0}" -f $_.Exception.Message) }
 }
 function Remove-Guardian {
     Unregister-ScheduledTask -TaskName $guardTask -Confirm:$false -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $guardDir) { Remove-Item -LiteralPath $guardDir -Recurse -Force -ErrorAction SilentlyContinue }
-    if (Test-Path -LiteralPath $guardConfig) { Remove-Item -LiteralPath $guardConfig -Force -ErrorAction SilentlyContinue }
+    foreach ($f in $guardConfig, $guardSeen) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue } }
     V 'guardiano delle icone tolto'
 }
 function GLog([string]$m) { try { Add-Content -LiteralPath $guardLog -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $m) -Encoding UTF8 } catch { } }
@@ -564,7 +632,8 @@ function Invoke-Repair {
     $script:Style = [string]$cfg.Style; $script:SystemWide = [bool]$cfg.SystemWide; $script:IncludeOgdBranded = [bool]$cfg.IncludeOgdBranded
     Set-Variable -Name Style -Value $script:Style -Scope Script; Set-Variable -Name SystemWide -Value ([switch]$script:SystemWide) -Scope Script; Set-Variable -Name IncludeOgdBranded -Value ([switch]$script:IncludeOgdBranded) -Scope Script
     $state = @(Read-State $userState)
-    $added = 0; $fixed = @(); $refreshed = @()
+    $added = 0; $fixed = @(); $refreshed = @(); $seen = @(); $allRight = $true
+    $package = ''; if ([IO.File]::Exists($guardSeen)) { $package = ([string](Get-Content -LiteralPath $guardSeen -TotalCount 1) -split "`t")[3] }
     $count = $state.Count; $state = @(Restore-ProgramIcons $state)
     if ($state.Count -ne $count) { Write-State $userState $state }
     foreach ($p in $script:programs) { $fixed += "$p (icona del suo programma)"; GLog ("rimessa l'icona del programma: {0}" -f $p) }
@@ -573,6 +642,9 @@ function Invoke-Repair {
     # copy and script are refreshed too, so the guardian never puts the old files back.
     $fromPackage = (Resolve-Path -LiteralPath $PSScriptRoot).Path -ne (Resolve-Path -LiteralPath $guardDir -ErrorAction SilentlyContinue).Path
     if ($fromPackage -and (Test-Path -LiteralPath $guardDir)) {
+        $package = Get-PackageStamp
+        # 2.0.1.11: an older version (every 15 minutes) or another choice of "PC lento".
+        if ([string]$cfg.Every -ne [string]$guardEvery) { try { Register-Guardian } catch { $allRight = $false; V ('orario del guardiano non cambiato: ' + $_.Exception.Message) } }
         try {
             Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $guardDir 'Win10Icons.ps1') -Force
             foreach ($pack in @(Get-SparePacks)) {
@@ -584,7 +656,7 @@ function Invoke-Repair {
                     if (-not (Test-Path -LiteralPath $t) -or (Get-Item -LiteralPath $t).Length -ne $f.Length) { New-Item -ItemType Directory -Path (Split-Path $t) -Force | Out-Null; Copy-Item -LiteralPath $f.FullName -Destination $t -Force }
                 }
             }
-        } catch { GLog ("scorta del guardiano non aggiornata: " + $_.Exception.Message) }
+        } catch { $allRight = $false; GLog ("scorta del guardiano non aggiornata: " + $_.Exception.Message) }
     }
     foreach ($i in @($userItems + $extUserItems + @(Get-FileTypeItems))) {
         if (Test-Wanted $i) { continue }
@@ -598,14 +670,15 @@ function Invoke-Repair {
                 New-Item -ItemType Directory -Path (Split-Path $dest) -Force | Out-Null
                 Copy-Item -LiteralPath $r.Src -Destination $dest -Force
                 $fixed += ("file {0}" -f (Split-Path $dest -Leaf)); GLog ("file icona mancante ricopiato: {0}" -f $dest)
-            } catch { GLog ("file icona NON ricopiato: {0}: {1}" -f $dest, $_.Exception.Message); continue }
+            } catch { $allRight = $false; GLog ("file icona NON ricopiato: {0}: {1}" -f $dest, $_.Exception.Message); continue }
         }
         elseif ($fromPackage -and (Test-Path -LiteralPath $r.Src) -and (Get-Item -LiteralPath $r.Src).Length -ne (Get-Item -LiteralPath $dest).Length) {
             try { Copy-Item -LiteralPath $r.Src -Destination $dest -Force; $refreshed += (Split-Path $dest -Leaf); GLog ("file icona aggiornato: {0}" -f $dest) }
-            catch { GLog ("file icona NON aggiornato: {0}: {1}" -f $dest, $_.Exception.Message) }
+            catch { $allRight = $false; GLog ("file icona NON aggiornato: {0}: {1}" -f $dest, $_.Exception.Message) }
         }
         $want = $dest + ',0'
         $o = Get-RegValue $i.Path $i.Name
+        $seen += @{ Path = $i.Path; Name = $i.Name; Value = $want; Bin = $i.Bin; DriveBars = $i.DriveBars }
         if ([string]$o.Value -eq $want) { continue }
         if ($i.Bin) {
             # 1.7.1.1: full or empty, whichever of our two icons Windows put there is right: leave it.
@@ -618,7 +691,7 @@ function Invoke-Repair {
             $state += [pscustomobject][ordered]@{ Path = $i.Path; Name = $i.Name; KeyExisted = $o.KeyExisted; Exists = $o.Exists; Value = $o.Value; Kind = $o.Kind }; $added++
         }
         try { Set-RegString $i.Path $i.Name $want; $fixed += $i.Why; GLog ("riparata: {0}  (Windows aveva messo: {1})" -f $i.Why, $(if ($o.Value) { $o.Value } else { 'niente' })) }
-        catch { GLog ("NON riparata: {0}: {1}" -f $i.Why, $_.Exception.Message) }
+        catch { $allRight = $false; GLog ("NON riparata: {0}: {1}" -f $i.Why, $_.Exception.Message) }
     }
     # 1.4.5.3: never leave broken icons. A place that points to one of OUR files that no longer exists (folder
     # cleaned, other account...) shows a blank page or a yellow folder: give it the original Windows icon back.
@@ -635,6 +708,7 @@ function Invoke-Repair {
     }
     if ($added) { Write-State $userState $state }
     if ($fixed.Count) { Refresh-Icons; V ("riparate {0} icone: {1}" -f $fixed.Count, ($fixed -join '; ')) } else { V 'tutte le icone sono al loro posto' }
+    if ($allRight) { Write-Seen $seen $package } elseif (Test-Path -LiteralPath $guardSeen) { Remove-Item -LiteralPath $guardSeen -Force }
     $script:report.Repaired = $fixed
     $script:report.Refreshed = $refreshed
     if ($refreshed.Count) { Refresh-Icons; V ("aggiornati {0} file di icone al formato di Windows" -f $refreshed.Count) }
@@ -659,6 +733,8 @@ try {
                 # 1.4.3.5: final check after the refresh - list anything Windows did not keep.
                 Start-Sleep -Seconds 2
                 $lost = @($script:written | Where-Object { [string](Get-RegValue $_.Path $_.Name).Value -ne $_.Value })
+                $mine = @($script:written | Where-Object { $_.Path -like 'HKCU:\*' })
+                if ($doUser -and -not $NoGuardian -and -not $lost.Count -and -not $script:itemErrors.Count -and $mine.Count) { Write-Seen $mine (Get-PackageStamp) }
                 if ($lost.Count) { foreach ($l in $lost) { V ("NON mantenuto da Windows dopo l'aggiornamento: {0} ({1})" -f $l.Why, $l.Path) }; $report.NotKept = @($lost | ForEach-Object { $_.Why }) }
                 else { V ("controllo finale: {0} valori scritti, tutti ancora presenti" -f $script:written.Count) }
             }
@@ -678,7 +754,7 @@ try {
 }
 if ($script:applied.Count) { $report.Items = $script:applied }
 $report.UserApplied = Test-Path -LiteralPath $userState
-$report.Guardian = [bool](Get-ScheduledTask -TaskName $guardTask -ErrorAction SilentlyContinue)
+if ($Action -ne 'Repair') { $report.Guardian = [bool](Get-ScheduledTask -TaskName $guardTask -ErrorAction SilentlyContinue) }
 $report.MachineApplied = Test-Path -LiteralPath $machineState
 if ($script:itemErrors.Count) { $report.ItemErrors = $script:itemErrors }
 $json = $report | ConvertTo-Json -Depth 5

@@ -225,6 +225,8 @@ namespace OGD.Start
             Check("cat_password_not_word", Categories.Guess("Password Manager", "x") != "Produttivita", Categories.Guess("Password Manager", "x"));
             Check("cat_steam", Categories.Guess("Steam", "Valve.Steam") == "Giochi", Categories.Guess("Steam", "Valve.Steam"));
             Check("cat_vscode", Categories.Guess("Visual Studio Code", "Microsoft.VisualStudioCode") == "Sviluppo", Categories.Guess("Visual Studio Code", ""));
+            Check("client_steam", GameClients.Is(new AppEntry { Name = "Steam", Id = "x", Target = @"C:\Steam\steam.exe" }) && GameClients.Is(new AppEntry { Name = "Battle.net", Id = "x" }) && GameClients.Is(new AppEntry { Name = "Xbox", Id = "Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App" }));
+            Check("client_not_game", !GameClients.Is(new AppEntry { Name = "Team Fortress 2", Id = "x", Target = @"C:\Steam\steam.exe", Arguments = "-applaunch 440" }) && !GameClients.Is(new AppEntry { Name = "Steam Support Center", Id = "x" }));
             Check("hidden_uninstall", Categories.IsHidden("Uninstall Foo"));
 
             // Search: every word in any order, no accents, initials, other names, one typing mistake.
@@ -235,6 +237,16 @@ namespace OGD.Start
             Check("find_typo", Finder.Near("discrod", "Discord") && !Finder.Near("steam", "Discord"));
             Check("find_nothing", Finder.Score("zzqx", "Steam") == 0);
             Check("find_order", Finder.Score("steam", "Steam") > Finder.Score("steam", "Steam Support Center") && Finder.Score("edge", "Microsoft Edge") > Finder.Score("edge", "Knowledge Base"));
+
+            Check("find_command", Finder.Command("regedit")?.File != null && Finder.Command("ping 127.0.0.1")?.Args == "127.0.0.1" && Finder.Command(@"C:\Windows")?.Exact == true && Finder.Command("zzqx") == null);
+            Check("uninstall_split", AppActions.Split("MsiExec.exe /I{AB}") == ("MsiExec.exe", "/X{AB}") && AppActions.Split("\"C:\\a b\\u.exe\" /S") == (@"C:\a b\u.exe", "/S") && AppActions.Split(@"C:\a b\u.exe /S") == (@"C:\a b\u.exe", "/S"));
+            using (var hk = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\OgdProvaNegozio"))
+            {
+                hk.SetValue("DisplayName", "Ogd Prova Negozio"); hk.SetValue("UninstallString", @"C:\OgdProva\via.exe"); hk.SetValue("InstallLocation", @"C:\OgdProva");
+            }
+            Check("uninstall_same", AppActions.FindUninstaller("Altro Nome", @"C:\OgdProva\bin\a.exe")?.Name == "Ogd Prova Negozio" && AppActions.FindUninstaller("Ogd Prova Negozio", "") != null);
+            Check("uninstall_game_not_store", AppActions.FindUninstaller("Gioco Xyz", @"C:\OgdProva\giochi\common\Xyz\x.exe") == null);
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\OgdProvaNegozio", false);
 
             // Settings links: all present and well-formed.
             var pages = SettingsCatalog.Pages();
@@ -249,6 +261,9 @@ namespace OGD.Start
             bool loaded = done.Wait(TimeSpan.FromSeconds(60));
             Check("apps_loaded", loaded && AppCatalog.Apps.Count > 0, AppCatalog.Apps.Count);
             r["apps_by_category"] = AppCatalog.Apps.GroupBy(a => a.Category).ToDictionary(g => g.Key, g => g.Count());
+            var tasks = new Thread(ClassicTasks.Load); tasks.SetApartmentState(ApartmentState.STA); tasks.Start(); tasks.Join(60000);
+            Check("classic_tasks", ClassicTasks.List.Count > 50 && Finder.Settings("firewall").Count > 0, ClassicTasks.List.Count);
+            r["find_firewall"] = Finder.Settings("firewall").Select(e => e.Title).ToArray();
             // Every entry of the Windows list must be found by its own name.
             Check("find_every_app", AppCatalog.All.All(a => Finder.Apps(a.Name).Contains(a)), AppCatalog.All.Where(a => !Finder.Apps(a.Name).Contains(a)).Select(a => a.Name).Take(10).ToArray());
             r["apps_all"] = AppCatalog.All.Count; r["apps_from_shortcuts"] = AppCatalog.All.Where(a => a.IsFile).Select(a => a.Name).ToArray();
@@ -269,6 +284,18 @@ namespace OGD.Start
                 Check("menu_look", look[typeof(System.Windows.Controls.ContextMenu)] is Style && look[typeof(System.Windows.Controls.MenuItem)] is Style
                     && look[System.Windows.Controls.MenuItem.SeparatorStyleKey] is Style);
                 s.Close(); p.Close();
+                // "Aggiungi app": built always; the choice is saved only on the CI (it writes the user's sections).
+                var pick = new PickerWindow("Giochi");
+                Check("picker_built", pick.Content != null);
+                if (Environment.GetEnvironmentVariable("OGD_START_LIVE") == "1" && AppCatalog.Apps.FirstOrDefault(a => a.Category != "Giochi") is AppEntry one)
+                {
+                    pick.TickForTest(one.Id, true); pick.Save();
+                    bool added = one.Category == "Giochi";
+                    var again = new PickerWindow("Giochi"); again.TickForTest(one.Id, false); again.Save();
+                    Check("picker_saves", added && one.Category != "Giochi", one.Name + ": " + one.Category);
+                    r["clients_found"] = GameClients.Scan();
+                }
+                pick.Close();
                 // The four skins: built, laid out and (with OGD_START_SHOTS) drawn to a PNG each. Nothing is shown.
                 string shots = Environment.GetEnvironmentVariable("OGD_START_SHOTS");
                 foreach (var (skin, id, _) in SkinChoice.All)

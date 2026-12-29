@@ -5,7 +5,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const api = window.ogd || null;   // null = preview in a normal browser (sample data)
-  let lang = 'it', theme = 'Dark', version = '2.0.1.10 DEV';
+  let lang = 'it', theme = 'Dark', version = '2.0.1.11 DEV';
   let T = window.OGD_TEXT.it, P = window.OGD_PATCH_TEXT.it;
   let state = null;          // patch state from the engine
   let cat = null, step = 0, profile = null;   // debloater: 0 apps, 1 changes, 2 summary
@@ -142,7 +142,12 @@
   async function checkState() {
     $('#status').innerHTML = `<div class="loading">${esc(t('checking'))}</div>`;
     let data = null;
-    await runEngine(['patch-stato'], (ev) => { if (ev.type === 'stato') data = ev.data; });
+    await runEngine(['patch-stato'], (ev) => {
+      if (ev.type !== 'stato') return;
+      data = ev.data;
+      // 2.0.1.11: shown at once; the engine still checks the icons for a moment (the buttons stay locked until then).
+      if (data && data.flat) { state = data; renderState(); syncOptions(); }
+    });
     if (!api) data = demoState();
     if (!data) { $('#status').innerHTML = `<div class="loading">${esc(T.engineMissing)}</div>`; return; }
     state = data;
@@ -168,7 +173,7 @@
       add(w.applied && !w.missing.length, 'Windhawk', !w.installed ? (w.canInstall ? p('StWhChoice') : p('StWhNone')) : (w.applied ? p('StWhOn') : p('StWhOff'))
         + (w.missing.length ? '   |   ' + p('StWhMissing', w.missing.join(', ')) : '') + (w.conflicts.length ? '   |   ' + p('StWhConflicts', w.conflicts.join(', ')) : ''), w.applied && w.missing.length > 0, true);
     }
-    if (s.drivebars) add(s.drivebars.installed && s.drivebars.running, p('BarsName'), s.drivebars.installed ? p('StBarsOn', s.drivebars.drives.join('  ') || '-', s.drivebars.running ? '' : p('BarsStopped')) : p('StBarsOff'), s.drivebars.installed && !s.drivebars.running, true);
+    if (s.drivebars) add(s.drivebars.installed && s.drivebars.running, p('BarsName'), s.drivebars.installed ? p(s.slow ? 'StBarsSlow' : 'StBarsOn', s.drivebars.drives.join('  ') || '-', s.drivebars.running ? '' : p('BarsStopped')) : p('StBarsOff'), s.drivebars.installed && !s.drivebars.running, true);
     if (s.ep) add(false, 'ExplorerPatcher', p('StEP', s.ep), true);
     split(s.perf.total > 0 && s.perf.match === s.perf.total, p('StPerf', s.perf.match, s.perf.total));
     const iconInfo = [p('Icon' + (s.look.iconStyle === 'Light' || STYLE_FOR[s.look.iconStyle] ? s.look.iconStyle : 'Modern')), s.look.systemWide ? p('OptIconsAll').split(':')[0] : ''].filter(Boolean).join(', ');
@@ -193,6 +198,8 @@
     $('#status').innerHTML = rows.filter((r) => !r.warn).map((r) => `<div class="st ${r.on ? 'on' : ''}"><span class="dot"></span><span class="k">${esc(r.k)}</span><span class="t">${esc(r.text)}</span></div>`).join('');
     const b = $('#adminBadge'); b.textContent = s.admin ? T.adminOk : T.adminNo; b.className = 'badge ' + (s.admin ? 'ok' : 'no');
   }
+  const slowChanged = (x) => !!(state && x.slow !== !!state.slow);
+  const anything = (x) => slowChanged(x) || ['flat', 'theme', 'icons', 'fast', 'menu', 'start', 'perf', 'dll', 'ai', 'drivebars', 'windhawk'].some((k) => x[k]);
   // 2.0.1.9: the panel beside the options says in plain words what Applica will do with the ticks as they are now.
   function renderDo() {
     const x = options(), w = state && state.windhawk, li = [];
@@ -208,9 +215,10 @@
     if (x.fast) li.push(p('DoFast'));
     if (x.perf) li.push(p('DoPerf'));
     if (x.ai) li.push(p('DoAI'));
+    if (slowChanged(x)) li.push(p(x.slow ? 'DoSlow' : 'DoSlowOff'));
     if (x.dll) li.push(p('DoDll'));
     if (x.dllRemove) li.push(p('DoDllRemove'));
-    const any = ['flat', 'theme', 'icons', 'fast', 'menu', 'start', 'perf', 'dll', 'ai', 'drivebars', 'windhawk'].some((k) => x[k]);
+    const any = anything(x);
     $('#doList').innerHTML = any ? [p('DoRestore'), ...li].map((s) => `<li>${esc(s)}</li>`).join('') + `<li class="end">${esc(p('DoEnd'))}</li>` : `<li class="end">${esc(p('DoNothing'))}</li>`;
   }
 
@@ -224,7 +232,7 @@
   const SKIN_NAME = { win10: 'Windows 10', win8: 'Windows 8', win7: 'Windows 7', winxp: 'Windows XP' };
   let skinSynced = false;
   let iconsSynced = false;
-  let startSynced = false; let barsSynced = false; let whSynced = false, menuSynced = false;
+  let startSynced = false; let barsSynced = false; let whSynced = false, menuSynced = false, slowSynced = false;
   function syncOptions() {
     const s = state;
     if (!skinSynced && s) { $(`input[name=skin][value=${SKIN_NAME[s.skin] ? s.skin : 'win10'}]`).checked = true; skinSynced = true; }
@@ -250,6 +258,7 @@
     if (s && s.start && s.start.installed && !startSynced) { o('oStart').checked = true; startSynced = true; }
     if (s && s.drivebars && !barsSynced) { o('oDriveBars').checked = !!s.drivebars.installed; barsSynced = true; }
     // 2.0.1.8: an unticked menu now turns the mod's one off, so the box must start from what is there.
+    if (s && !slowSynced) { o('oSlow').checked = !!s.slow; slowSynced = true; }
     if (s && s.menu && !menuSynced) { o('oMenu').checked = !!s.menu.active; menuSynced = true; }
     if (s && s.windhawk && !whSynced) { o('oWindhawk').checked = !!s.windhawk.applied; o('oSpace').checked = s.windhawk.space !== false; whSynced = true; }
     // 22/12/2026: a missing Windhawk is installed by Applica (winget); the item is off only where winget is not there either.
@@ -269,13 +278,13 @@
       flat: o('oFlat').checked, flatMode: ($('input[name=flatMode]:checked') || {}).value || 'Keep',
       theme: o('oTheme').checked, wall: o('oWall').value, pack: o('oPack').checked,
       icons: o('oIcons').checked, ogdIcons: o('oOgdIcons').checked, iconsAll: o('oIconsAll').checked, iconStyle: o('oIconStyle').value,
-      fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, drivebars: o('oDriveBars').checked, space: o('oSpace').checked, windhawk: o('oWindhawk').checked, whInstall: o('oWhInstall').checked, perf: o('oPerf').checked, ai: o('oAI').checked,
+      fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, drivebars: o('oDriveBars').checked, space: o('oSpace').checked, windhawk: o('oWindhawk').checked, whInstall: o('oWhInstall').checked, perf: o('oPerf').checked, slow: o('oSlow').checked, ai: o('oAI').checked,
       dll: o('oDll').checked, dllRemove: o('oDllRemove').checked, accent: o('oAccent').checked, instant: o('oInstant').checked, title: o('oTitle').checked, everywhere: o('oEverywhere').checked,
     };
   }
   $('#btnApplyPatch').addEventListener('click', async () => {
     const x = options();
-    if (!['flat', 'theme', 'icons', 'fast', 'menu', 'start', 'perf', 'dll', 'ai', 'drivebars', 'windhawk'].some((k) => x[k])) { await notify(p('NothingSelected')); return; }
+    if (!anything(x)) { await notify(p('NothingSelected')); return; }
     if (x.dll && state && (state.sac === 'On' || state.sac === 'Evaluation') && !(await confirm(p('DllConfirmSac', state.sac)))) return;
     const what = [];
     if (x.windhawk || x.start) what.push(p('SkinWord') + ' ' + SKIN_NAME[x.skin]);
@@ -290,6 +299,7 @@
     if (x.windhawk && !x.whInstall && state && state.windhawk && !state.windhawk.installed) { await notify(p('WhNotInstalledHint')); return; }
     if (x.perf) what.push(p('OptPerf'));
     if (x.ai) what.push(p('OptAI'));
+    if (slowChanged(x)) what.push(p(x.slow ? 'DoSlow' : 'DoSlowOff'));
     if (x.dll) what.push(p('OptEP'));
     logAct(p('Applying', what.join('; ')), 'step');
     showDrawer();
@@ -320,10 +330,16 @@
     if (!(await confirm(p('ConfirmRemove')))) return;
     showDrawer();
     await runEngine(['patch-rimuovi']);
+    slowSynced = false;
     await checkState();
   });
   $('#btnCheck').addEventListener('click', checkState);
   $('#btnExplorer').addEventListener('click', () => runEngine(['explorer']));
+  $('#btnSpeed').addEventListener('click', async () => {
+    if (!(await confirm(p('SpeedAsk'), p('BtnSpeed')))) return;
+    showDrawer();
+    await runEngine(['explorer', '--velocizza']);
+  });
   $('#btnReports').addEventListener('click', () => api && state && api.openPath('', state.reports));
   $('#btnMeasure').addEventListener('click', async () => {
     let label = 'prima';

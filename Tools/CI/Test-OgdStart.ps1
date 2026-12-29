@@ -73,7 +73,7 @@ New-Item -ItemType Directory -Path (Join-Path $bars 'bin') -Force | Out-Null
 Copy-Item (Join-Path $patch 'Start\*') (Join-Path $bars 'bin') -Recurse -Force
 Set-ItemProperty $runK -Name 'OGD RetroShell - Barre dischi' -Value ('"' + (Join-Path $bars 'bin\OGD-Start.exe') + '" --barre-dischi')
 $r = Mod 'DriveBars.ps1' 'Inspect'; Check 'Vecchia seconda copia: riconosciuta' ($r.Installed -eq $true)
-$null = Mod 'OgdStart.ps1' 'Install'
+$null = Mod 'OgdStart.ps1' 'Update'   # 2.0.1.11: what the setup does by itself
 Check 'Aggiornamento: seconda copia tolta' (-not (Test-Path (Join-Path $bars 'bin')))
 Check 'Aggiornamento: un solo avvio automatico' (-not (Get-ItemProperty $runK -Name 'OGD RetroShell - Barre dischi' -ErrorAction SilentlyContinue))
 Check 'Aggiornamento: barre ancora accese' ((Get-ItemProperty $feat).DriveBars -eq 1)
@@ -91,7 +91,9 @@ $r = Mod 'OgdStart.ps1' 'Inspect'; Check 'Menu tolto: Inspect lo dice' ($r.Insta
 $null = Mod 'DriveBars.ps1' 'Rollback'; Start-Sleep 2
 Check 'Tolto tutto: nessun processo' ((Procs).Count -eq 0); Check 'Tolto tutto: programma tolto' (-not (Test-Path $bin))
 $null = Mod 'DriveBars.ps1' 'Install'; One 'Solo barre'; Check 'Solo barre: niente menu' (-not (Ev 'Show'))
+$null = Mod 'OgdStart.ps1' 'Update'; One 'Solo barre, aggiornato dal setup'; Check 'Solo barre, aggiornato: niente menu' (-not (Ev 'Show'))
 $null = Mod 'DriveBars.ps1' 'Rollback'; Check 'Solo barre tolte: programma tolto' (-not (Test-Path $bin))
+$null = Mod 'OgdStart.ps1' 'Update'; Check 'Niente acceso: il setup non accende niente' (-not (Test-Path $bin) -and (Procs).Count -eq 0)
 $log = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Start\ogd-start.log'; if (Test-Path $log) { Get-Content $log -Tail 80 | Write-Host }
 
 Write-Host ("errori: {0}" -f $fails)

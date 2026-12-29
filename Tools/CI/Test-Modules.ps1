@@ -219,6 +219,28 @@ Check 'Icone: guardiano installato (attivita pianificata)' ([bool](Get-Scheduled
 $hk = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Classes\CLSID\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}\DefaultIcon', $true); if ($hk) { $hk.DeleteValue('', $false); $hk.Close() }
 Check 'Icone: simulata la perdita dell''icona Home' (-not (Reg $homeKey '(default)'))
 $guardScript = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Icons\Guardiano\Win10Icons.ps1'
+# 2.0.1.11: nothing changed -> the check ends at once. Every hour; with "PC lento" only at sign-in.
+function Every { @((Get-ScheduledTask -TaskName 'OGD RetroShell - Guardiano icone').Triggers | ForEach-Object { $_.Repetition.Interval } | Where-Object { $_ }) -join ',' }
+function Guard([string]$file, [string]$name) {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    & $ps -NoProfile -ExecutionPolicy Bypass -File $file -Action Repair -ReportPath (Rep $name) | Out-Null
+    $j = Get-Content (Rep $name) -Raw | ConvertFrom-Json; Write-Host "$name`: $([Math]::Round($sw.Elapsed.TotalSeconds, 1)) s, rapido: $($j.Quick)"; $j
+}
+Check 'Guardiano: ogni 60 minuti' ((Every) -eq 'PT60M' -or (Every) -eq 'PT1H') "($(Every))"
+$null = Guard $guardScript 'guardia-1'
+Check 'Guardiano: controllo rapido se niente e cambiato' ((Guard $guardScript 'guardia-2').Quick -eq $true)
+$pkg = Join-Path $patch 'Win10Icons.ps1'
+$null = Guard $pkg 'guardia-app-1'
+Check 'Guardiano: rapido anche all apertura dell app' ((Guard $pkg 'guardia-app-2').Quick -eq $true)
+$wasHome = Reg $homeKey '(default)'
+Remove-ItemProperty -LiteralPath $homeKey -Name '(default)'
+$g = Guard $guardScript 'guardia-3'
+Check 'Guardiano: icona tolta, rimessa' (-not $g.Quick -and (Reg $homeKey '(default)') -eq $wasHome)
+$skin = 'HKCU:\Software\OGD\RetroShell'; if (-not (Test-Path $skin)) { New-Item $skin -Force | Out-Null }
+Set-ItemProperty $skin -Name SlowPC -Value 1 -Type DWord; $null = Guard $pkg 'guardia-lento'
+Check 'PC lento: guardiano solo all accesso' (-not (Every)) "($(Every))"
+Remove-ItemProperty $skin -Name SlowPC; $null = Guard $pkg 'guardia-normale'
+Check 'PC lento spento: di nuovo ogni ora' ([bool](Every)) "($(Every))"
 Check 'Icone: copia del modulo per il guardiano' (Test-Path $guardScript)
 $p = Start-Process -FilePath $ps -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $guardScript + '"'), '-Action', 'Repair', '-ReportPath', ('"' + (Rep 'icons-repair') + '"')) -Wait -PassThru -WindowStyle Hidden
 Check 'Icone: Repair eseguito' ($p.ExitCode -eq 0) "(exit $($p.ExitCode))"
@@ -300,6 +322,17 @@ foreach ($w in 'Prisma', 'Metro', 'Aurora', 'Orizzonte') {
         Check "Temi: $w $m con il suo sfondo" ($wf -like "*OGD-Stile-$w-$m.jpg" -and (Test-Path -LiteralPath $wf)) "($wf)"
     }
 }
+# 2.0.1.11: sounds turned off by the user stay off after the theme.
+$snd = 'HKCU:\AppEvents\Schemes'; $ding = "$snd\Apps\.Default\.Default\.Current"
+if (-not (Test-Path $ding)) { New-Item $ding -Force | Out-Null }
+Set-Item -LiteralPath $snd -Value '.None'; Set-Item -LiteralPath $ding -Value ''
+$r = Run 'Install-FlatTheme.ps1' @('-Action', 'Apply', '-Mode', 'Light', '-ReportPath', (Rep 'theme-apply-suoni')) 180; Code 'Temi Apply con i suoni spenti' $r @(0, 2); Write-Host (@($r.Out) -join ' ')
+Check 'Temi: suoni di Windows ancora spenti' ((Get-Item $snd).GetValue('') -eq '.None' -and -not (Get-Item $ding).GetValue('')) "($((Get-Item $snd).GetValue('')) / $((Get-Item $ding).GetValue('')))"
+# As if Windows had put its own back: only that is undone.
+$src = Get-Content (Join-Path $patch 'Install-FlatTheme.ps1') -Raw
+$fn = [regex]::Match($src, '(?s)function Get-Sounds.*?(?=function Invoke-Theme)').Value
+& { function V($m) { Write-Host $m }; . ([scriptblock]::Create($fn)); $b = Get-Sounds; Set-Item -LiteralPath $snd -Value '.Default'; Set-Item -LiteralPath $ding -Value 'C:\Windows\media\ding.wav'; Restore-Sounds $b }
+Check 'Temi: suoni riaccesi da Windows, rimessi spenti' ((Get-Item $snd).GetValue('') -eq '.None' -and -not (Get-Item $ding).GetValue(''))
 $r = Run 'Install-FlatTheme.ps1' @('-Action', 'Remove', '-ReportPath', (Rep 'theme-remove')) 120; Code 'Temi Remove' $r @(0, 2)
 
 # --- Explorer clean restart: views reset and restored ---------------------------------------

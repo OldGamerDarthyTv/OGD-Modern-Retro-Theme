@@ -78,7 +78,7 @@ namespace OGD.Start
 
         /// <summary>"Impostazioni OGD" and "Proprieta del computer" are windows of this process too, but not part of the menu.</summary>
         internal static bool IsPanel(IntPtr h) =>
-            System.Windows.Interop.HwndSource.FromHwnd(h)?.RootVisual is SettingsWindow or ComputerWindow;
+            System.Windows.Interop.HwndSource.FromHwnd(h)?.RootVisual is SettingsWindow or ComputerWindow or PickerWindow;
 
         internal static void Pressed(bool inside)
         {

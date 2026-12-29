@@ -155,10 +155,13 @@ namespace OGD.RetroShell.Engine
                 }
                 if (ex != null) { r.Code = 98; r.Err = ex.Message; V("ERR " + ex.Message); Fail(script); return r; }
             }
+            var sw = Stopwatch.StartNew();
             p.BeginOutputReadLine(); p.BeginErrorReadLine();
             p.WaitForExit();
+            int act = Array.IndexOf(args, "-Action");
+            lock (times) times.Add((Path.GetFileNameWithoutExtension(script) + (act >= 0 && act + 1 < args.Length ? " " + args[act + 1] : ""), sw.Elapsed.TotalSeconds));
             r.Code = p.ExitCode; r.Out = outB.ToString(); r.Err = errB.ToString();
-            V("< " + script + " exit " + r.Code);
+            V($"< {script} exit {r.Code} ({Sec(sw.Elapsed.TotalSeconds)})");
             if (r.Code != 0 && !(script == "Performance-Patch.ps1" && r.Code == 2))
             {
                 var first = string.Join(" / ", r.Err.Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0).Take(3));
@@ -166,6 +169,42 @@ namespace OGD.RetroShell.Engine
                 Fail(script);
             }
             return r;
+        }
+        // 2.0.1.11: how long each step took and which PC this is: a report from a slow PC did not say either.
+        static readonly List<(string Name, double Seconds)> times = new();
+        static string Sec(double s) => s.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s";
+        static void WriteTimes(string what)
+        {
+            try
+            {
+                var pc = PcInfo.Read();
+                var steps = new JsonArray();
+                lock (times)
+                {
+                    foreach (var (n, s) in times.OrderByDescending(x => x.Seconds)) steps.Add(new JsonObject { ["step"] = n, ["seconds"] = Math.Round(s, 1) });
+                    V("== PC: " + string.Join(" | ", pc.Select(x => x.Key + ": " + x.Value)));
+                    V("== Tempi: " + string.Join(", ", times.OrderByDescending(x => x.Seconds).Take(8).Select(x => x.Name + " " + Sec(x.Seconds))));
+                }
+                File.WriteAllText(RP("tempi-" + what + ".json"), new JsonObject { ["Pc"] = pc, ["Steps"] = steps }.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), new UTF8Encoding(false));
+            }
+            catch (Exception ex) { V("tempi non scritti: " + ex.Message); }
+        }
+        // 2.0.1.11: "PC lento". One value, read by the icon guardian, the drive bars and WindhawkTheme.ps1.
+        const string RootKey = @"Software\OGD\RetroShell";
+        static bool SlowPc()
+        {
+            try { using var k = Registry.CurrentUser.OpenSubKey(RootKey); return k?.GetValue("SlowPC") is int v && v == 1; } catch { return false; }
+        }
+        static void SetSlowPc(bool on)
+        {
+            if (on == SlowPc()) return;
+            try
+            {
+                using var k = Registry.CurrentUser.CreateSubKey(RootKey);
+                if (on) k.SetValue("SlowPC", 1, RegistryValueKind.DWord); else k.DeleteValue("SlowPC", false);
+                Log(on ? "SlowOn" : "SlowOff");
+            }
+            catch (Exception ex) { Fail("PC lento"); V("ERR PC lento: " + ex.Message); }
         }
         // 2.0.1.3: the modules that failed in this run: "Applica" and "Rimuovi tutto" say so at the end instead of "fatto".
         static readonly List<string> failed = new();
@@ -189,16 +228,7 @@ namespace OGD.RetroShell.Engine
             data["missing"] = new JsonArray(miss.Select(m => (JsonNode)JsonValue.Create(m)).ToArray());
             if (miss.Count > 0) { Emit(data); return 2; }
 
-            // Icons applied -> repair first (missing .ico copied back, values put back): it writes, so it goes alone.
             bool iconsOn = File.Exists(Path.Combine(OgdData, "Icons", "original-state.json"));
-            if (iconsOn && File.Exists(Path.Combine(OgdData, "Icons", "guardiano.json")))
-            {
-                Run("Win10Icons.ps1", "-Action", "Repair", "-ReportPath", RP("icons-repair.json"));
-                var rp = Report("icons-repair.json")?["Repaired"] as JsonArray;
-                if (rp != null && rp.Count > 0) Log("IconsRepaired", rp.Count);
-                var rf = Report("icons-repair.json")?["Refreshed"] as JsonArray;
-                if (rf != null && rf.Count > 0) { Log("IconsRefreshed", rf.Count); RestartExplorer("-RebuildIconCache"); }
-            }
             // Read-only checks in parallel: much faster than one after the other.
             var checks = new (string script, string[] args)[]
             {
@@ -233,6 +263,7 @@ namespace OGD.RetroShell.Engine
             data["drivebars"] = new JsonObject { ["installed"] = B(db?["Installed"]), ["running"] = B(db?["Running"]), ["drives"] = new JsonArray(((db?["Drives"] as JsonArray)?.Select(x => (JsonNode)S(x)) ?? Enumerable.Empty<JsonNode>()).ToArray()) };
             var wh = Report("check-windhawk.json");
             data["skin"] = CurrentSkin();
+            data["slow"] = SlowPc();
             data["windhawk"] = new JsonObject
             {
                 ["installed"] = B(wh?["WindhawkInstalled"]), ["applied"] = B(wh?["Applied"]), ["canInstall"] = B(wh?["CanInstallWindhawk"]),
@@ -286,8 +317,17 @@ namespace OGD.RetroShell.Engine
             };
             if (B(ux?["Style"]?["NotLoaded"])) Log("StStyleNotLoaded");
             data["applied"] = new[] { "FlatLook", "Icons", "Performance", "ClassicMenu" }.Any(x => File.Exists(Path.Combine(OgdData, x, "original-state.json")));
-            V($"== Controllo completato in {sw.Elapsed.TotalSeconds:0.0} s");
+            V("== Controllo completato in " + Sec(sw.Elapsed.TotalSeconds));
             Emit(data);
+            // 2.0.1.11: the icons last: the page is already filled in. (Missing .ico copied back, values put back.)
+            if (iconsOn && File.Exists(Path.Combine(OgdData, "Icons", "guardiano.json")))
+            {
+                Run("Win10Icons.ps1", "-Action", "Repair", "-ReportPath", RP("icons-repair.json"));
+                var ri = Report("icons-repair.json");
+                if (ri?["Repaired"] is JsonArray rp && rp.Count > 0) Log("IconsRepaired", rp.Count);
+                if (ri?["Refreshed"] is JsonArray rf && rf.Count > 0) { Log("IconsRefreshed", rf.Count); RestartExplorer("-RebuildIconCache"); }
+            }
+            WriteTimes("controllo");
             return 0;
         }
         static void Emit(JsonObject data) => Program.Emit("stato", new JsonObject { ["data"] = data });
@@ -327,6 +367,8 @@ namespace OGD.RetroShell.Engine
             var rp = Report("punto-ripristino.json");
             if (r.Code != 0 || rp == null || S(rp["Status"]) != "Verified") { Log("RestoreFail"); Done(false); return 3; }
             Log("RestoreOk", S(rp["SequenceNumber"]));
+            // Before the modules: three of them read it.
+            if (o.ContainsKey("slow")) SetSlowPc(O("slow"));
             bool dllToVerify = false; string dllSince = null;
             // Flat look first: the other modules save their own originals after it, so "Remove all" (reverse order) ends on the true original.
             // Aero Lite (1.7.1.0-1.7.2.1) has been removed: leftovers of a PC updated from those versions go away first
@@ -473,6 +515,7 @@ namespace OGD.RetroShell.Engine
                 }
                 else Log(B(Report("shell-verify.json")?["Loaded"]) ? "DllOk" : "DllUnknown");
             }
+            WriteTimes("applica");
             Log("AfterApply");
             return End("EndWithErrors", null);
         }
@@ -521,7 +564,9 @@ namespace OGD.RetroShell.Engine
                 if (Run("Shell-Patch.ps1", "-Action", "Uninstall", "-ReportPath", RP("old-dll-removal.json")).Code == 0) Log("DllRemoved");
             }
             try { using var k = Registry.CurrentUser.OpenSubKey(SkinKey, true); k?.DeleteValue("Skin", false); } catch { }
+            SetSlowPc(false);
             RestartExplorer("-RestoreViews", "-RebuildIconCache");
+            WriteTimes("rimuovi");
             return End("RemovedPartly", "Removed");
         }
 
@@ -552,6 +597,15 @@ namespace OGD.RetroShell.Engine
                 else { V("explorer.exe non e ripartito"); Fail("Explorer-Restart.ps1"); Log("ExplorerNotStarted"); }
             }
             if (xr.Code != 0) Log("Failed", "Explorer-Restart.ps1");
+        }
+        /// <summary>2.0.1.11: "Velocizza Esplora file" alone: saved folder views reset (the originals are backed up once), generic folder type.</summary>
+        public static int SpeedUpExplorer()
+        {
+            RestartExplorer("-ResetViews");
+            bool ok = Failed().Length == 0 && (Report("explorer-restart.json")?["Messages"] as JsonArray)?.Count > 0;
+            Log(ok ? "ViewsReset" : "Failed", "Explorer-Restart.ps1");
+            Done(ok);
+            return ok ? 0 : 1;
         }
         public static int ExplorerOnly() { Log("ExplorerTip"); RestartExplorer("-RebuildIconCache"); Log("ExplorerRestarted"); Done(true); return 0; }
 

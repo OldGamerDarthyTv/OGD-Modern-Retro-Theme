@@ -1,4 +1,4 @@
-// OGD RetroShell - OGD Start: space bar on the drive icons (2.0.1.10 DEV).
+// OGD RetroShell - OGD Start: space bar on the drive icons (2.0.1.11 DEV).
 // Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
@@ -95,9 +95,16 @@ namespace OGD.Start
             {
                 try { Update(state); }
                 catch (Exception ex) { Log.Write("barre dischi: " + ex.Message); }
-            } while (!stop.WaitOne(TimeSpan.FromSeconds(60)));
+            } while (!stop.WaitOne(TimeSpan.FromMinutes(SlowPc() ? 10 : 1)));
             Log.Write("Barre dischi chiuse");
             mutex.ReleaseMutex();
+        }
+
+        /// <summary>2.0.1.11: "PC lento", chosen in the app: the space is measured every 10 minutes instead of every minute.</summary>
+        internal static bool SlowPc()
+        {
+            try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\OGD\RetroShell"); return k?.GetValue("SlowPC") is int v && v == 1; }
+            catch { return false; }
         }
 
         /// <summary>Stops the bars, in this process or in another one, and waits until the last drawing is saved.</summary>

@@ -29,7 +29,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.1.10 DEV'
+$version = '2.0.1.11 DEV'
 $themeDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Themes\OGD RetroShell'
 $stateFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\FlatTheme\original-theme.json'
 $wallSource = Join-Path $PSScriptRoot 'Assets\Win10\Wallpaper\img0.jpg'
@@ -221,7 +221,26 @@ function Install-Themes {
         }
     }
 }
+# 2.0.1.11: Windows may set its default sounds again when a theme without sounds is applied. Who turned them off (or chose
+# others) must find them as they were: scheme and every event are read before and put back after, only where they changed.
+function Get-Sounds {
+    $s = @{}
+    $k = Get-Item -LiteralPath 'HKCU:\AppEvents\Schemes' -ErrorAction SilentlyContinue
+    if (-not $k) { return $s }
+    $s[$k.PSPath] = $k.GetValue('', $null, 'DoNotExpandEnvironmentNames')
+    foreach ($e in @(Get-Item -Path 'HKCU:\AppEvents\Schemes\Apps\*\*\.Current' -ErrorAction SilentlyContinue)) { $s[$e.PSPath] = $e.GetValue('', $null, 'DoNotExpandEnvironmentNames') }
+    return $s
+}
+function Restore-Sounds($before) {
+    $now = Get-Sounds; $n = 0
+    foreach ($p in @($before.Keys)) {
+        if ([string]$now[$p] -ceq [string]$before[$p]) { continue }
+        try { Set-Item -LiteralPath $p -Value ([string]$before[$p]); $n++ } catch { V ('suono non rimesso: ' + $_.Exception.Message) }
+    }
+    if ($n) { V "suoni di Windows rimessi come li avevi: $n valori" } else { V 'suoni di Windows: non toccati' }
+}
 function Invoke-Theme([string]$path) {
+    $sounds = Get-Sounds
     # Applying a .theme opens Settings > Personalization: close it again once the theme is set.
     $before = Get-CurrentTheme
     Start-Process -FilePath $path
@@ -229,6 +248,7 @@ function Invoke-Theme([string]$path) {
     do { Start-Sleep -Milliseconds 500 } while ((Get-CurrentTheme) -eq $before -and (Get-Date) -lt $deadline -and $before -ne $path)
     Start-Sleep -Seconds 2
     Get-Process -Name SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Restore-Sounds $sounds
     V ("tema attivo ora: {0}" -f (Get-CurrentTheme))
 }
 

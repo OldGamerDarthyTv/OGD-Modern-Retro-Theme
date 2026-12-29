@@ -8,19 +8,21 @@
 #                     "Impostazioni OGD" shortcut to the Start menu and starts it now, ALWAYS with normal rights.
 #   -Action Rollback  closes it, removes the Run entry, the shortcut and the program (your categories are kept
 #                     unless -Purge).
+#   -Action Update    2.0.1.11, run by the setup: if this user has the menu or the drive bars, the program is replaced with the
+#                     new one (and the second copy of the versions before goes away with its Run entry). Otherwise nothing.
 #   -Action Inspect   only reports: installed, running, .NET runtime present, package built.
 # 27/12/2026: the same program also draws the space bars of the drives (DriveBars.ps1): one OGD-Start.exe for everything.
 # Rollback leaves it running for them if they are on. The common part is in OgdStart-Comune.ps1.
 # Nothing in Windows is replaced: the native Start menu stays; OGD Start simply opens in its place.
 [CmdletBinding()]
 param(
-    [ValidateSet('Install', 'Rollback', 'Inspect')][string]$Action = 'Inspect',
+    [ValidateSet('Install', 'Rollback', 'Update', 'Inspect')][string]$Action = 'Inspect',
     [switch]$Purge,
     [switch]$NoStart,
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.1.10 DEV'
+$version = '2.0.1.11 DEV'
 . (Join-Path $PSScriptRoot 'OgdStart-Comune.ps1')
 $programs = [Environment]::GetFolderPath('Programs')
 $lnkDir = Join-Path $programs 'OGD Modern Retro Theme'
@@ -50,6 +52,18 @@ $runtime = Test-DesktopRuntime
 $report.RuntimeVersion = $runtime
 $report.PackageBuilt = Test-Path -LiteralPath $srcExe
 
+if ($Action -eq 'Update') {
+    $menuOn = Test-MenuOn; $barsOn = Test-BarsOn
+    if ($menuOn) { $Action = 'Install' }
+    elseif (-not $barsOn) { V 'ne menu ne barre dei dischi: niente da aggiornare' }
+    elseif (-not $report.PackageBuilt -or -not $runtime) { $report.Error = 'PackageOrRuntimeMissing'; V 'programma nuovo o .NET 11 mancante: resta quello di prima' }
+    else {
+        Stop-Program; Remove-OldBars
+        Set-Feature 'Menu' 0; Set-Feature 'DriveBars' 1
+        Install-Program
+        if (-not (Start-Program)) { $report.Error = 'NotStarted'; V 'ATTENZIONE: aggiornato, ma il programma non e partito' }
+    }
+}
 switch ($Action) {
     'Inspect' {
         $report.Installed = [bool](Test-MenuOn)

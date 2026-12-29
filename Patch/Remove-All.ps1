@@ -24,7 +24,7 @@ if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProces
     exit $LASTEXITCODE
 }
 $script:failed = @()
-$version = '2.0.1.10 DEV'
+$version = '2.0.1.11 DEV'
 $here = $PSScriptRoot
 if (-not $LogPath) { $LogPath = Join-Path $env:ProgramData 'OGD\RetroShell\disinstallazione.log' }
 New-Item -ItemType Directory -Path (Split-Path $LogPath) -Force | Out-Null
@@ -131,6 +131,7 @@ if ($IncludeDebloater) {
 
 # The chosen theme (HKCU\Software\OGD\RetroShell\Skin), as the app button does.
 Remove-Item -LiteralPath 'HKCU:\Software\OGD\RetroShell\Skin' -Recurse -Force -ErrorAction SilentlyContinue
+Remove-ItemProperty -LiteralPath 'HKCU:\Software\OGD\RetroShell' -Name SlowPC -ErrorAction SilentlyContinue
 
 # Never leave the user without a desktop: folder views and icon cache back, File Explorer restarted.
 [void](Invoke-Step 'Explorer-Restart.ps1' @('-Action', 'Restart', '-RestoreViews', '-RebuildIconCache', '-ReportPath', (Get-ReportFile 'explorer')))

@@ -2,7 +2,7 @@
 // @id              ogd-volume
 // @name            OGD Volume
 // @description     Icona #OGD del volume nella barra: quadrante a tacche con i colori a semaforo, rotellina per alzare e abbassare
-// @version         2.0.1.10-dev
+// @version         2.0.1.11-dev
 // @author          #OGD Productions
 // @github          https://github.com/OldGamerDarthyTv
 // @homepage        https://github.com/OldGamerDarthyTv/OGD-Modern-Retro-Theme
@@ -30,7 +30,9 @@ Un'icona #OGD del volume nell'area delle notifiche, accanto all'orologio:
 Uso:
 - **rotellina** sopra l'icona: alza e abbassa il volume;
 - **clic**: apre il mixer del volume di Windows;
-- **clic destro**: audio muto / audio attivo;
+- **clic destro**: menu con audio muto, *Impostazioni audio classiche* (la finestra
+  di sempre), *Impostazioni audio moderne* e *Mixer volume*;
+- **clic con la rotellina**: audio muto / audio attivo;
 - passandoci sopra: *Volume 45%*.
 
 Windows 11 mette le icone nuove nella freccina delle icone nascoste: per
@@ -332,6 +334,39 @@ static void ToggleMute() {
     if (g_vol && SUCCEEDED(g_vol->GetMute(&m))) g_vol->SetMute(!m, nullptr);
 }
 
+// ---------------- menu ----------------
+// 2.0.1.11: the classic sound window first, the page of the Settings app and the mixer one click away.
+static void Open(PCWSTR file, PCWSTR args) { ShellExecuteW(nullptr, L"open", file, args, nullptr, SW_SHOWNORMAL); }
+
+static void ShowMenu(POINT at) {
+    static bool open;   // the menu runs its own message loop: a second right click must not start another
+    if (open) return;
+    HMENU m = CreatePopupMenu();
+    if (!m) return;
+    int pct;
+    bool muted;
+    bool ok = ReadLevel(&pct, &muted);
+    bool it = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_ITALIAN;
+    AppendMenuW(m, MF_STRING | (ok ? 0 : MF_GRAYED) | (ok && muted ? MF_CHECKED : 0), 1, it ? L"Audio muto" : L"Mute");
+    AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(m, MF_STRING, 2, it ? L"Impostazioni audio classiche" : L"Classic sound settings");
+    AppendMenuW(m, MF_STRING, 3, it ? L"Impostazioni audio moderne" : L"Modern sound settings");
+    AppendMenuW(m, MF_STRING, 4, it ? L"Mixer volume" : L"Volume mixer");
+    SetMenuDefaultItem(m, 2, FALSE);
+    open = true;
+    StopHook();
+    SetForegroundWindow(g_wnd);   // otherwise a click elsewhere does not close it
+    int cmd = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, at.x, at.y, g_wnd, nullptr);
+    open = false;
+    DestroyMenu(m);
+    switch (cmd) {
+        case 1: ToggleMute(); break;
+        case 2: Open(L"control.exe", L"mmsys.cpl"); break;
+        case 3: Open(L"ms-settings:sound", nullptr); break;
+        case 4: Open(L"ms-settings:apps-volume", nullptr); break;
+    }
+}
+
 // ---------------- window ----------------
 
 static LRESULT CALLBACK WndProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
@@ -340,9 +375,10 @@ static LRESULT CALLBACK WndProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
             switch (LOWORD(lp)) {
                 case WM_MOUSEMOVE: StartHook(); break;
                 case NIN_SELECT: case NIN_KEYSELECT:
-                    ShellExecuteW(nullptr, L"open", L"ms-settings:apps-volume", nullptr, nullptr, SW_SHOWNORMAL);
+                    Open(L"ms-settings:apps-volume", nullptr);
                     break;
-                case WM_CONTEXTMENU: ToggleMute(); break;
+                case WM_CONTEXTMENU: ShowMenu({(short)LOWORD(wp), (short)HIWORD(wp)}); break;
+                case WM_MBUTTONUP: ToggleMute(); break;
             }
             return 0;
         case WM_OGD_UPDATE: UpdateIcon(false); return 0;

@@ -19,7 +19,7 @@ namespace OGD.Start
         public string Category;
         public ImageSource Icon;
         public string Target = "", Arguments = "";   // the program behind the shortcut, when there is one
-        public string Extra = "";                     // other names for the search: file name, English name, category
+        public string Extra = "";                     // other names for the search: file name, English name
         public bool Hidden;                           // uninstallers, manuals, web links: found by the search only
         public bool IsFile;                           // a shortcut outside the Windows app list (e.g. only on the desktop)
         public string ShellPath => IsFile ? Id : "shell:AppsFolder\\" + Id;
@@ -30,7 +30,10 @@ namespace OGD.Start
     internal static class Categories
     {
         // Keys are stable (saved in categorie.json); titles are translated.
-        public static readonly string[] Keys = { "Produttivita", "Social", "Creativita", "Utilita", "Intrattenimento", "Sviluppo", "Giochi", "Sistema", "Altro" };
+        public static readonly string[] Keys = { "Produttivita", "Social", "Creativita", "Utilita", "Intrattenimento", "Sviluppo", "Giochi", Clients, "Sistema", "Altro" };
+
+        /// <summary>2.0.1.11: Steam, Battle.net, GOG... Filled by the scan (GameClients), never by the rules below.</summary>
+        public const string Clients = "ClientGiochi";
 
         public static string Title(string key) => key switch
         {
@@ -41,6 +44,7 @@ namespace OGD.Start
             "Intrattenimento" => L.T("Intrattenimento", "Entertainment"),
             "Sviluppo" => L.T("Sviluppo", "Developer Tools"),
             "Giochi" => L.T("Giochi", "Games"),
+            Clients => L.T("Client giochi", "Game clients"),
             "Sistema" => L.T("Sistema", "System"),
             _ => L.T("Altro", "Other"),
         };
@@ -102,10 +106,24 @@ namespace OGD.Start
             catch (Exception ex) { Log.Write("categorie.json non letto: " + ex.Message); }
         }
 
-        public static void Move(AppEntry app, string key)
+        /// <summary>The user changed the sections from another window: the menu draws itself again.</summary>
+        public static Action Changed;
+
+        /// <summary>One more program in the lists, in its alphabetical place.</summary>
+        public static AppEntry Insert(AppEntry a)
         {
-            app.Category = key;
-            overrides[app.Id] = key;
+            a.Icon ??= ShellIcons.Get(a.ShellPath, 48);
+            a.Category ??= Categories.Guess(a.Name, a.Id);
+            All = All.Append(a).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            Apps = All.Where(x => !x.Hidden).ToList();
+            return a;
+        }
+
+        public static void Move(AppEntry app, string key) => Move(new List<AppEntry> { app }, key);
+        public static void Move(List<AppEntry> apps, string key)
+        {
+            if (apps.Count == 0) return;
+            foreach (var app in apps) { app.Category = key; overrides[app.Id] = key; }
             try
             {
                 Directory.CreateDirectory(Paths.StartData);
@@ -130,6 +148,8 @@ namespace OGD.Start
                 list.Add(new AppEntry { Name = name.Trim(), Id = id, Target = Prop(item, "System.Link.TargetParsingPath"), Arguments = Prop(item, "System.Link.Arguments"), Hidden = Categories.IsHidden(name) });
             }
             AddShortcuts(shell, list);
+            foreach (var exe in AddedApps.Load())
+                if (File.Exists(exe) && !list.Any(a => a.Arguments.Length == 0 && a.Target.Equals(exe, StringComparison.OrdinalIgnoreCase))) list.Add(AddedApps.Entry(exe));
             return list;
         }
 
@@ -185,7 +205,7 @@ namespace OGD.Start
                 foreach (var a in list)
                 {
                     a.Category = overrides.TryGetValue(a.Id, out var k) && Categories.Keys.Contains(k) ? k : Categories.Guess(a.Name, a.Id);
-                    a.Extra += " " + Path.GetFileNameWithoutExtension(a.Target) + " " + Categories.Title(a.Category);
+                    a.Extra += " " + Path.GetFileNameWithoutExtension(a.Target);
                     a.Icon = ShellIcons.Get(a.ShellPath, iconPx);
                 }
                 // Same name twice: both stay (two servers, two versions), the folder tells them apart.
@@ -195,6 +215,7 @@ namespace OGD.Start
                 Apps = All.Where(a => !a.Hidden).ToList();
                 Log.Write($"app caricate: {Apps.Count} in {sw.ElapsedMilliseconds} ms");
                 done?.Invoke();
+                if (ClassicTasks.List.Count == 0) ClassicTasks.Load();   // after the menu is ready: it takes a moment
             });
             th.SetApartmentState(ApartmentState.STA);
             th.IsBackground = true;

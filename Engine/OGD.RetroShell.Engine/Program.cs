@@ -70,7 +70,7 @@ namespace OGD.RetroShell.Engine
                     case "tema":
                         return PatchEngine.SetSkin(Arg(args, "--imposta") ?? "", true);
                     case "explorer":
-                        return PatchEngine.ExplorerOnly();
+                        return args.Contains("--velocizza") ? PatchEngine.SpeedUpExplorer() : PatchEngine.ExplorerOnly();
                     case "misura":
                         return PatchEngine.Measure(Arg(args, "--etichetta"));
                     case "misura-etichetta":
@@ -86,7 +86,7 @@ namespace OGD.RetroShell.Engine
                         Emit("versione", new JsonObject { ["version"] = Version, ["modules"] = PatchEngine.ModulesDir });
                         return 0;
                     default:
-                        Console.Error.WriteLine("uso: stato | applica --voci a,b [--senza-ripristino] [--prova] | ripristina --file x | selftest | patch-stato | patch-applica --opzioni <base64> | patch-rimuovi | explorer | misura --etichetta x | policy-controlla | policy-ripristina | liberatoria stato|accetta");
+                        Console.Error.WriteLine("uso: stato | applica --voci a,b [--senza-ripristino] [--prova] | ripristina --file x | selftest | patch-stato | patch-applica --opzioni <base64> | patch-rimuovi | explorer [--velocizza] | misura --etichetta x | policy-controlla | policy-ripristina | liberatoria stato|accetta");
                         return 2;
                 }
             }
