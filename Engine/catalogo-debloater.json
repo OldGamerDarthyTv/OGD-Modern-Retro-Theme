@@ -42,6 +42,11 @@
    "en": "System"
   },
   {
+   "id": "pulizia",
+   "it": "Pulizia file temporanei",
+   "en": "Temporary files cleanup"
+  },
+  {
    "id": "update",
    "it": "Windows Update",
    "en": "Windows Update"
@@ -5522,6 +5527,66 @@
     }
    ],
    "vendor": "produttore"
+  },
+  {
+   "id": "pulizia.temp-utente",
+   "group": "pulizia",
+   "title": {
+    "it": "File temporanei dei programmi (AppData)",
+    "en": "Program temporary files (AppData)"
+   },
+   "desc": {
+    "it": "Svuota AppData\\Local\\Temp da ciò che ha più di 24 ore e non è in uso. Password, cookie e profili dei browser non vengono toccati.",
+    "en": "Clears AppData\\Local\\Temp of anything older than 24 hours and not in use. Browser passwords, cookies and profiles are not touched."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "clean",
+     "target": "temp-utente"
+    }
+   ]
+  },
+  {
+   "id": "pulizia.temp-windows",
+   "group": "pulizia",
+   "title": {
+    "it": "File temporanei di Windows",
+    "en": "Windows temporary files"
+   },
+   "desc": {
+    "it": "Svuota Windows\\Temp da ciò che ha più di 24 ore e non è in uso. Password, cookie e profili dei browser non vengono toccati.",
+    "en": "Clears Windows\\Temp of anything older than 24 hours and not in use. Browser passwords, cookies and profiles are not touched."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "clean",
+     "target": "temp-windows"
+    }
+   ]
+  },
+  {
+   "id": "pulizia.errori",
+   "group": "pulizia",
+   "title": {
+    "it": "Segnalazioni di errore vecchie",
+    "en": "Old error reports"
+   },
+   "desc": {
+    "it": "Cancella i rapporti sugli errori dei programmi più vecchi di 24 ore. Tienili se stai cercando la causa di un blocco.",
+    "en": "Deletes program error reports older than 24 hours. Keep them if you are looking for the cause of a crash."
+   },
+   "risk": "basso",
+   "profiles": [],
+   "actions": [
+    {
+     "type": "clean",
+     "target": "errori"
+    }
+   ]
   }
  ]
 }

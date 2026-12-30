@@ -7,10 +7,10 @@
 
 #define AppName "OGD Modern Retro Theme"
 #ifndef AppVersion
-  #define AppVersion "2.0.1.11"
+  #define AppVersion "2.0.1.12"
 #endif
 #ifndef AppVerText
-  #define AppVerText "2.0.1.11 DEV"
+  #define AppVerText "2.0.1.12 DEV"
 #endif
 #define Publisher "#OGD Productions"
 #ifndef IncludeMicrosoftAssets
@@ -138,7 +138,7 @@ Filename: "{code:WingetPath}"; Parameters: "install --id RamenSoftware.Windhawk 
 Filename: "{app}\App\OGD-Modern-Retro-Theme.exe"; WorkingDir: "{app}\App"; Description: "{cm:RunApp}"; Flags: postinstall nowait skipifsilent shellexec
 
 [InstallDelete]
-; The folder of 1.6.x and the old launcher go away. The one of 1.7.0.0-2.0.1.11 (OGD PRODUCTIONS\OGD RetroShell) has already been renamed to {app}.
+; The folder of 1.6.x and the old launcher go away. The one of 1.7.0.0-2.0.1.12 (OGD PRODUCTIONS\OGD RetroShell) has already been renamed to {app}.
 Type: filesandordirs; Name: "{autopf}\OGD RetroShell"
 ; 2.0.0.8: every setup first deletes the program files of ANY earlier version, so nothing old is left behind.
 ; Kept on purpose: Assets\OGD-Wallpapers, OGD-Wallpapers-4K, OGD-Themes-Pack, OGD-Sfondi-Temi and Win10 (the desktop wallpaper in use
@@ -331,7 +331,7 @@ begin
     end;
   end;
   // 2.0.1.11: the copies of OGD-Start.exe in the user's profile are part of the old version: replaced now, not at the next Apply.
-  // Up to 2.0.1.11 there were two, each with its own entry at sign-in.
+  // Up to 2.0.1.12 there were two, each with its own entry at sign-in.
   if (CurStep = ssPostInstall) and FileExists(ExpandConstant('{app}\OgdStart.ps1')) then
   begin
     if not ExecAsOriginalUser(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),

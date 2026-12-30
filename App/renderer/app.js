@@ -5,7 +5,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const api = window.ogd || null;   // null = preview in a normal browser (sample data)
-  let lang = 'it', theme = 'Dark', version = '2.0.1.11 DEV';
+  let lang = 'it', theme = 'Dark', version = '2.0.1.12 DEV';
   let T = window.OGD_TEXT.it, P = window.OGD_PATCH_TEXT.it;
   let state = null;          // patch state from the engine
   let cat = null, step = 0, profile = null;   // debloater: 0 apps, 1 changes, 2 summary
@@ -463,9 +463,9 @@
   function renderSummary() {
     const box = $('#items');
     if (!selected.size) { box.innerHTML = `<div class="loading">${esc(t('sumEmpty'))}</div>`; return; }
-    const list = [...selected].map(byId).filter(Boolean), care = list.filter((i) => i.risk === 'medio').length, mine = list.filter((i) => i.appState === 'utente').length;
+    const list = [...selected].map(byId).filter(Boolean), care = list.filter((i) => i.risk === 'medio').length, mine = list.filter((i) => i.appState === 'utente').length, clean = list.some((i) => i.group === 'pulizia');
     box.innerHTML = `<h2>${esc(t('sumTitle'))}</h2><p class="muted stepnote">${esc(t('sumText'))}</p>`
-      + (care || mine ? `<p class="profile-info">${esc([care ? t('sumCare', { n: care }) : '', mine ? t('sumMine', { n: mine }) : ''].filter(Boolean).join(' '))}</p>` : '')
+      + (care || mine || clean ? `<p class="profile-info">${esc([care ? t('sumCare', { n: care }) : '', mine ? t('sumMine', { n: mine }) : '', clean ? t('sumClean') : ''].filter(Boolean).join(' '))}</p>` : '')
       + '<div class="dbcards">' + cat.groups.map((g) => {
         const l = list.filter((i) => i.group === g.id); if (!l.length) return '';
         return `<section class="dbcard"><header><h3>${esc(g.id === 'app' ? t('sumApps') : lang === 'it' ? g.it : g.en)}</h3><small>${l.length}</small></header>` + l.map((i) => `<div class="sumrow"><span class="tx"><span class="t">${esc(L(i.title))}</span>${i.choices

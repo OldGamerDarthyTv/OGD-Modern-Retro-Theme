@@ -105,5 +105,27 @@ Check 'Ripristina: piano energetico originale' ($planAfter -eq $planBefore) "($p
 $r = Eng @('applica', '--voci', 'aspetto.estensioni', '--prova'); 
 Check 'Prova: nessuna modifica' ("$(RegVal $adv 'HideFileExt')" -eq "$extBefore")
 
+# 2.0.1.12: temporary files cleanup. Old files go; recent ones and anything with browser or password data stay, inside Temp and in the real profiles.
+$old = (Get-Date).AddDays(-5); $lt = Join-Path $env:LOCALAPPDATA 'Temp'; $wt = Join-Path $env:windir 'Temp'
+function Fake([string]$f, [bool]$aged = $true) {
+    New-Item -ItemType Directory -Path (Split-Path $f) -Force | Out-Null; [IO.File]::WriteAllText($f, 'prova')
+    if ($aged) { foreach ($x in $f, (Split-Path $f)) { if ($x -ne $lt -and $x -ne $wt) { $i = Get-Item -LiteralPath $x; $i.CreationTime = $old; $i.LastWriteTime = $old } } }
+}
+$go = "$lt\ogdp-vecchio.tmp", "$lt\ogdp-cartella\a.tmp", "$wt\ogdp-win.tmp"
+$stay = "$lt\ogdp-portatile\Login Data", "$lt\ogdp-portatile\altro.tmp", "$lt\ogdp-ff\key4.db", "$lt\ogdp-chiavi.kdbx",
+    "$env:LOCALAPPDATA\Google\Chrome\User Data\OgdProva\Login Data", "$env:LOCALAPPDATA\Microsoft\Edge\User Data\OgdProva\Login Data",
+    "$env:LOCALAPPDATA\BraveSoftware\Brave-Browser\User Data\OgdProva\Login Data", "$env:APPDATA\Mozilla\Firefox\Profiles\ogdprova\logins.json"
+foreach ($f in $go + $stay) { Fake $f }
+Fake "$lt\ogdp-nuovo.tmp" $false; $stay += "$lt\ogdp-nuovo.tmp"
+$clean = 'pulizia.temp-utente,pulizia.temp-windows,pulizia.errori'
+$r = Eng @('applica', '--voci', $clean, '--prova'); Write-Host $r.Out
+Check 'Pulizia, prova a vuoto: niente cancellato' (@($go + $stay | Where-Object { -not (Test-Path -LiteralPath $_) }).Count -eq 0)
+$r = Eng @('applica', '--voci', $clean, '--senza-ripristino'); Write-Host $r.Out
+$done = @($r.Out -split "`r?`n" | Where-Object { $_ -like '{*' } | ForEach-Object { $_ | ConvertFrom-Json }) | Where-Object type -eq 'done' | Select-Object -Last 1
+Check 'Pulizia: riuscita' ($r.Code -eq 0 -and $done.ok -eq 3 -and $done.errors -eq 0)
+Check 'Pulizia: file vecchi cancellati' (@($go | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0) "($(@($go | Where-Object { Test-Path -LiteralPath $_ }) -join ', '))"
+Check 'Pulizia: password, profili dei browser e file recenti rimasti' (@($stay | Where-Object { -not (Test-Path -LiteralPath $_) }).Count -eq 0) "($(@($stay | Where-Object { -not (Test-Path -LiteralPath $_) }) -join ', '))"
+Check 'Pulizia: nessun backup vuoto, nessun riavvio chiesto' (-not $done.backup -and -not $done.restartSuggested)
+
 Write-Host ("errori: {0}" -f $fails)
 if ($fails) { exit 1 }

@@ -296,6 +296,7 @@ namespace OGD.RetroShell.Engine
                             else if (s == "protetta") { available = false; note = "protetta"; }
                             else if (s == "utente") note = "installata da te o dallo Store: non tolta dai profili";
                             break;
+                        case "clean": break;   // never "applied": it can be done again every time
                         case "powerplan": if (activePlan == ((string)a["plan"]).ToLowerInvariant()) done++; break;
                     }
                 }
@@ -341,12 +342,14 @@ namespace OGD.RetroShell.Engine
             {
                 string id = (string)it["id"];
                 var done = new JsonArray();
-                var problems = new List<string>(); bool failed = false;
+                var problems = new List<string>(); var facts = new List<string>(); bool failed = false;
                 foreach (JsonObject a in it["actions"].AsArray())
                 {
                     if (AppGone(a)) { problems.Add("non serve: " + (string)a["ifApp"] + " e gia disinstallata"); continue; }
                     try
                     {
+                        // 2.0.1.12: deleted files cannot be put back, so nothing goes in the backup.
+                        if ((string)a["type"] == "clean") { facts.Add(Cleaner.Say(Cleaner.Clean((string)a["target"], dryRun), dryRun)); continue; }
                         var before = Snapshot(a);
                         if (before == null) continue;   // not present on this PC
                         string note = dryRun ? null : Do(a);
@@ -361,18 +364,20 @@ namespace OGD.RetroShell.Engine
                         problems.Add(Describe(a) + ": " + (ex is UnauthorizedAccessException ? "bloccato da Windows (valore protetto)" : ex.Message));
                     }
                 }
-                bool itemOk = done.Count > 0 || !failed;
+                bool itemOk = done.Count > 0 || facts.Count > 0 || !failed;
                 bool onlyInfo = itemOk && problems.All(x => x.StartsWith("non serve") || x.Contains("non presente su questo PC"));
                 if (itemOk) ok2++; else err++;
                 var ev = new JsonObject { ["id"] = id, ["ok"] = itemOk };
-                if (problems.Count > 0) { ev["msg"] = string.Join(" | ", problems); ev["partial"] = itemOk && !onlyInfo; }
+                if (problems.Count + facts.Count > 0) { ev["msg"] = string.Join(" | ", facts.Concat(problems)); ev["partial"] = itemOk && !onlyInfo; }
                 Program.Emit("item", ev);
                 if (done.Count > 0) backup["items"].AsArray().Add(new JsonObject { ["id"] = id, ["actions"] = done });
                 // Saved after every item: a crash halfway never loses what was already changed.
-                if (!dryRun) Save(file, backup);
+                if (!dryRun && done.Count > 0) Save(file, backup);
             }
+            bool saved = !dryRun && backup["items"].AsArray().Count > 0;
+            bool onlyClean = items.All(i => i["actions"].AsArray().All(a => (string)a["type"] == "clean"));
             if (!dryRun) Run("rundll32.exe", "user32.dll,UpdatePerUserSystemParameters");
-            Program.Emit("done", new JsonObject { ["ok"] = ok2, ["errors"] = err, ["backup"] = dryRun ? null : file, ["restartSuggested"] = true });
+            Program.Emit("done", new JsonObject { ["ok"] = ok2, ["errors"] = err, ["backup"] = saved ? file : null, ["restartSuggested"] = !onlyClean });
             return err == 0 ? 0 : 1;
         }
 
@@ -417,7 +422,7 @@ namespace OGD.RetroShell.Engine
         static string Describe(JsonObject a) => (string)a["type"] switch
         {
             "reg" => (string)a["name"], "service" => "servizio " + a["name"], "task" => "attivita " + ((string)a["path"]).Split('\\').Last(),
-            "appx" => "app " + a["name"], _ => (string)a["type"],
+            "appx" => "app " + a["name"], "clean" => "pulizia " + a["target"], _ => (string)a["type"],
         };
 
         // ------------------------------------------------------------------ rollback

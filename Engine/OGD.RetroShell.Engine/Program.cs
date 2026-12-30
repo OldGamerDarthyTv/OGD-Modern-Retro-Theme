@@ -171,6 +171,10 @@ namespace OGD.RetroShell.Engine
                         case "appx": if (Protected.App((string)a["name"])) Bad(id + ": app PROTETTA nel catalogo " + a["name"]); break;
                         case "task": if (!((string)a["path"]).StartsWith("\\")) Bad(id + ": percorso attivita"); break;
                         case "powerplan": if (!Guid.TryParse((string)a["plan"], out _)) Bad(id + ": piano"); break;
+                        case "clean":
+                            if (!Cleaner.Known((string)a["target"])) Bad(id + ": pulizia sconosciuta " + a["target"]);
+                            if (it["profiles"].AsArray().Count > 0) Bad(id + ": una pulizia non si puo annullare, mai in un profilo");
+                            break;
                         default: Bad(id + ": tipo " + a["type"]); break;
                     }
                 }
@@ -184,7 +188,7 @@ namespace OGD.RetroShell.Engine
             if (clean != "Remove-AppxPackage : Accesso negato.") Bad("CLIXML non ripulito: " + clean);
             // The widget item must not touch TaskbarDa (protected by Windows UCPD: always refused).
             if (cat["items"].ToJsonString().Contains("TaskbarDa")) Bad("TaskbarDa nel catalogo: Windows lo blocca");
-            foreach (var m in Debloater.SelfTest(cat)) Bad(m);
+            foreach (var m in Debloater.SelfTest(cat).Concat(Cleaner.SelfTest())) Bad(m);
             // The patch modules must be found next to the engine (installed) or in Patch\ (development).
             var miss = PatchEngine.Missing().ToList();
             if (miss.Count > 0) Bad("moduli della patch non trovati (" + PatchEngine.ModulesDir + "): " + string.Join(", ", miss));
