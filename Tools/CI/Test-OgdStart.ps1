@@ -92,7 +92,7 @@ Check 'Start di Windows: il setup rispetta la scelta' ((Choice) -eq 1); $r = Mod
 $l = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path (Split-Path $lnk) 'OGD Start.lnk'))
 $p = Start-Process $l.TargetPath -ArgumentList $l.Arguments -PassThru; Check 'Collegamento OGD Start: passa la richiesta e si chiude' ($p.WaitForExit(15000)); One 'Tornati a OGD Start'
 Check 'Collegamento OGD Start: torna il nostro' ((Choice) -eq 0)
-Check 'Collegamento OGD Start: lo sa anche il programma gia aperto' ((Get-Content (Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Start\ogd-start.log') -Tail 20) -match 'scelto di nuovo OGD Start')
+Check 'Collegamento OGD Start: lo sa anche il programma gia aperto' ([bool]((Get-Content (Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Start\ogd-start.log') -Tail 20) -match 'scelto di nuovo OGD Start'))
 Set-ItemProperty $feat StartWindows 1 -Type DWord; Start-Sleep 1
 # The resident program must know of the choice as if made in its own menu: start it again, then the event of Shift+click.
 $null = Mod 'OgdStart.ps1' 'Update'; One 'Di nuovo lo Start di Windows'; Check 'Maiusc+clic: la scelta di partenza e Windows' ((Choice) -eq 1)
