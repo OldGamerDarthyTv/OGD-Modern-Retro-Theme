@@ -22,6 +22,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
+$keepChoice = $false
 $version = '2.0.1.12 DEV'
 . (Join-Path $PSScriptRoot 'OgdStart-Comune.ps1')
 $programs = [Environment]::GetFolderPath('Programs')
@@ -53,7 +54,7 @@ $report.RuntimeVersion = $runtime
 $report.PackageBuilt = Test-Path -LiteralPath $srcExe
 
 if ($Action -eq 'Update') {
-    $menuOn = Test-MenuOn; $barsOn = Test-BarsOn
+    $menuOn = Test-MenuOn; $barsOn = Test-BarsOn; $keepChoice = $true   # the setup does not change which Start menu opens
     if ($menuOn) { $Action = 'Install' }
     elseif (-not $barsOn) { V 'ne menu ne barre dei dischi: niente da aggiornare' }
     elseif (-not $report.PackageBuilt -or -not $runtime) { $report.Error = 'PackageOrRuntimeMissing'; V 'programma nuovo o .NET 11 mancante: resta quello di prima' }
@@ -69,6 +70,7 @@ switch ($Action) {
         $report.Installed = [bool](Test-MenuOn)
         $report.Running = $report.Installed -and [bool](Get-Running).Count
         $report.AutoStart = [bool](Get-ItemProperty -LiteralPath $runKey -Name $runName -ErrorAction SilentlyContinue)
+        $report.WindowsChosen = $report.Installed -and (Get-Feature 'StartWindows') -eq 1
         V ("installato: {0} - in esecuzione: {1} - avvio automatico: {2} - .NET Desktop Runtime 11+: {3}" -f $report.Installed, $report.Running, $report.AutoStart, $(if ($runtime) { $runtime } else { 'NO' }))
     }
     'Install' {
@@ -85,6 +87,8 @@ switch ($Action) {
         Remove-OldBars
         if ($bars) { Set-Feature 'DriveBars' 1 }
         Set-Feature 'Menu' 1
+        # 2.0.1.12: OGD Start asked for in the app: the Start button opens it again.
+        if (-not $keepChoice) { Set-Feature 'StartWindows' 0 }
         Install-Program
         New-Item -ItemType Directory -Path $lnkDir -Force | Out-Null
         if (Test-Path -LiteralPath $oldLnkDir) { Remove-Item -LiteralPath $oldLnkDir -Recurse -Force -ErrorAction SilentlyContinue }

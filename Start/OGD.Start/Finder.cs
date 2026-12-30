@@ -245,6 +245,41 @@ namespace OGD.Start
         // A sensible first list, before the menu knows the user's habits.
         static readonly string[] First = { "microsoft edge", "google chrome", "firefox", "outlook", "posta", "esplora file", "file explorer", "steam", "discord", "spotify", "blocco note", "notepad", "calcolatrice", "calculator", "terminale", "terminal", "foto", "photos", "microsoft store" };
 
+        // 2.0.1.12: the order given by hand to each section (and to the sections themselves), the size of the tiles, when a program was first seen.
+        public const string PinKey = "#fissate", SectionKey = "#sezioni";
+        static readonly string OrderFile = Path.Combine(Paths.StartData, "ordine.json"), SizeFile = Path.Combine(Paths.StartData, "riquadri.json"), SeenFile = Path.Combine(Paths.StartData, "visti.json");
+        static readonly Dictionary<string, List<string>> orders = Read<Dictionary<string, List<string>>>(OrderFile) ?? new();
+        static readonly Dictionary<string, string> sizes = Read<Dictionary<string, string>>(SizeFile) ?? new();
+        static Dictionary<string, long> seen = Read<Dictionary<string, long>>(SeenFile);
+
+        public static bool HasOrder(string key) => orders.ContainsKey(key);
+        public static void SetOrder(string key, IEnumerable<string> ids) { if (ids == null) orders.Remove(key); else orders[key] = ids.ToList(); Save(OrderFile, orders); }
+        static int Place(string key, string id) { int i = orders.TryGetValue(key, out var l) ? l.IndexOf(id) : -1; return i < 0 ? int.MaxValue : i; }
+        /// <summary>The programs of a section: first as the user put them, then the others by use.</summary>
+        public static List<AppEntry> In(string key, IEnumerable<AppEntry> apps) => Order(apps).OrderBy(a => Place(key, a.Id)).ToList();
+        public static IEnumerable<string> Sections() => Categories.Keys.OrderBy(k => Place(SectionKey, k));
+
+        public static string TileSize(string skin, AppEntry a) => sizes.TryGetValue(skin + "|" + a.Id, out var s) ? s : null;
+        public static void SetTileSize(string skin, AppEntry a, string size) { sizes[skin + "|" + a.Id] = size; Save(SizeFile, sizes); }
+
+        /// <summary>Called with the full list: what was not there before is new. The first time everything is already known.</summary>
+        public static void Seen(List<AppEntry> apps)
+        {
+            if (apps.Count == 0) return;
+            bool first = seen == null; var now = first ? new() : new Dictionary<string, long>(seen); long t = first ? 0 : DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            bool changed = false;
+            foreach (var a in apps) if (now.TryAdd(a.Id, t)) changed = true;
+            if (!changed) return;
+            seen = now; Save(SeenFile, now);
+        }
+        /// <summary>Installed in the last week and not opened from here yet, the newest first.</summary>
+        public static List<AppEntry> Recent(int n)
+        {
+            var s = seen; if (s == null) return new();
+            long week = DateTimeOffset.UtcNow.AddDays(-7).ToUnixTimeSeconds();
+            return AppCatalog.Apps.Where(a => s.TryGetValue(a.Id, out long t) && t > week && Count(a) == 0).OrderByDescending(a => s[a.Id]).Take(n).ToList();
+        }
+
         static T Read<T>(string file) where T : class { try { return File.Exists(file) ? JsonSerializer.Deserialize<T>(File.ReadAllText(file)) : null; } catch { return null; } }
         static void Save(string file, object data) { try { Directory.CreateDirectory(Paths.StartData); File.WriteAllText(file, JsonSerializer.Serialize(data)); } catch (Exception ex) { Log.Write("non salvato " + file + ": " + ex.Message); } }
 
@@ -252,6 +287,8 @@ namespace OGD.Start
         public static void Record(AppEntry a) { uses[a.Id] = Count(a) + 1; Save(UseFile, uses); }
         public static bool Pinned(AppEntry a) => pins.Contains(a.Id);
         public static void Pin(AppEntry a, bool on) { pins.Remove(a.Id); if (on) pins.Add(a.Id); Save(PinFile, pins); }
+        /// <summary>The pinned ones in a new order; those of programs not in the list now are kept at the end.</summary>
+        public static void SetPins(List<AppEntry> apps) { var ids = apps.Select(a => a.Id).ToList(); ids.AddRange(pins.Where(p => !ids.Contains(p)).ToList()); pins.Clear(); pins.AddRange(ids); Save(PinFile, pins); }
         public static List<AppEntry> Pins() => pins.Select(p => AppCatalog.Apps.FirstOrDefault(a => a.Id == p)).Where(a => a != null).ToList();
 
         static int Rank(AppEntry a) { int i = Array.FindIndex(First, f => a.Name.StartsWith(f, StringComparison.OrdinalIgnoreCase)); return i < 0 ? 999 : i; }

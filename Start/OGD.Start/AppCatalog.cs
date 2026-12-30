@@ -213,6 +213,7 @@ namespace OGD.Start
                     foreach (var a in g) if (a.Target.Contains('\\')) a.Name += "  (" + Path.GetFileName(Path.GetDirectoryName(a.Target)) + ")";
                 All = list.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
                 Apps = All.Where(a => !a.Hidden).ToList();
+                Usage.Seen(Apps);
                 Log.Write($"app caricate: {Apps.Count} in {sw.ElapsedMilliseconds} ms");
                 done?.Invoke();
                 if (ClassicTasks.List.Count == 0) ClassicTasks.Load();   // after the menu is ready: it takes a moment

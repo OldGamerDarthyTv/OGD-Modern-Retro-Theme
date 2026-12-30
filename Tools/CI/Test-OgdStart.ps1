@@ -85,6 +85,20 @@ foreach ($a in '--impostazioni', '--proprieta') { $p = Start-Process $exeIn -Arg
 One 'Con le due finestre aperte'; Check 'Le due finestre sono del programma residente' ((Procs)[0].ProcessId -eq $id -and [W]::Count($id) -eq $w0 + 2) "(finestre: $w0 -> $([W]::Count($id)))"
 $null = Mod 'DriveBars.ps1' 'Rollback'; One 'Barre tolte'; Check 'Barre tolte: il menu resta, stesso processo' ((Ev 'Show') -and (Procs)[0].ProcessId -eq $id)
 Check 'Barre tolte: icone originali rimesse' (-not (Test-Path (Join-Path $bars 'stato.json')))
+# 2.0.1.12: after "Usa lo Start di Windows" there must be a way back: the shortcut, Applica, and the engine (Test-Engine). The setup keeps the choice.
+function Choice { (Get-ItemProperty $feat).StartWindows }
+Set-ItemProperty $feat StartWindows 1 -Type DWord; $null = Mod 'OgdStart.ps1' 'Update'; One 'Scelto lo Start di Windows, aggiornato dal setup'
+Check 'Start di Windows: il setup rispetta la scelta' ((Choice) -eq 1); $r = Mod 'OgdStart.ps1' 'Inspect'; Check 'Start di Windows: lo stato lo dice' ($r.WindowsChosen -eq $true)
+$l = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path (Split-Path $lnk) 'OGD Start.lnk'))
+$p = Start-Process $l.TargetPath -ArgumentList $l.Arguments -PassThru; Check 'Collegamento OGD Start: passa la richiesta e si chiude' ($p.WaitForExit(15000)); One 'Tornati a OGD Start'
+Check 'Collegamento OGD Start: torna il nostro' ((Choice) -eq 0)
+Check 'Collegamento OGD Start: lo sa anche il programma gia aperto' ((Get-Content (Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Start\ogd-start.log') -Tail 20) -match 'scelto di nuovo OGD Start')
+Set-ItemProperty $feat StartWindows 1 -Type DWord; Start-Sleep 1
+# The resident program must know of the choice as if made in its own menu: start it again, then the event of Shift+click.
+$null = Mod 'OgdStart.ps1' 'Update'; One 'Di nuovo lo Start di Windows'; Check 'Maiusc+clic: la scelta di partenza e Windows' ((Choice) -eq 1)
+$h = [Threading.EventWaitHandle]::OpenExisting('Local\OGD.RetroShell.Start.Show'); [void]$h.Set(); $h.Dispose(); Start-Sleep 3; Check 'Maiusc+clic sul pulsante Start: resta il nostro' ((Choice) -eq 0)
+Set-ItemProperty $feat StartWindows 1 -Type DWord; $null = Mod 'OgdStart.ps1' 'Install'; Check 'Applica con OGD Start: torna il nostro' ((Choice) -eq 0)
+
 $null = Mod 'DriveBars.ps1' 'Install'; $null = Mod 'OgdStart.ps1' 'Rollback'; One 'Menu tolto'
 Check 'Menu tolto: le barre restano' (Drawn); Check 'Menu tolto: il clic su Start resta a Windows' (-not (Ev 'Show'))
 $r = Mod 'OgdStart.ps1' 'Inspect'; Check 'Menu tolto: Inspect lo dice' ($r.Installed -eq $false)

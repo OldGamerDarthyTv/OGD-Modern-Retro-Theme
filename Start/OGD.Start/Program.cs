@@ -38,6 +38,7 @@ namespace OGD.Start
     {
         const string MutexName = @"Local\OGD.RetroShell.Start";
         const string ShowEvent = @"Local\OGD.RetroShell.Start.Show";
+        const string BackEvent = @"Local\OGD.RetroShell.Start.Back";   // 2.0.1.12: OGD Start chosen again
         const string ExitEvent = @"Local\OGD.RetroShell.Start.Exit";
         const string SettingsEvent = @"Local\OGD.RetroShell.Start.Settings";
         const string ComputerEvent = @"Local\OGD.RetroShell.Start.Computer";
@@ -60,12 +61,17 @@ namespace OGD.Start
             if (a0 == "--proprieta" || a0 == "--properties") return Panel<ComputerWindow>(ComputerEvent);
             if (a0 == "--impostazioni" || a0 == "--settings") return Panel<SettingsWindow>(SettingsEvent);
 
+            // 2.0.1.12: whoever opens "OGD Start" by name wants it: the Start button and the Windows key are ours again.
+            bool showIt = a0 == "--mostra" || a0 == "--show";
+            if (showIt) { StartChoice.UseWindows = false; if (Signal(BackEvent)) return 0; }
+
             // The resident instance: one per user session.
             using var mutex = new Mutex(true, MutexName, out bool first);
-            if (!first) { Signal(ShowEvent); return 0; }
+            // With the Windows Start menu chosen, only Shift+click on the Start button may ask for ours: that click means "back".
+            if (!first) { if (!StartChoice.UseWindows) Signal(ShowEvent); return 0; }
             bool menu = Features.Menu, bars = Features.DriveBars;
             if (!menu && !bars) return 0;
-            return RunResident(menu, bars, a0 == "--mostra" || a0 == "--show");
+            return RunResident(menu, bars, showIt);
         }
 
         static bool Signal(string name)
@@ -105,6 +111,7 @@ namespace OGD.Start
             KeyboardHook hook = null;
             // Without the menu there is no Show event: the OGD Stile mod looks for it before taking the click on Start.
             var show = menu ? new EventWaitHandle(false, EventResetMode.AutoReset, ShowEvent) : null;
+            var back = menu ? new EventWaitHandle(false, EventResetMode.AutoReset, BackEvent) : null;
             var exit = new EventWaitHandle(false, EventResetMode.AutoReset, ExitEvent);
             var settings = new EventWaitHandle(false, EventResetMode.AutoReset, SettingsEvent);
             var computer = new EventWaitHandle(false, EventResetMode.AutoReset, ComputerEvent);
@@ -137,7 +144,7 @@ namespace OGD.Start
 
                 // Waits for the requests of the other starts ("--mostra", "--impostazioni", "--exit"...) without polling.
                 var asks = new List<(WaitHandle ev, Action act)> { (exit, app.Shutdown), (settings, OpenPanel<SettingsWindow>), (computer, OpenPanel<ComputerWindow>) };
-                if (menu) asks.Add((show, ShowMenu));
+                if (menu) { void Back() { StartChoice.UseWindows = false; Log.Write("scelto di nuovo OGD Start"); ShowMenu(); } asks.Add((show, () => { if (StartChoice.UseWindows) Back(); else ShowMenu(); })); asks.Add((back, Back)); }
                 var handles = asks.Select(x => x.ev).ToArray();
                 new Thread(() =>
                 {
@@ -216,6 +223,29 @@ namespace OGD.Start
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
 
+        /// <summary>CI only: a real mouse drags a tile past its neighbour; the new order must be there, also in a new window, and nothing may start.</summary>
+        static bool DragsTiles(Skin skin, out string how)
+        {
+            static void Pump(int ms) { var f = new System.Windows.Threading.DispatcherFrame(); var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) }; t.Tick += (_, _) => { t.Stop(); f.Continue = false; }; t.Start(); System.Windows.Threading.Dispatcher.PushFrame(f); }
+            var w = new StartWindow(Theme.For(skin)); w.AppsLoaded(); w.ShowNear(); Pump(1000);
+            if (w.PairForTest() is not { } t) { how = "nessuna coppia di riquadri"; w.Close(); return false; }
+            Pump(300); t = w.PairForTest().Value;
+            int opened = Usage.Count(t.a);
+            new Thread(() =>
+            {
+                SetCursorPos((int)t.pa.X, (int)t.pa.Y); Thread.Sleep(150); mouse_event(2, 0, 0, 0, IntPtr.Zero); Thread.Sleep(150);
+                for (int i = 1; i <= 20; i++) { SetCursorPos((int)(t.pa.X + (t.pb.X - t.pa.X) * i / 20), (int)(t.pa.Y + (t.pb.Y - t.pa.Y) * i / 20)); mouse_event(1, 0, 0, 0, IntPtr.Zero); Thread.Sleep(30); }
+                Thread.Sleep(200); mouse_event(4, 0, 0, 0, IntPtr.Zero);
+            }) { IsBackground = true }.Start();
+            Pump(3000);
+            bool open = w.IsVisible; w.Close();
+            var now = t.s.Key == Usage.PinKey ? Usage.Pins() : Usage.In(t.s.Key, AppCatalog.Apps.Where(a => a.Category == t.s.Key));
+            how = $"{t.s.Key}: {t.a.Name} oltre {t.b.Name}, ora [{string.Join(", ", now.Take(4).Select(a => a.Name))}] menu aperto={open} avviato={Usage.Count(t.a) != opened}";
+            bool ok = now.IndexOf(t.a) == now.IndexOf(t.b) + 1 && Usage.Count(t.a) == opened;
+            Usage.SetOrder(t.s.Key, null);
+            return ok;
+        }
+
         /// <summary>Headless check for CI: catalog, categories, settings links, windows build.</summary>
         static int SelfTest(string outFile)
         {
@@ -250,6 +280,9 @@ namespace OGD.Start
             Check("uninstall_same", AppActions.FindUninstaller("Altro Nome", @"C:\OgdProva\bin\a.exe")?.Name == "Ogd Prova Negozio" && AppActions.FindUninstaller("Ogd Prova Negozio", "") != null);
             Check("uninstall_game_not_store", AppActions.FindUninstaller("Gioco Xyz", @"C:\OgdProva\giochi\common\Xyz\x.exe") == null);
             Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\OgdProvaNegozio", false);
+
+            Check("tiles_pack", string.Join(" ", StartWindow.Pack(new[] { (4, 2), (2, 2), (1, 1), (1, 1), (4, 4) }, 6, 6)) == "(0, 0) (4, 0) (0, 2) (1, 2) (2, 2)" && StartWindow.Pack(new[] { (4, 4) }, 6, 3)[0] == null,
+                  string.Join(" ", StartWindow.Pack(new[] { (4, 2), (2, 2), (1, 1), (1, 1), (4, 4) }, 6, 6)));
 
             // Settings links: all present and well-formed.
             var pages = SettingsCatalog.Pages();
@@ -337,6 +370,8 @@ namespace OGD.Start
                     w.Close();
                 }
                 Check("closes", ClosesOnClick(out string how), how);
+                if (Environment.GetEnvironmentVariable("OGD_START_LIVE") == "1")
+                    foreach (var skin in new[] { Skin.Win10, Skin.Win8 }) Check("drag_" + skin, DragsTiles(skin, out string drag), drag);
             }
             catch (Exception ex) { Check("windows_built", false, ex.Message); }
 

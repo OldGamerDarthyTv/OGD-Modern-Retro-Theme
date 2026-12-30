@@ -56,6 +56,7 @@ namespace OGD.Start
             Grid.SetRow(box, 1); main.Children.Add(box);
             Grid.SetColumn(main, 1); root.Children.Add(main);
             Grid.SetColumnSpan(railBack, 2); root.Children.Add(railBack);   // the open bar covers the list
+            Resizable(root);
             return root;
         }
 
@@ -64,19 +65,19 @@ namespace OGD.Start
             var g = Columns(new GridLength(ListWidth), new GridLength(1, GridUnitType.Star));
             g.Children.Add(LetterList());
             var groups = new WrapPanel { Margin = new Thickness(14, 10, 4, 10) };
-            void Group(string title, IEnumerable<AppEntry> apps, Action open, string key = null)
+            void Group(string title, List<AppEntry> apps, Action open, string key, int limit)
             {
+                var slot = new Slot(key, apps, limit, true);
                 var sp = new StackPanel { Width = 3 * (Tile10 + Gap), Margin = new Thickness(0, 0, 14, 16) };
-                sp.Children.Add(GroupHead(title, open, 13, key));
-                var wrap = new WrapPanel();
-                foreach (var a in apps) wrap.Children.Add(AppTile(a, Tile10, Tile10, th.TileBack, Gap));
-                sp.Children.Add(wrap);
-                groups.Children.Add(sp);
+                sp.Children.Add(GroupHead(title, open, 13, key == Usage.PinKey ? null : key));
+                sp.Children.Add(Board(slot, Tile10, Gap, 6, 6, 1000, th.TileBack));
+                Droppable(sp, slot); groups.Children.Add(sp);
             }
+            tiles.Clear();
             var pins = Usage.Pins();
-            if (pins.Count > 0) Group(L.T("Fissate", "Pinned"), pins, null);
-            foreach (var (key, apps) in ByCategory()) Group(Categories.Title(key), Usage.Order(apps).Take(6), () => ShowCategory(key), key);
-            var sc = Scroll(groups); Grid.SetColumn(sc, 1); g.Children.Add(sc);
+            if (pins.Count > 0) Group(L.T("Fissate", "Pinned"), pins, null, Usage.PinKey, 1000);
+            foreach (var (key, apps) in ByCategory()) Group(Categories.Title(key), Usage.In(key, apps), () => ShowCategory(key), key, 6);
+            var sc = homeScroll = Scroll(groups); Grid.SetColumn(sc, 1); g.Children.Add(sc);
             return g;
         }
 
@@ -109,6 +110,8 @@ namespace OGD.Start
                 }
                 return w;
             }
+            var fresh = Usage.Recent(3);
+            if (fresh.Count > 0) { Head(L.T("Aggiunte di recente", "Recently added"), false); foreach (var a in fresh) sp.Children.Add(AppRow(a, 32, 38, true)); }
             var top = Usage.Top(5).Where(a => Usage.Count(a) > 0).ToList();
             if (top.Count > 0) { Head(L.T("Più usate", "Most used"), false); foreach (var a in top) sp.Children.Add(AppRow(a, 32, 38, true)); }
             string last = null;
@@ -167,30 +170,21 @@ namespace OGD.Start
             int rows = Math.Max(2, (int)((Height - Head8 - Foot8 - 60) / (Tile8 + Gap8)));
             var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(80, 0, 40, 0) };
             int n = 0;
-            void Group(string title, List<AppEntry> apps, Action open, string key = null)
+            void Group(string title, List<AppEntry> apps, Action open, string key)
             {
                 var brush = Brush(TileColors[n++ % TileColors.Length]);
+                var slot = new Slot(key, apps, 1000, true);
                 var sp = new StackPanel { Margin = new Thickness(0, 0, 48, 0) };
-                sp.Children.Add(GroupHead(title, open, 16, key));
-                var blocks = new StackPanel { Orientation = Orientation.Horizontal };
-                StackPanel block = null, row = null;
-                int used = rows, col = 2;
-                for (int i = 0; i < apps.Count; i++)
-                {
-                    bool wide = i == 0 && apps.Count > 2;   // the most used one is a wide tile
-                    if (col + (wide ? 2 : 1) > 2)
-                    {
-                        if (used == rows) { if (blocks.Children.Count == 2) break; block = new StackPanel(); blocks.Children.Add(block); used = 0; }
-                        row = new StackPanel { Orientation = Orientation.Horizontal }; block.Children.Add(row); used++; col = 0;
-                    }
-                    row.Children.Add(AppTile(apps[i], wide ? 2 * Tile8 + Gap8 : Tile8, Tile8, brush, Gap8)); col += wide ? 2 : 1;
-                }
-                sp.Children.Add(blocks); line.Children.Add(sp);
+                sp.Children.Add(GroupHead(title, open, 16, key == Usage.PinKey ? null : key));
+                // Left to itself, the most used one is a wide tile.
+                sp.Children.Add(Board(slot, Tile8, Gap8, 4, 8, rows * 2, brush, key != Usage.PinKey && apps.Count > 2 && !Usage.HasOrder(key)));
+                Droppable(sp, slot); line.Children.Add(sp);
             }
+            tiles.Clear();
             var pins = Usage.Pins();
-            if (pins.Count > 0) Group(L.T("Fissate", "Pinned"), pins, null);
-            foreach (var (key, apps) in ByCategory()) Group(Categories.Title(key), Usage.Order(apps).ToList(), () => ShowCategory(key), key);
-            return Scroll(line, true);
+            if (pins.Count > 0) Group(L.T("Fissate", "Pinned"), pins, null, Usage.PinKey);
+            foreach (var (key, apps) in ByCategory()) Group(Categories.Title(key), Usage.In(key, apps), () => ShowCategory(key), key);
+            return homeScroll = Scroll(line, true);
         }
 
         FrameworkElement All8(IEnumerable<AppEntry> apps, bool letters, string key = null)
@@ -378,7 +372,7 @@ namespace OGD.Start
         }
 
         static IEnumerable<(string key, List<AppEntry> apps)> ByCategory() =>
-            Categories.Keys.Select(k => (k, AppCatalog.Apps.Where(a => a.Category == k).ToList())).Where(t => t.Item2.Count > 0);
+            Usage.Sections().Select(k => (k, AppCatalog.Apps.Where(a => a.Category == k).ToList())).Where(t => t.Item2.Count > 0);
 
         static Grid Columns(params GridLength[] w) { var g = new Grid(); foreach (var x in w) g.ColumnDefinitions.Add(new ColumnDefinition { Width = x }); return g; }
         static Grid Rows(params GridLength[] h) { var g = new Grid(); foreach (var x in h) g.RowDefinitions.Add(new RowDefinition { Height = x }); return g; }
@@ -415,6 +409,7 @@ namespace OGD.Start
             var b = Flat(Label(title + (open != null ? "  ›" : ""), size), Brushes.Transparent); b.Padding = new Thickness(2, 0, 0, 0); b.Height = 32; b.HorizontalAlignment = HorizontalAlignment.Left;
             if (open != null) { b.ToolTip = L.T("Mostra tutte", "Show all"); b.Click += (_, _) => open(); } else b.IsHitTestVisible = false;
             if (key == null) return b;
+            b.MouseRightButtonUp += (_, e) => { e.Handled = true; SectionMenu(b, key); };
             var line = new StackPanel { Orientation = Orientation.Horizontal };
             line.Children.Add(b);
             foreach (var (glyph, text, act) in SectionTools(key))
@@ -452,17 +447,17 @@ namespace OGD.Start
             }
         }
 
-        Button AppTile(AppEntry a, double w, double h, Brush back, double gap)
+        Button AppTile(AppEntry a, double w, double h, Brush back, double gap, Slot slot = null)
         {
             var g = new Grid();
-            double px = h > 110 ? 48 : 36;
-            var img = new Image { Source = a.Icon, Width = px, Height = px, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 14) };
+            bool small = h < 70; double px = small ? 28 : h > 200 ? 72 : h > 110 ? 48 : 36;
+            var img = new Image { Source = a.Icon, Width = px, Height = px, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, small ? 0 : 14) };
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
             g.Children.Add(img);
-            var t = Label(a.Name, 11.5, null, Brushes.White); t.VerticalAlignment = VerticalAlignment.Bottom; t.Margin = new Thickness(7, 0, 5, 5); g.Children.Add(t);
+            var t = Label(a.Name, 11.5, null, Brushes.White); t.VerticalAlignment = VerticalAlignment.Bottom; t.Margin = new Thickness(7, 0, 5, 5); if (!small) g.Children.Add(t);
             var b = Flat(g, Lighter(back)); b.Background = back; b.Width = w; b.Height = h; b.Margin = new Thickness(0, 0, gap, gap); b.Padding = new Thickness(0); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.VerticalContentAlignment = VerticalAlignment.Stretch;
-            b.ToolTip = a.Name;
-            Wire(b, a);
+            b.ToolTip = a.Name; b.Tag = a;
+            Wire(b, a, slot);
             return b;
         }
 
@@ -486,10 +481,11 @@ namespace OGD.Start
             return b;
         }
 
-        void Wire(Button b, AppEntry a)
+        void Wire(Button b, AppEntry a, Slot slot = null)
         {
             b.Click += (_, _) => { Hide(); AppCatalog.Launch(a); };
-            b.MouseRightButtonUp += (_, e) => { e.Handled = true; AppMenu(b, a); };
+            b.MouseRightButtonUp += (_, e) => { e.Handled = true; AppMenu(b, a, slot); };
+            Draggable(b, a, slot);
         }
     }
 }

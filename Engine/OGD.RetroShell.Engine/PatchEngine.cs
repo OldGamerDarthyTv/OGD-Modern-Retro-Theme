@@ -258,7 +258,7 @@ namespace OGD.RetroShell.Engine
                 ["byEP"] = B(m?["ProvidedByExplorerPatcher"]), ["backup"] = B(m?["BackupPresent"]),
             };
             var st = Report("check-start.json");
-            data["start"] = new JsonObject { ["installed"] = B(st?["Installed"]), ["running"] = B(st?["Running"]), ["runtime"] = S(st?["RuntimeVersion"]), ["built"] = B(st?["PackageBuilt"]) };
+            data["start"] = new JsonObject { ["installed"] = B(st?["Installed"]), ["running"] = B(st?["Running"]), ["windows"] = B(st?["WindowsChosen"]), ["runtime"] = S(st?["RuntimeVersion"]), ["built"] = B(st?["PackageBuilt"]) };
             var db = Report("check-drivebars.json");
             data["drivebars"] = new JsonObject { ["installed"] = B(db?["Installed"]), ["running"] = B(db?["Running"]), ["drives"] = new JsonArray(((db?["Drives"] as JsonArray)?.Select(x => (JsonNode)S(x)) ?? Enumerable.Empty<JsonNode>()).ToArray()) };
             var wh = Report("check-windhawk.json");
@@ -340,6 +340,20 @@ namespace OGD.RetroShell.Engine
         static string CurrentSkin()
         {
             try { using var k = Registry.CurrentUser.OpenSubKey(SkinKey); return k?.GetValue("Skin") is string s && Skins.ContainsKey(s) ? s : ""; } catch { return ""; }
+        }
+        /// <summary>2.0.1.12: after "Usa lo Start di Windows", the Start button and the Windows key open OGD Start again.</summary>
+        public static int BackToOgdStart()
+        {
+            bool ok = false;
+            try
+            {
+                using (var k = Registry.CurrentUser.CreateSubKey(@"Software\OGD\RetroShell\Start")) k.SetValue("StartWindows", 0, RegistryValueKind.DWord);
+                if (EventWaitHandle.TryOpenExisting(@"Local\OGD.RetroShell.Start.Back", out var ev)) { ev.Set(); ev.Dispose(); ok = true; }
+            }
+            catch (Exception ex) { V("scelta dello Start non cambiata: " + ex.Message); }
+            Log(ok ? "StartBack" : "StartNotStarted");
+            Done(ok);
+            return ok ? 0 : 1;
         }
         public static int SetSkin(string id, bool alone)
         {

@@ -43,7 +43,7 @@ namespace OGD.Start
             ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
             Topmost = true;
-            (Width, Height) = th.Skin switch { Skin.Win10 => (1012, 680), Skin.Win8 => (1600, 860), Skin.Win7 => (470, 590), _ => (480, 634) };
+            (Width, Height) = th.Skin switch { Skin.Win10 => (SavedSize(1012, 680).Width, SavedSize(1012, 680).Height), Skin.Win8 => (1600, 860), Skin.Win7 => (470, 590), _ => (480, 634) };
             UseLayoutRounding = true;
             SnapsToDevicePixels = true;
             FontFamily = new FontFamily(th.Skin == Skin.WinXP ? "Tahoma, Segoe UI" : "Segoe UI");
@@ -89,10 +89,11 @@ namespace OGD.Start
         FrameworkElement Category(string key)
         {
             var apps = AppCatalog.Apps.Where(a => a.Category == key).ToList();
+            if (Usage.HasOrder(key)) apps = Usage.In(key, apps);
             if (th.Skin == Skin.Win8) return All8(apps, false, key);
             var sp = new StackPanel { Margin = new Thickness(12, 8, 12, 8) };
             var back = Flat(Label("‹  " + Categories.Title(key), 17), th.TileHover); back.Height = 40; back.HorizontalAlignment = HorizontalAlignment.Left; back.Click += (_, _) => GoHome(); sp.Children.Add(back);
-            var wrap = new WrapPanel(); foreach (var a in apps) wrap.Children.Add(AppTile(a, Tile10, Tile10, th.TileBack, Gap)); sp.Children.Add(wrap);
+            var wrap = new WrapPanel(); var slot = new Slot(key, apps, int.MaxValue, false); foreach (var a in apps) wrap.Children.Add(AppTile(a, Tile10, Tile10, th.TileBack, Gap, slot)); Droppable(wrap, slot); sp.Children.Add(wrap);
             foreach (var t in SectionRows(key, 36)) { t.Width = 240; t.HorizontalAlignment = HorizontalAlignment.Left; sp.Children.Add(t); }
             return Scroll(sp);
         }
@@ -221,23 +222,26 @@ namespace OGD.Start
             OpenMenu(anchor, m);
         }
 
-        void AppMenu(FrameworkElement anchor, AppEntry a)
+        void AppMenu(FrameworkElement anchor, AppEntry a, Slot slot = null)
         {
             var m = new ContextMenu();
             void Item(string text, Action act) { var i = new MenuItem { Header = text }; i.Click += (_, _) => act(); m.Items.Add(i); }
             Item(L.T("Apri", "Open"), () => { Hide(); AppCatalog.Launch(a); });
             if (!a.IsStoreApp) Item(L.T("Esegui come amministratore", "Run as administrator"), () => { Hide(); AppCatalog.Launch(a, true); });
+            if (!a.IsStoreApp && a.Arguments.Length == 0 && a.Target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(a.Target))
+                Item(L.T("Esegui come altro utente", "Run as different user"), () => { Hide(); try { Process.Start(new ProcessStartInfo(a.Target) { UseShellExecute = true, Verb = "runasuser" }); } catch (Exception ex) { Log.Write("avvio come altro utente non riuscito: " + ex.Message); } });
             if (a.IsStoreApp) Item(L.T("Impostazioni app", "App settings"), () => { Hide(); AppActions.Settings(a); });
             if (File.Exists(a.Target)) Item(L.T("Apri percorso file", "Open file location"), () => { Hide(); Run("explorer.exe", "/select,\"" + a.Target + "\""); });
             if (!a.Hidden)
             {
                 bool on = Usage.Pinned(a);
-                Item(on ? L.T("Rimuovi da Start", "Unpin from Start") : L.T("Aggiungi a Start", "Pin to Start"), () => { Usage.Pin(a, !on); homeView = null; Render(); });
+                Item(on ? L.T("Rimuovi da Start", "Unpin from Start") : L.T("Aggiungi a Start", "Pin to Start"), () => { Usage.Pin(a, !on); Redraw(); });
+                TileItems(m, a, slot);
                 var move = new MenuItem { Header = L.T("Sposta nella categoria", "Move to category") };
                 foreach (var k in Categories.Keys)
                 {
                     var mi = new MenuItem { Header = Categories.Title(k), IsCheckable = true, IsChecked = a.Category == k };
-                    mi.Click += (_, _) => { AppCatalog.Move(a, k); homeView = allView = null; Render(); };
+                    mi.Click += (_, _) => { AppCatalog.Move(a, k); Redraw(); };
                     move.Items.Add(mi);
                 }
                 m.Items.Add(move);
@@ -357,13 +361,18 @@ namespace OGD.Start
         void Folder(string shellName) { Hide(); Run("explorer.exe", shellName); }
 
         // ------------------------------------------------------------------ OGD Start or the Windows Start menu
-        // Shift+click on the Start button opens the other one once, so the way back is always there.
+        // Shift+click on the Start button: with the Windows one chosen it goes back to OGD Start for good (2.0.1.12); with OGD Start it opens the other one once.
         Button choiceButton;
 
         void SwitchStart()
         {
             if (StartChoice.UseWindows) { StartChoice.UseWindows = false; ChoiceTip(); return; }
-            StartChoice.UseWindows = true; ChoiceTip(); Hide();
+            Hide();
+            // 2.0.1.12: the way back is said before leaving.
+            if (MessageBox.Show(L.T("Da adesso il pulsante Start e il tasto Windows aprono lo Start di Windows.\n\nPer tornare a OGD Start, uno di questi modi:\n\u2022 tieni premuto Maiusc e clicca il pulsante Start\n\u2022 apri lo Start di Windows, scrivi \"OGD Start\" e premi Invio\n\u2022 apri l'app OGD Modern Retro Theme e premi \"Torna a OGD Start\"\n\nContinuo?",
+                "From now on the Start button and the Windows key open the Windows Start menu.\n\nTo go back to OGD Start, either:\n\u2022 hold Shift and click the Start button\n\u2022 open the Windows Start menu, type \"OGD Start\" and press Enter\n\u2022 open the OGD Modern Retro Theme app and press \"Back to OGD Start\"\n\nContinue?"),
+                "OGD Start", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
+            StartChoice.UseWindows = true; ChoiceTip();
             Dispatcher.BeginInvoke(new Action(() => { System.Threading.Thread.Sleep(120); KeyboardHook.OpenWindowsStart(); }));
         }
 
@@ -373,7 +382,6 @@ namespace OGD.Start
             choiceButton.ToolTip = StartChoice.UseWindows
                 ? L.T("Ora Start apre lo Start di Windows: clicca per tornare a OGD Start", "Start now opens the Windows Start menu: click to go back to OGD Start")
                 : L.T("Usa lo Start di Windows (Maiusc+clic su Start apre l'altro)", "Use the Windows Start menu (Shift+click on Start opens the other one)");
-            choiceButton.Opacity = StartChoice.UseWindows ? 0.55 : 1.0;
         }
 
         // ------------------------------------------------------------------ keyboard

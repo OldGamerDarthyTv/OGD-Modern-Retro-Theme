@@ -167,7 +167,7 @@
     const mode = { Light: p('ModeLight'), Dark: p('ModeDark') }[s.flat.mode] || p('ModeMixed');
     split(s.flat.active, s.flat.active ? p('StFlatOn', mode) : p('StFlatOff', mode));
     split(s.menu.active, !s.menu.active ? p('StMenuOff') : s.menu.byMod ? p('StMenuOn') + ' (' + p('StMenuMod') + ')' : s.ep ? p('StMenuEP') : p('StMenuOn'), s.menu.active && !s.menu.byMod && !!s.ep, true);
-    split(s.start.installed && s.start.running, p(!s.start.installed ? 'StStartOff' : s.start.running ? 'StStartOn' : 'StStartStopped'), s.start.installed && !s.start.running, true);
+    split(s.start.installed && s.start.running, p(!s.start.installed ? 'StStartOff' : !s.start.running ? 'StStartStopped' : s.start.windows ? 'StStartWindows' : 'StStartOn'), s.start.installed && (!s.start.running || s.start.windows), s.start.running && s.start.windows ? 'ogd-start' : true);
     if (s.windhawk) {
       const w = s.windhawk;
       add(w.applied && !w.missing.length, 'Windhawk', !w.installed ? (w.canInstall ? p('StWhChoice') : p('StWhNone')) : (w.applied ? p('StWhOn') : p('StWhOff'))
@@ -193,8 +193,11 @@
     const look = rows.filter((r) => r.warn), active = s.flat.active || s.start.installed || !!(s.windhawk && s.windhawk.applied);
     $('#homeHead').textContent = (active ? p('HeadOn', SKIN_NAME[s.skin] || 'OGD') : p('HeadOff')) + (look.length ? (look.length === 1 ? p('HeadLook1') : p('HeadLook', look.length)) : p('HeadFine'));
     $('#look').classList.toggle('hidden', !look.length);
-    $('#look').innerHTML = look.map((r) => `<li class="warn"><span class="dot"></span><div><h3>${esc(r.k)}</h3><p>${esc(r.text)}</p></div>${r.fix ? `<button class="btn small">${esc(p('GoFix'))}</button>` : ''}</li>`).join('');
-    $$('#look button').forEach((b) => b.addEventListener('click', () => go('patch')));
+    $('#look').innerHTML = look.map((r) => `<li class="warn"><span class="dot"></span><div><h3>${esc(r.k)}</h3><p>${esc(r.text)}</p></div>${r.fix ? `<button class="btn small act" data-fix="${r.fix === true ? '' : esc(r.fix)}">${esc(p(r.fix === true ? 'GoFix' : 'BtnStartBack'))}</button>` : ''}</li>`).join('');
+    $$('#look button').forEach((b) => b.addEventListener('click', async () => {
+      if (!b.dataset.fix) { go('patch'); return; }
+      await runEngine([b.dataset.fix]); await checkState();
+    }));
     $('#status').innerHTML = rows.filter((r) => !r.warn).map((r) => `<div class="st ${r.on ? 'on' : ''}"><span class="dot"></span><span class="k">${esc(r.k)}</span><span class="t">${esc(r.text)}</span></div>`).join('');
     const b = $('#adminBadge'); b.textContent = s.admin ? T.adminOk : T.adminNo; b.className = 'badge ' + (s.admin ? 'ok' : 'no');
   }

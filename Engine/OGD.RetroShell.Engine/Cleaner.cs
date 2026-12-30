@@ -62,7 +62,8 @@ namespace OGD.RetroShell.Engine
             if (!info.Exists) return;
             string real = RealPath(root);
             // Moved elsewhere with a link (e.g. to another disk): we do not know what is there.
-            if (real == null || !string.Equals(real, LongPath(root), StringComparison.OrdinalIgnoreCase)) { r.Notes.Add("cartella collegata altrove, non toccata: " + root); return; }
+            // The link itself is not followed when opened, so it is looked at first.
+            if ((info.Attributes & FileAttributes.ReparsePoint) != 0 || real == null || !string.Equals(real, LongPath(root), StringComparison.OrdinalIgnoreCase)) { r.Notes.Add("cartella collegata altrove, non toccata: " + root); return; }
             FileSystemInfo[] top;
             try { top = info.GetFileSystemInfos(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { r.Notes.Add("cartella non leggibile: " + root); return; }
             foreach (var e in top)

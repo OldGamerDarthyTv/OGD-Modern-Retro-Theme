@@ -127,5 +127,11 @@ Check 'Pulizia: file vecchi cancellati' (@($go | Where-Object { Test-Path -Liter
 Check 'Pulizia: password, profili dei browser e file recenti rimasti' (@($stay | Where-Object { -not (Test-Path -LiteralPath $_) }).Count -eq 0) "($(@($stay | Where-Object { -not (Test-Path -LiteralPath $_) }) -join ', '))"
 Check 'Pulizia: nessun backup vuoto, nessun riavvio chiesto' (-not $done.backup -and -not $done.restartSuggested)
 
+# 2.0.1.12: "Torna a OGD Start" of the app. Here a stand-in listens in place of OGD Start.
+$sk = 'HKCU:\Software\OGD\RetroShell\Start'; New-Item $sk -Force | Out-Null; Set-ItemProperty $sk StartWindows 1 -Type DWord
+$ev = New-Object Threading.EventWaitHandle $false, 'AutoReset', 'Local\OGD.RetroShell.Start.Back'
+$r = Eng @('ogd-start'); Write-Host $r.Out
+Check 'Torna a OGD Start: scelta rimessa e programma avvisato' ($r.Code -eq 0 -and (RegVal $sk 'StartWindows') -eq 0 -and $ev.WaitOne(0)); $ev.Dispose()
+
 Write-Host ("errori: {0}" -f $fails)
 if ($fails) { exit 1 }

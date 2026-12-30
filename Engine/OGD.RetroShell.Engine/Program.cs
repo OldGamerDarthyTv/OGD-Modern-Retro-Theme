@@ -69,6 +69,8 @@ namespace OGD.RetroShell.Engine
                     // The theme alone, at once: no restore point, no administrator rights, nothing else touched.
                     case "tema":
                         return PatchEngine.SetSkin(Arg(args, "--imposta") ?? "", true);
+                    case "ogd-start":
+                        return PatchEngine.BackToOgdStart();
                     case "explorer":
                         return args.Contains("--velocizza") ? PatchEngine.SpeedUpExplorer() : PatchEngine.ExplorerOnly();
                     case "misura":
