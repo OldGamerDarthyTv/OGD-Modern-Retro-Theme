@@ -1,0 +1,26 @@
+# TEMPORARY: removed before the work is handed over.
+name: Prove del ramo
+on:
+  push:
+    branches: [claude/blocchi-esplora-risorse]
+permissions:
+  contents: read
+jobs:
+  dll:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 5 }
+      - shell: pwsh
+        run: |
+          $s = Join-Path $env:RUNNER_TEMP 'w.exe'
+          Invoke-WebRequest 'https://github.com/ramensoftware/windhawk/releases/download/v1.7.3/windhawk_setup.exe' -OutFile $s
+          Start-Process $s -ArgumentList '/S' -Wait
+          ./Tools/Windhawk/Compila-Mod.ps1
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Patch/Assets/Windhawk/ogd-completo.dll Patch/Assets/Windhawk/ogd-completo.dll.json
+          git commit -m 'Mod: DLL pronta ricompilata dal sorgente corretto'
+          git push origin HEAD:claude/blocchi-esplora-risorse

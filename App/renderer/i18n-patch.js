@@ -144,7 +144,7 @@ window.OGD_PATCH_TEXT = {
   "DllOk": "DLL caricata correttamente in Esplora risorse.",
   "DllBlocked": "Windows ha bloccato la DLL (Smart App Control): rimossa in automatico, il PC resta com'era. Serve una DLL firmata (Shell\\FIRMA-LEGGIMI.txt).",
   "DllUnknown": "Nessun blocco registrato; il caricamento sarà visibile dopo il prossimo riavvio di Esplora risorse.",
-  "DllConfirmSac": "Smart App Control è '{0}': blocchera la DLL non firmata e il livello DLL non verrà installato.",
+  "DllConfirmSac": "Smart App Control è attivo: bloccherebbe la DLL non firmata, quindi il livello DLL non verrà installato.",
   "StEPOn": "ExplorerPatcher installato: {0}",
   "StEPOff": "ExplorerPatcher non installato (facoltativo: github.com/valinet/ExplorerPatcher)",
   "EPWarn": "ExplorerPatcher e un programma separato (GPL-2.0) e non è firmato.\nCon Smart App Control attivo o in valutazione ({0}) Windows potrebbe bloccarlo e Explorer potrebbe non partire.\nContinuare con il profilo ExplorerPatcher?",
@@ -166,7 +166,7 @@ window.OGD_PATCH_TEXT = {
   "StMenuEP": "Menu classico: dipende da ExplorerPatcher, può mancare al primo avvio",
   "StMenuOff": "Menu classico: non attivo (menu Windows 11)",
   "StPerf": "Prestazioni: {0} impostazioni su {1} già come nel profilo",
-  "StSac": "Smart App Control: {0} (con On o Valutazione la DLL serve firmata)",
+  "StSac": "Smart App Control: {0}. Il livello DLL facoltativo richiede una DLL firmata",
   "StLook": "Tema: {0}  -  Icone: {1}  -  Viste cartelle: {2}",
   "StNotOgd": "non OGD",
   "StIconsOn": "attive, {1} (marchio OGD: {0})",
@@ -349,7 +349,7 @@ window.OGD_PATCH_TEXT = {
   "DllOk": "DLL loaded in File Explorer.",
   "DllBlocked": "Windows blocked the DLL (Smart App Control): removed automatically, nothing changed. A signed DLL is needed (Shell\\FIRMA-LEGGIMI.txt).",
   "DllUnknown": "No block logged; loading will show after the next File Explorer restart.",
-  "DllConfirmSac": "Smart App Control is '{0}': it will block the unsigned DLL, so the DLL layer will not be installed.",
+  "DllConfirmSac": "Smart App Control is on: it would block the unsigned DLL, so the DLL layer will not be installed.",
   "StEPOn": "ExplorerPatcher installed: {0}",
   "StEPOff": "ExplorerPatcher not installed (optional: github.com/valinet/ExplorerPatcher)",
   "EPWarn": "ExplorerPatcher is a separate program (GPL-2.0) and is not signed.\nWith Smart App Control on or in evaluation ({0}) Windows may block it and File Explorer may not start.\nContinue with the ExplorerPatcher profile?",
@@ -371,7 +371,7 @@ window.OGD_PATCH_TEXT = {
   "StMenuEP": "Classic menu: depends on ExplorerPatcher, may be missing at first start",
   "StMenuOff": "Classic menu: not active (Windows 11 menu)",
   "StPerf": "Performance: {0} of {1} settings already match the profile",
-  "StSac": "Smart App Control: {0} (On or Evaluation: the DLL must be signed)",
+  "StSac": "Smart App Control: {0}. The optional DLL layer needs a signed DLL",
   "StLook": "Theme: {0}  -  Icons: {1}  -  Folder views: {2}",
   "StNotOgd": "not OGD",
   "StIconsOn": "active, {1} (OGD mark: {0})",
@@ -421,3 +421,6 @@ Object.assign(window.OGD_PATCH_TEXT.en, {"grpSkin":"Pick the theme","StWhOn":"OG
 // 2.0.1.11: legacy PCs
 Object.assign(window.OGD_PATCH_TEXT.it, {"BtnSpeed": "Velocizza Esplora file", "SpeedAsk": "Azzero le viste salvate delle cartelle e dico a Windows di non analizzare il contenuto per scegliere la vista. Le viste originali vengono salvate la prima volta e tornano con \"Rimuovi tutto\".\n\nEsplora risorse si riavvia: le finestre delle cartelle aperte si chiudono.", "ViewsReset": "Esplora file velocizzato: viste delle cartelle azzerate, tipo cartella generico.", "OptSlow": "PC legacy (hardware lento): barre dei dischi aggiornate ogni 10 minuti, controllo delle icone solo all'accesso", "DoSlow": "Modalità PC legacy: accesa", "DoSlowOff": "Modalità PC legacy: spenta", "SlowOn": "Modalità PC legacy accesa.", "SlowOff": "Modalità PC legacy spenta.", "StBarsSlow": "attive, misurano lo spazio reale ogni 10 minuti (PC legacy): {0}{1}"});
 Object.assign(window.OGD_PATCH_TEXT.en, {"BtnSpeed": "Speed up File Explorer", "SpeedAsk": "This resets the saved folder views and tells Windows not to look at the contents to choose the view. The original views are saved the first time and come back with \"Remove all\".\n\nFile Explorer restarts: open folder windows close.", "ViewsReset": "File Explorer sped up: folder views reset, generic folder type.", "OptSlow": "Legacy PC (slow hardware): drive bars updated every 10 minutes, icon check only at sign-in", "DoSlow": "Legacy PC mode: on", "DoSlowOff": "Legacy PC mode: off", "SlowOn": "Legacy PC mode on.", "SlowOff": "Legacy PC mode off.", "StBarsSlow": "on, they measure the real space every 10 minutes (legacy PC): {0}{1}"});
+// 2.0.1.13: recent files, Smart App Control in plain words
+Object.assign(window.OGD_PATCH_TEXT.it, {"OptRecent": "tieni i file recenti nel clic destro di OGD Start (togli la spunta per più privacy)", "DoRecentOn": "file recenti tenuti", "DoRecentOff": "file recenti spenti", "SacOn": "attivo", "SacOff": "spento", "SacEval": "in valutazione (Windows osserva e non blocca)", "DllConfirmSacEval": "Smart App Control è in valutazione: adesso non blocca niente, ma Windows può attivarlo da solo e allora bloccherebbe la DLL non firmata. Per prudenza il livello DLL non verrà installato."});
+Object.assign(window.OGD_PATCH_TEXT.en, {"OptRecent": "keep recent files in the OGD Start right-click menu (untick for more privacy)", "DoRecentOn": "recent files kept", "DoRecentOff": "recent files off", "SacOn": "on", "SacOff": "off", "SacEval": "in evaluation (Windows watches and does not block)", "DllConfirmSacEval": "Smart App Control is in evaluation: it blocks nothing now, but Windows can turn it on by itself and would then block the unsigned DLL. To be safe the DLL layer will not be installed."});

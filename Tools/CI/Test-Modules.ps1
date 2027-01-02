@@ -189,7 +189,15 @@ $tipi = @(
     @{ Ext = '.7z'; Prog = 'OgdProva.Archivio'; Icon = 'C:\Program Files\OgdProva\Prova.exe,0'; Cmd = '"C:\Program Files\OgdProva\Prova.exe" "%1"'; Ours = $false }
     @{ Ext = '.conf'; Prog = 'OgdProva.Comando'; Icon = ''; Cmd = '"C:\Program Files\OgdProva\Prova.exe" "%1"'; Ours = $false }
     @{ Ext = '.toml'; Prog = 'OgdProva.Windows'; Icon = '%SystemRoot%\system32\imageres.dll,-102'; Cmd = '%SystemRoot%\system32\NOTEPAD.EXE %1'; Ours = $true }
+    # 2.0.1.13: files of other programs inside the Windows folder (Python puts py.exe there, the installers their icons).
+    @{ Ext = '.yaml'; Prog = 'OgdProva.InWindows'; Icon = "$env:windir\OgdProva.exe,1"; Cmd = ('"' + $env:windir + '\OgdProva.exe" "%1"'); Ours = $false }
+    @{ Ext = '.yml'; Prog = 'OgdProva.Installer'; Icon = "$env:windir\Installer\{11111111-2222-3333-4444-555555555555}\icona.exe,0"; Cmd = '%SystemRoot%\system32\NOTEPAD.EXE %1'; Ours = $false }
+    @{ Ext = '.cfg'; Prog = 'OgdProva.Nome'; Icon = 'shell32.dll,-152'; Cmd = 'notepad.exe %1'; Ours = $true }
 )
+$altrui = (Get-Command git.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+if ($altrui) { Copy-Item -LiteralPath $altrui -Destination "$env:windir\OgdProva.exe" -Force }
+$ditta = [string](Get-Item -LiteralPath "$env:windir\OgdProva.exe" -ErrorAction SilentlyContinue).VersionInfo.CompanyName
+Check 'Icone: programma di prova non Microsoft nella cartella di Windows' ($ditta -and $ditta -notmatch 'Microsoft') "($ditta)"
 foreach ($t in $tipi) {
     New-Item -Path "HKLM:\SOFTWARE\Classes\$($t.Prog)\shell\open\command" -Force -Value $t.Cmd | Out-Null
     if ($t.Icon) { New-Item -Path "HKLM:\SOFTWARE\Classes\$($t.Prog)\DefaultIcon" -Force -Value $t.Icon | Out-Null }
@@ -350,6 +358,13 @@ Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorA
 $track = Reg $adv 'Start_TrackDocs'
 $r = Run 'Performance-Patch.ps1' @('-Action', 'Apply', '-Scope', 'User', '-ReportPath', (Rep 'perf-apply')); Code 'Prestazioni Apply utente' $r @(0, 2)
 Check 'Prestazioni: file recenti nello Start spenti' ((Reg $adv 'Start_TrackDocs') -eq 0)
+# 2.0.1.13: the recent files are a choice, and the check reads it back.
+function Recenti([string]$n) { [void](Run 'Performance-Patch.ps1' @('-Action', 'Inspect', '-ReportPath', (Rep $n))); Get-Content -LiteralPath (Rep $n) -Raw | ConvertFrom-Json }
+$j = Recenti 'perf-recenti-no'
+Check 'Prestazioni: recenti spenti, letti dal controllo' ($j.RecentFiles -eq $false)
+$r = Run 'Performance-Patch.ps1' @('-Action', 'Apply', '-Scope', 'User', '-KeepRecent', '-ReportPath', (Rep 'perf-recenti')); Code 'Prestazioni Apply con file recenti' $r @(0, 2)
+$j = Recenti 'perf-recenti-si'
+Check 'Prestazioni: recenti tenuti' (((Reg $adv 'Start_TrackDocs') -eq 1) -and ($j.RecentFiles -eq $true) -and @($j.Items | Where-Object { $_.Setting -like '*Start_TrackDocs' -and $_.Ok }).Count -eq 1)
 $r = Run 'Performance-Patch.ps1' @('-Action', 'Rollback', '-Scope', 'User', '-ReportPath', (Rep 'perf-rollback')); Code 'Prestazioni Rollback utente' $r @(0, 2)
 Check 'Prestazioni: valore originale' ((Reg $adv 'Start_TrackDocs') -eq $track) "(prima $track, ora $(Reg $adv 'Start_TrackDocs'))"
 # 1.4.4.0: new items and an OLD backup without them (backup completed with the real original value).

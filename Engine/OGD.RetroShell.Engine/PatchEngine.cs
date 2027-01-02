@@ -276,7 +276,7 @@ namespace OGD.RetroShell.Engine
             var p = Report("check-performance.json");
             var items = (p?["Items"] as JsonArray)?.ToList() ?? new List<JsonNode>();
             int diff = items.Count(i => i?["Ok"] != null ? !B(i["Ok"]) : S(i?["Current"]) != S(i?["Target"]));
-            data["perf"] = new JsonObject { ["match"] = items.Count - diff, ["total"] = items.Count, ["backup"] = B(p?["UserBackupPresent"]) };
+            data["perf"] = new JsonObject { ["match"] = items.Count - diff, ["total"] = items.Count, ["backup"] = B(p?["UserBackupPresent"]), ["recent"] = p?["RecentFiles"] == null || B(p["RecentFiles"]) };
             object sacV = null;
             try { using var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CI\Policy"); sacV = k?.GetValue("VerifiedAndReputablePolicyState"); } catch { }
             data["sac"] = sacV is int sv ? (sv == 0 ? "Off" : sv == 1 ? "On" : sv == 2 ? "Evaluation" : "n/a") : "n/a";
@@ -473,7 +473,9 @@ namespace OGD.RetroShell.Engine
             }
             if (O("perf"))
             {
-                var pr = Run("Performance-Patch.ps1", "-Action", "Apply", "-ReportPath", RP("performance-apply.json"));
+                var pargs = new List<string> { "-Action", "Apply", "-ReportPath", RP("performance-apply.json") };
+                if (O("recent")) pargs.Add("-KeepRecent");
+                var pr = Run("Performance-Patch.ps1", pargs.ToArray());
                 Log(pr.Code == 0 ? "PerfApplied" : pr.Code == 2 ? "PerfPartial" : "Failed", "Performance-Patch.ps1");
             }
             if (O("ai"))

@@ -13,6 +13,7 @@ param(
     [ValidateSet('Inspect', 'Apply', 'Rollback')][string]$Action = 'Inspect',
     [ValidateSet('User', 'Machine', 'Both')][string]$Scope = 'Both',
     [switch]$Elevated,
+    [switch]$KeepRecent,   # 2.0.1.13: recent files stay on: OGD Start shows them with the right click
     [string]$ReportPath,
     [string]$DetailLog   # used by the elevated child: its verbose lines go here for the caller to show
 )
@@ -22,7 +23,7 @@ if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProces
 $script:itemErrors = @()
 $script:skipped = @()
 $script:finalExit = 0
-$version = '2.0.1.12 DEV'
+$version = '2.0.1.13 DEV'
 $userStateFile = Join-Path $env:LOCALAPPDATA 'OGD\RetroShell\Performance\original-state.json'
 $machineStateFile = Join-Path $env:ProgramData 'OGD\RetroShell\Performance\original-state-machine.json'
 
@@ -49,7 +50,7 @@ $userValues = @(
     @{ Path = $adv; Name = 'ListviewShadow'; Kind = 'DWord'; Value = 0; Why = 'Etichette icone desktop senza ombra' }
     @{ Path = 'HKCU:\Software\Microsoft\Windows\DWM'; Name = 'EnableAeroPeek'; Kind = 'DWord'; Value = 0; Why = 'Anteprima desktop (Peek) disattivata: meno composizione DWM' }
     @{ Path = $adv; Name = 'LaunchTo'; Kind = 'DWord'; Value = 1; Why = 'Esplora file si apre su Questo PC invece di Home' }
-    @{ Path = $adv; Name = 'Start_TrackDocs'; Kind = 'DWord'; Value = 0; Why = 'Niente file recenti nello Start' }
+    @{ Path = $adv; Name = 'Start_TrackDocs'; Kind = 'DWord'; Value = 0; Why = 'Niente file recenti nello Start'; Choice = $true }
     @{ Path = $adv; Name = 'Start_IrisRecommendations'; Kind = 'DWord'; Value = 0; Why = 'Niente suggerimenti/consigli nello Start' }
     @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer'; Name = 'ShowRecent'; Kind = 'DWord'; Value = 0; Why = 'Home senza file recenti' }
     @{ Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer'; Name = 'ShowFrequent'; Kind = 'DWord'; Value = 0; Why = 'Home senza cartelle frequenti calcolate' }
@@ -85,6 +86,9 @@ $machineValues = @(
     @{ Path = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'; Name = 'NtfsDisableLastAccessUpdate'; Kind = 'DWord'; Value = -2147483647; Why = 'NTFS: niente scrittura della data di ultimo accesso a ogni lettura (0x80000001, attivo dal riavvio) (1.4.4.0)' }
     @{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; Name = 'SystemResponsiveness'; Kind = 'DWord'; Value = 10; OnlyLower = $true; Why = 'Riserva CPU per attivita multimediali di sfondo dal 20% al 10% (mai alzata) (1.4.4.0)' }
 )
+
+# 2.0.1.13: without this list of Windows the recent files of a program in OGD Start are empty: the user chooses.
+if ($KeepRecent) { foreach ($d in $userValues) { if ($d.Choice) { $d.Value = 1; $d.Why = 'File recenti tenuti per il clic destro di OGD Start (scelta dell''utente)' } } }
 
 # SystemParametersInfo animation switches (user scope, applied live).
 Add-Type -Namespace OGDPerf -Name Spi -MemberDefinition @'
@@ -219,7 +223,8 @@ switch ($Action) {
             $cur = Current $d; $ok = "$cur" -eq "$($d.Value)"
             # 2.0.1.3: a value that is already better than the profile is fine (Applica leaves it alone).
             if (-not $ok -and $d.OnlyLower) { $n = 0; $ok = [int]::TryParse([string]$cur, [ref]$n) -and $n -le [int]$d.Value }
-            $report.Items += [ordered]@{ Setting = "$($d.Path)\$($d.Name)"; Current = $cur; Target = $d.Value; Ok = $ok; Why = $d.Why }
+            if ($d.Choice) { $ok = $true; $report.RecentFiles = ("$cur" -ne '0') }   # both values are fine: it is a choice
+            $report.Items += [ordered]@{ Setting = "$($d.Path)\$($d.Name)"; Current = $cur; Target = $(if ($d.Choice) { $cur } else { $d.Value }); Ok = $ok; Why = $d.Why }
         }
         foreach ($s in $spiSwitches) { $report.Items += [ordered]@{ Setting = "SPI $($s.Name)"; Current = (Get-Spi $s); Target = $s.Target; Why = $s.Why } }
         $report.Items += [ordered]@{ Setting = 'SPI MinMaxAnimation'; Current = (Get-MinMaxAnimation); Target = 0; Why = 'Animazione riduci/ingrandisci' }

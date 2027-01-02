@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# OGD RetroShell - space bar on the drive icons (2.0.1.12 DEV)
+# OGD RetroShell - space bar on the drive icons (2.0.1.13 DEV)
 # Copyright (C) 2026 #OGD Productions (Luigi Sestili Spurio)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
@@ -17,7 +17,7 @@ param(
     [string]$ReportPath
 )
 $ErrorActionPreference = 'Stop'
-$version = '2.0.1.12 DEV'
+$version = '2.0.1.13 DEV'
 . (Join-Path $PSScriptRoot 'OgdStart-Comune.ps1')
 $state = Join-Path $barsRoot 'stato.json'
 $report = [ordered]@{ Version = $version; Action = $Action; Messages = @() }

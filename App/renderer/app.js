@@ -5,7 +5,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const api = window.ogd || null;   // null = preview in a normal browser (sample data)
-  let lang = 'it', theme = 'Dark', version = '2.0.1.12 DEV';
+  let lang = 'it', theme = 'Dark', version = '2.0.1.13 DEV';
   let T = window.OGD_TEXT.it, P = window.OGD_PATCH_TEXT.it;
   let state = null;          // patch state from the engine
   let cat = null, step = 0, profile = null;   // debloater: 0 apps, 1 changes, 2 summary
@@ -139,6 +139,8 @@
   $$('[data-win]').forEach((b) => b.addEventListener('click', () => api && api.win(b.dataset.win)));
 
   // ================================================================= PATCH
+  // 2.0.1.13: in evaluation Smart App Control only watches: it is not said to be on.
+  const sacName = (v) => ({ On: p('SacOn'), Off: p('SacOff'), Evaluation: p('SacEval') }[v] || v);
   async function checkState() {
     $('#status').innerHTML = `<div class="loading">${esc(t('checking'))}</div>`;
     let data = null;
@@ -185,7 +187,7 @@
     else if (!s.dll.canInstall && s.dll.blockers.length) dll = p('StDllNo', s.dll.blockers.join(' '));
     else dll = p('StDllNone');
     add(s.dll.state === 'Installed', t('grpDll'), dll);
-    split(false, p('StSac', s.sac), s.sac === 'On' || s.sac === 'Evaluation');
+    split(false, p('StSac', sacName(s.sac)), s.sac === 'On' || s.sac === 'Evaluation');
     if (s.ai) add(!s.ai.widgets, 'Widget / Recall', p('StAI', s.ai.widgets ? p('Installed') : p('NotInstalled'), s.ai.recall));
     add(s.ux.installed, 'UltraUXThemePatcher', (s.ux.installed ? p('StUxtpOn', s.ux.version) : p('StUxtpOff')) + '  —  ' + (s.ux.thirdParty ? p('StStyle3rd', s.ux.styleName) : p('StStyleWin')), s.ux.notLoaded);
     add(s.menu.backup || s.perf.backup, 'Backup', p('StBackup', yn(s.menu.backup), yn(s.perf.backup)));
@@ -216,7 +218,7 @@
     if (x.menu) li.push(p('DoMenu')); else if (x.windhawk && state && state.menu && state.menu.byMod) li.push(p('DoMenuOff'));
     if (x.drivebars) li.push(p('BarsName'));
     if (x.fast) li.push(p('DoFast'));
-    if (x.perf) li.push(p('DoPerf'));
+    if (x.perf) li.push(p('DoPerf') + ' (' + p(x.recent ? 'DoRecentOn' : 'DoRecentOff') + ')');
     if (x.ai) li.push(p('DoAI'));
     if (slowChanged(x)) li.push(p(x.slow ? 'DoSlow' : 'DoSlowOff'));
     if (x.dll) li.push(p('DoDll'));
@@ -235,7 +237,7 @@
   const SKIN_NAME = { win10: 'Windows 10', win8: 'Windows 8', win7: 'Windows 7', winxp: 'Windows XP' };
   let skinSynced = false;
   let iconsSynced = false;
-  let startSynced = false; let barsSynced = false; let whSynced = false, menuSynced = false, slowSynced = false;
+  let startSynced = false; let barsSynced = false; let whSynced = false, recentSynced = false, menuSynced = false, slowSynced = false;
   function syncOptions() {
     const s = state;
     if (!skinSynced && s) { $(`input[name=skin][value=${SKIN_NAME[s.skin] ? s.skin : 'win10'}]`).checked = true; skinSynced = true; }
@@ -262,6 +264,8 @@
     if (s && s.drivebars && !barsSynced) { o('oDriveBars').checked = !!s.drivebars.installed; barsSynced = true; }
     // 2.0.1.8: an unticked menu now turns the mod's one off, so the box must start from what is there.
     if (s && !slowSynced) { o('oSlow').checked = !!s.slow; slowSynced = true; }
+    if (s && s.perf && !recentSynced) { o('oRecent').checked = s.perf.recent !== false; recentSynced = true; }
+    o('oRecent').closest('label').classList.toggle('disabled', !o('oPerf').checked);
     if (s && s.menu && !menuSynced) { o('oMenu').checked = !!s.menu.active; menuSynced = true; }
     if (s && s.windhawk && !whSynced) { o('oWindhawk').checked = !!s.windhawk.applied; o('oSpace').checked = s.windhawk.space !== false; whSynced = true; }
     // 22/12/2026: a missing Windhawk is installed by Applica (winget); the item is off only where winget is not there either.
@@ -281,14 +285,14 @@
       flat: o('oFlat').checked, flatMode: ($('input[name=flatMode]:checked') || {}).value || 'Keep',
       theme: o('oTheme').checked, wall: o('oWall').value, pack: o('oPack').checked,
       icons: o('oIcons').checked, ogdIcons: o('oOgdIcons').checked, iconsAll: o('oIconsAll').checked, iconStyle: o('oIconStyle').value,
-      fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, drivebars: o('oDriveBars').checked, space: o('oSpace').checked, windhawk: o('oWindhawk').checked, whInstall: o('oWhInstall').checked, perf: o('oPerf').checked, slow: o('oSlow').checked, ai: o('oAI').checked,
+      fast: o('oFast').checked, menu: o('oMenu').checked, start: o('oStart').checked, drivebars: o('oDriveBars').checked, space: o('oSpace').checked, windhawk: o('oWindhawk').checked, whInstall: o('oWhInstall').checked, perf: o('oPerf').checked, recent: o('oRecent').checked, slow: o('oSlow').checked, ai: o('oAI').checked,
       dll: o('oDll').checked, dllRemove: o('oDllRemove').checked, accent: o('oAccent').checked, instant: o('oInstant').checked, title: o('oTitle').checked, everywhere: o('oEverywhere').checked,
     };
   }
   $('#btnApplyPatch').addEventListener('click', async () => {
     const x = options();
     if (!anything(x)) { await notify(p('NothingSelected')); return; }
-    if (x.dll && state && (state.sac === 'On' || state.sac === 'Evaluation') && !(await confirm(p('DllConfirmSac', state.sac)))) return;
+    if (x.dll && state && (state.sac === 'On' || state.sac === 'Evaluation') && !(await confirm(p(state.sac === 'On' ? 'DllConfirmSac' : 'DllConfirmSacEval')))) return;
     const what = [];
     if (x.windhawk || x.start) what.push(p('SkinWord') + ' ' + SKIN_NAME[x.skin]);
     if (x.flat) what.push(p('OptFlat'));

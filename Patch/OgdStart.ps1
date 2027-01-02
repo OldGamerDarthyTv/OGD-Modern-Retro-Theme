@@ -23,7 +23,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $keepChoice = $false
-$version = '2.0.1.12 DEV'
+$version = '2.0.1.13 DEV'
 . (Join-Path $PSScriptRoot 'OgdStart-Comune.ps1')
 $programs = [Environment]::GetFolderPath('Programs')
 $lnkDir = Join-Path $programs 'OGD Modern Retro Theme'

@@ -32,7 +32,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
-$version = '2.0.1.12 DEV'
+$version = '2.0.1.13 DEV'
 $src = Join-Path $PSScriptRoot 'Assets\Win10Modern'
 $srcLight = Join-Path $PSScriptRoot 'Assets\Win10Light'
 # 22/12/2026: the icon sets of the themes (Prisma, Metro, Aurora, Orizzonte), made by Tools\Crea-Icone-Temi.py.
@@ -268,8 +268,18 @@ function Test-WindowsOwned([string]$text) {
     if ($t -match '^"?%1') { return $false }   # the file is its own icon (.ico, .cur)
     $t = $t.TrimStart('@')
     $file = if ($t -match '^"([^"]+)"') { $Matches[1] } elseif ($t -match '^(.+?\.(exe|dll|ico|icl|cpl|com|cmd|bat|msc|mun))(?=$|[\s,"])') { $Matches[1] } else { $t }
-    if ($file -notmatch '[\\/]') { return $true }   # a bare name (shell32.dll): a file of Windows
-    if ($file.StartsWith($env:windir + '\', [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    if ($file -notmatch '[\\/]') {   # a bare name (shell32.dll): looked for where Windows keeps its files
+        $bare = $file
+        $file = @("$env:windir\System32\$bare", "$env:windir\$bare") | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+        if (-not $file) { return $true }
+    }
+    if ($file.StartsWith($env:windir + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        # 2.0.1.13: programs put files there too: Python its py.exe, the installers their icons in Windows\Installer.
+        if ($file.StartsWith($env:windir + '\Installer\', [StringComparison]::OrdinalIgnoreCase)) { return $false }
+        $maker = ''
+        try { if (Test-Path -LiteralPath $file -PathType Leaf) { $maker = [string][Diagnostics.FileVersionInfo]::GetVersionInfo($file).CompanyName } } catch { }
+        return [bool](-not $maker.Trim() -or $maker -match 'Microsoft')
+    }
     return [bool]($file -match '\\Program Files( \(x86\))?\\(Windows NT|Windows Media Player|Windows Photo Viewer|Windows Mail)\\')
 }
 function Test-WindowsPackage([string]$name) { return [bool]($name -match '^(MicrosoftWindows\.|Microsoft\.(Windows|Paint|MSPaint|ScreenSketch|Zune|MediaPlayer))') }

@@ -35,7 +35,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # 22/12/2026: a 32-bit PowerShell sees another registry (WOW6432Node) and SysWOW64: it would undo nothing and say it did.
 if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { throw 'serve PowerShell a 64 bit (questo e a 32 bit): niente e stato toccato' }
-$version = '2.0.1.12 DEV'
+$version = '2.0.1.13 DEV'
 $settingsKey = 'HKCU:\Software\OGD\RetroShell\Shell'
 $sourceDll = Join-Path $PSScriptRoot 'Shell\dxgi.dll'
 $sourceManifest = Join-Path $PSScriptRoot 'Shell\shell-manifest.json'
@@ -151,7 +151,8 @@ function Get-Inspection {
     $trust = Get-DllTrust $sourceDll
     $warnings = @()
     if ($sac -in @('On', 'Evaluation')) {
-        if ($trust.TrustedPublicCA) { $warnings += "Smart App Control attivo ($sac): la DLL e firmata da '$($trust.Signer)', dovrebbe essere accettata. Dopo l'installazione il launcher controlla e, se Windows la blocca, la rimuove da solo." }
+        if ($trust.TrustedPublicCA) { $warnings += "Smart App Control $(if ($sac -eq 'On') { 'attivo' } else { 'in valutazione' }): la DLL e firmata da '$($trust.Signer)', dovrebbe essere accettata. Dopo l'installazione il launcher controlla e, se Windows la blocca, la rimuove da solo." }
+        elseif ($sac -eq 'Evaluation') { $blockers += "Smart App Control in valutazione: adesso non blocca, ma Windows puo attivarlo da solo e allora bloccherebbe la DLL ($($trust.Detail)). Per prudenza il livello DLL facoltativo non si installa; il resto del tema non ne ha bisogno." }
         else { $blockers += "Smart App Control attivo: bloccherebbe la DLL ($($trust.Detail)). Firmala con COMPILA-TUTTO.cmd e un certificato pubblico (Shell\FIRMA-LEGGIMI.txt)." }
     }
     if (-not $sourceOk) { $blockers += 'Shell\dxgi.dll mancante o diversa dal manifest.' }
